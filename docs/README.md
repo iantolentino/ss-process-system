@@ -6,3 +6,4 @@
 - `SECURITY.md` what was hardened, accepted limits and the before-go-live checklist.
 - `SCALING.md` how the system is meant to keep working as data grows. 
 - `DATA_NEEDED.md` wish list of real data; not a blocker (samples and the legacy folders are enough to launch).
+ 
