@@ -3,36 +3,34 @@
 ## Objective
 Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy Portal (+ document library). Repo: github.com/iantolentino/ss-process-system (public, code only). Owner works ALONE.
 
-## Completed (to 2026-11-12)
-- Feature-complete v1 locally: roles, policy portal (versions, compare), process library with cadence (daily..yearly), templates, Overview tab, Company overview page (/overview), org chart, handbook, onboarding, glossary, change requests + email, audit viewer, backups + restore drill, security review, accessibility pass, shadcn-style UI with sidebar, in-app help.
-- Go-live prep: docs/GO_LIVE.md (fill-in sheet), SMTP support (smtp_send, test_mail.php, preflight.php), seed_templates.php (6 starters), seed_samples.php (1 sample per part).
-- 10 smoke suites + restore drill pass (security 29/29). Everything is pushed except the local-only items below.
-- Release plan written (Claude Doc + deliverables/Merge_Plan_and_Release_Schedule.docx + Teams_message.html; deliverables/ is git-ignored). Dates: MVP demo Fri 2026-12-11, go-live Tue 2027-01-12, final announcement Fri 2027-01-22; owner away 2026-12-19..2027-01-03.
-
-- 2026-11-12 structure review vs paid/open-source tools: structure is fine; ranked gap list is in the newest PROGRESS.md log entry (approval step, acknowledgements, process review dates, reassignable document owner, PDF view). Owner approved all but process review dates.
-- 2026-11-12 built (migration 006, NOT committed): approval before publishing (`/approvals`, admins only publish), read-and-confirm, admin can change document owner, PDF view in browser, one search (`/search`), `.github/workflows/php-lint.yml`, empty backend folders removed. New `tests/approval_smoke.sh` (37). All 11 suites + restore drill pass. Details in the newest PROGRESS.md entry.
-- Process review dates/reminders: owner confirmed NOT needed; the admin approving department uploads is the check.
+## Completed
+- To 2026-11-12: feature-complete v1 locally (see PROGRESS.md), approval before publishing, read-and-confirm, search, PDF view. Release plan: MVP Fri 2026-12-11, go-live Tue 2027-01-12, announcement Fri 2027-01-22; break 2026-12-19..2027-01-03.
+- 2026-11-16 week 1 closed: Gate 1 passed (scope + MVP agreed verbally, no written sign-off needed). Roles from Sir Bones recorded in deliverables/ROLE_MATRIX.md; scope in deliverables/SCOPE_SHEET.md; weekly reports in deliverables/WEEKLY_TRACKER.md (week 0 and 1 marked USED). Plan doc (Claude Docs) updated to six roles.
+- 2026-11-16 week 2 started early: six roles in code (migration 007, NOT committed). All 12 suites + restore drill pass, incl. new tests/roles_smoke.sh (17). Details in the newest PROGRESS.md entry.
 
 ## Current State
 - Read PROGRESS.md first, then TODO.md.
-- Local env: XAMPP. `.env` DB_NAME now = `ss_process_demo` (clean demo data: 46 legacy processes, templates, samples, demo accounts; admin@example.test / DemoPass123; demo.*@example.test / DemoPass123). Original test DB `ss_process` still has all smoke-test rows; original env saved as `.env.before_demo`. To run the smoke tests set DB_NAME=ss_process (tests also hard-code `ss_process` for mysql calls and use admin NewPass456).
-- XAMPP MySQL was repaired (Aria logs); full data backup at C:\xampp\mysql\data_backup_20261112 (2.4 GB, delete when sure).
-- Owner said (2026-11-12): not showing the system yet, wants rest time; nothing is pending from them right now.
+- Local env: `.env` DB_NAME = `ss_process` (tests). Demo DB `ss_process_demo` also migrated to 007 (copy `.env.demo_active` over `.env` to use it).
+- MySQL: the XAMPP panel failed to start it on 16 Nov (stop after crash recovery). Started by hand, checked clean, stopped with `mysqladmin shutdown`. Next start from the panel should work; if not, run `C:\xampp\mysql\bin\mysqld.exe --defaults-file=C:\xampp\mysql\bin\my.ini --console` to see why.
+- PHP CLI is at C:\xampp\php (not on PATH in Git Bash: `export PATH=$PATH:/c/xampp/php:/c/xampp/mysql/bin`).
 
 ## Decisions
-- Roles admin/policy_owner/process_owner/employee; login required; email+password+reset; documents are versioned uploads; retention backups 30d, logs 90d, audit forever.
-- No new data from Sir Bones: only the two legacy folders already given; add 1 sample per part as a template guide; real data entered after go-live.
-- Schedule with break and final date 22 Jan 2027 accepted by owner.
+- Roles: superadmin (Sir Dan Fabros), admin (Ian, Sir Bones), manager, officer, executive, support. Old: admin->admin, policy_owner/process_owner->manager, employee->support.
+- One admin approves manager/officer items; superadmin approves private/confidential. Admin only: People & roles, glossary, checklists, change requests. Audit: admin + superadmin. Soft delete only.
+- Role holders are added in the app after the system is finished (no name list).
 
 ## Blockers (external)
-- cPanel access, domain, SMTP mailbox (owner). Sir Bones: confirm the four roles; review MVP.
+- cPanel access, domain, SMTP mailbox (owner, by Fri 18 Dec).
+- 5 open role questions for Sir Bones (deliverables/ROLE_MATRIX.md "Still open").
 
 ## Next
-When owner is ready: show MVP to Sir Bones (use demo DB), then test with real staff + phone check, then deploy per docs/GO_LIVE.md and verify mail/cron/mysqldump on the host.
+1. Commit the six-role change (owner to approve).
+2. After Sir Bones answers: private/confidential processes (superadmin approval, creator picks viewers), comments (commenter/owner/admins, email, edit tag, admin delete), public staff view of policies.
 
 ## Git Baseline
 
-- Base commit: 8033d8ff2946b238c9aec4357f9ef3b7b5877d73
+- Base commit: f3b112a35c605e19ee513f30345e919309f6882c
 - Branch: main
 - Working tree at handoff: has uncommitted changes
-- Verification: [tests/checks run, or not yet run]
+- Verification: 12 smoke suites (incl. roles 17) + restore drill pass on 2026-11-16
+

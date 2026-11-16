@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../backend/services/documents.php';   // can_edit_docs()
 $user = require_login();
 
 // Active documents overdue or due for review within 30 days.
@@ -16,8 +17,8 @@ if ($user['department_id']) {
     $s->execute([$user['department_id']]);
     $mySlug = (string) $s->fetchColumn();
 }
-$isDocEditor = in_array($user['role'], ['admin', 'policy_owner'], true);
-$isProcEditor = $user['role'] === 'admin' || ($user['role'] === 'process_owner' && $mySlug);
+$isDocEditor = can_edit_docs($user);
+$isProcEditor = is_admin($user) || (is_creator($user) && $mySlug);
 
 $title = 'Home';
 require __DIR__ . '/../components/app_open.php';
@@ -55,7 +56,7 @@ $card = fn(string $href, string $ico, string $head, string $text) =>
 <div class="cards">
   <?php if ($isDocEditor): ?><?= $card('policies?add=1', 'plus', 'Upload a policy or form', 'Add a new document, or open one to upload a new version.') ?><?php endif ?>
   <?php if ($isProcEditor): ?><?= $card($mySlug ? 'process-edit?dept=' . $mySlug : 'process-library', 'plus', $mySlug ? 'Add a process' : 'Add or update a process', $mySlug ? 'Write down how a job is done in your department.' : 'Pick a department, then add or edit its processes.') ?><?php endif ?>
-  <?php if ($user['role'] === 'admin'): ?><?= $card('users?new=1', 'users', 'Add a person', 'Create an account and choose what they can do.') ?><?php endif ?>
+  <?php if (is_admin($user)): ?><?= $card('users?new=1', 'users', 'Add a person', 'Create an account and choose what they can do.') ?><?php endif ?>
 </div>
 <?php endif ?>
 

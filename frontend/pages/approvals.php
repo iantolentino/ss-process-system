@@ -1,5 +1,5 @@
 <?php
-// Admin only: everything a policy owner or process owner sent that staff cannot see until it is approved.
+// Admin only: everything a manager or officer sent that staff cannot see until it is approved.
 require_once __DIR__ . '/../../backend/services/documents.php';
 require_once __DIR__ . '/../../backend/services/processes.php';
 $user = require_role('admin');
@@ -38,7 +38,7 @@ $buttons = function (string $kind, int $vid) { ?>
 ?>
 <div class="page-head"><div>
   <h1 class="title" data-animate>Approvals</h1>
-  <p class="lead">Changes sent by policy owners and process owners. Staff only see a change after you approve it. Look at it first, then approve or reject.</p>
+  <p class="lead">Changes sent by managers and officers. Staff only see a change after you approve it. Look at it first, then approve or reject.</p>
 </div></div>
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 

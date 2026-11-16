@@ -9,14 +9,15 @@ $q = mb_substr(trim($_GET['q'] ?? ''), 0, 100);
 $docs = $procs = $terms = [];
 if (mb_strlen($q) >= 2) {
     $like = "%$q%";
-    $st = db()->prepare("SELECT id, type, title, category, status FROM documents WHERE status IN (" . (can_edit_docs($user) ? "'active','draft'" : "'active'") . ")
-                         AND (title LIKE ? OR category LIKE ?) ORDER BY title LIMIT 30");
-    $st->execute([$like, $like]);
+    [$vis, $visArgs] = doc_visibility_sql($user);
+    $st = db()->prepare("SELECT d.id, d.type, d.title, d.category, d.status FROM documents d WHERE $vis
+                         AND (d.title LIKE ? OR d.category LIKE ?) ORDER BY d.title LIMIT 30");
+    $st->execute([...$visArgs, $like, $like]);
     $docs = $st->fetchAll();
     // Same rule as the Processes page: drafts are shown to admins only, templates are never search results.
     $st = db()->prepare("SELECT p.id, p.name, p.purpose, p.status, d.name AS dept FROM processes p JOIN departments d ON d.id = p.department_id
                          LEFT JOIN process_versions v ON v.id = p.current_version_id
-                         WHERE p.status IN (" . ($user['role'] === 'admin' ? "'active','draft'" : "'active'") . ") AND p.kind = 'process'
+                         WHERE p.status IN (" . (is_admin($user) ? "'active','draft'" : "'active'") . ") AND p.kind = 'process'
                          AND (p.name LIKE ? OR p.purpose LIKE ? OR v.snapshot LIKE ?) ORDER BY p.name LIMIT 30");
     $st->execute([$like, $like, $like]);
     $procs = $st->fetchAll();

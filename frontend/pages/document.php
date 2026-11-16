@@ -1,12 +1,12 @@
 <?php
 require_once __DIR__ . '/../../backend/services/documents.php';
 $user = require_login();
-$canEdit = can_edit_docs($user);
 $id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
 
 $s = db()->prepare('SELECT d.*, CONCAT(u.first_name, " ", u.last_name) AS owner FROM documents d LEFT JOIN users u ON u.id = d.owner_id WHERE d.id = ?');
 $s->execute([$id]);
 $doc = $s->fetch();
+$canEdit = $doc && can_manage_doc($user, $doc);
 if (!$doc || ($doc['status'] !== 'active' && !$canEdit)) { error_page(404, 'Document not found.'); }
 
 $error = null;
@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Thank you. Your confirmation is recorded.');
         } elseif ($act === 'version') {
             add_version($user, $id, $_POST, $_FILES['file'] ?? []);
-            flash($user['role'] === 'admin' ? 'New version uploaded.' : 'Sent to an admin for approval. Staff keep seeing the current version until then.');
+            flash(is_admin($user) ? 'New version uploaded.' : 'Sent to an admin for approval. Staff keep seeing the current version until then.');
         } else {
             update_document($user, $id, $_POST);
             flash('Document updated.');
@@ -51,7 +51,7 @@ if ($askAck) {
         $people = (int) db()->query('SELECT COUNT(*) FROM users WHERE active = 1')->fetchColumn();
     }
 }
-$owners = $user['role'] === 'admin' ? db()->query("SELECT id, CONCAT(first_name, ' ', last_name) AS name FROM users WHERE active = 1 AND role IN ('admin','policy_owner') ORDER BY first_name, last_name")->fetchAll() : [];
+$owners = is_admin($user) ? db()->query("SELECT id, CONCAT(first_name, ' ', last_name) AS name FROM users WHERE active = 1 AND role IN ('superadmin','admin','manager','officer') ORDER BY first_name, last_name")->fetchAll() : [];
 
 // ?compare=<version id>: that version against the one uploaded just before it.
 $cmp = null;
@@ -86,7 +86,7 @@ require __DIR__ . '/../components/app_open.php';
   <?php if ($doc['sharepoint_url']): ?> · <a href="<?= h($doc['sharepoint_url']) ?>" target="_blank" rel="noopener">SharePoint ↗</a><?php endif ?></p>
 
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
-<?php if (array_filter($versions, fn($v) => $v['approval'] === 'pending')): ?><div class="alert ok">A version is waiting for an admin's approval. Staff do not see it yet.<?php if ($user['role'] === 'admin'): ?> <a href="<?= base_url('approvals') ?>">Go to approvals</a><?php endif ?></div><?php endif ?>
+<?php if (array_filter($versions, fn($v) => $v['approval'] === 'pending')): ?><div class="alert ok">A version is waiting for an admin's approval. Staff do not see it yet.<?php if (is_admin($user)): ?> <a href="<?= base_url('approvals') ?>">Go to approvals</a><?php endif ?></div><?php endif ?>
 
 <?php if ($askAck): ?>
 <div class="panel" data-animate>

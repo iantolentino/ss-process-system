@@ -28,7 +28,7 @@ check "anonymous download redirects" "$(code "$B/download?v=1")" 302
 # role boundaries
 D1=$($M "SELECT id FROM departments WHERE slug='client-success'")
 login "$T/admin" "$ADMIN" "$APW"
-curl -s -c "$T/admin" -b "$T/admin" -o /dev/null -d "csrf=$(tok "$T/admin" 'users?new=1')&first_name=T&last_name=Sec&email=sec$S@example.test&role=employee&department_id=$D1&password=$PW&active=1" "$B/users"
+curl -s -c "$T/admin" -b "$T/admin" -o /dev/null -d "csrf=$(tok "$T/admin" 'users?new=1')&first_name=T&last_name=Sec&email=sec$S@example.test&role=support&department_id=$D1&password=$PW&active=1" "$B/users"
 login "$T/emp" "sec$S@example.test" $PW
 for p in users audit "audit?export=csv"; do check "employee blocked: $p" "$(code -b "$T/emp" "$B/$p")" 403; done
 check "employee cannot post a new document" "$(curl -s -o /dev/null -w '%{http_code}' -b "$T/emp" -c "$T/emp" --data-urlencode "csrf=$(tok "$T/emp" policies)" -d type=policy -d title=x "$B/policies")" 403

@@ -13,7 +13,7 @@ status(){ tail -1; }
 
 D2=$($M "SELECT id FROM departments WHERE slug='information-technology'" | tr -d '\r')
 login "$T/admin" "$ADMIN" "$APW"
-post "$T/admin" users -d "first_name=T" -d "last_name=Emp" -d "email=em$S@example.test" -d "role=employee" -d "department_id=$D2" -d "password=$PW" -d "active=1" >/dev/null
+post "$T/admin" users -d "first_name=T" -d "last_name=Emp" -d "email=em$S@example.test" -d "role=support" -d "department_id=$D2" -d "password=$PW" -d "active=1" >/dev/null
 login "$T/em" "em$S@example.test" $PW
 
 # --- gallery and prefill

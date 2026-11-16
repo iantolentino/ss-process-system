@@ -17,7 +17,7 @@ decide(){ post "$1" approvals -d "kind=$2" -d "vid=$3" -d "decision=$4" -d "note
 D1=$(q "SELECT id FROM departments WHERE slug='client-success'")
 login "$T/admin" "$ADMIN" "$APW"
 mk(){ post admin users -d "first_name=T" -d "last_name=$2" -d "email=$1" -d "role=$3" -d "department_id=$4" -d "password=$PW" -d "active=1" >/dev/null; }
-mk "pol$S@example.test" Policy policy_owner ""; mk "po$S@example.test" Owner process_owner "$D1"; mk "em$S@example.test" Emp employee ""
+mk "pol$S@example.test" Policy manager ""; mk "po$S@example.test" Owner manager "$D1"; mk "em$S@example.test" Emp support ""
 login "$T/pol" "pol$S@example.test" $PW; login "$T/po" "po$S@example.test" $PW; login "$T/em" "em$S@example.test" $PW
 printf '%%PDF-1.4\n%%%%EOF\n' > "$T/a.pdf"; printf 'v2 text' > "$T/b.txt"
 

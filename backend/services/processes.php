@@ -8,12 +8,12 @@ const MAX_STEPS = 60;
 const CADENCE = ['daily' => 'Daily', 'weekly' => 'Weekly', 'monthly' => 'Monthly', 'quarterly' => 'Quarterly', 'yearly' => 'Yearly', 'as_needed' => 'As needed'];
 
 function can_edit_process(array $user, int $deptId): bool {
-    return $user['role'] === 'admin' || ($user['role'] === 'process_owner' && (int) $user['department_id'] === $deptId);
+    return is_admin($user) || (is_creator($user) && (int) $user['department_id'] === $deptId);
 }
 
-// Only an admin publishes directly. A process owner's save that staff would see waits for an admin.
+// Only an admin publishes directly. A manager's or officer's save that staff would see waits for an admin.
 function needs_approval(array $user, string $status): bool {
-    return $user['role'] !== 'admin' && $status === 'active';
+    return !is_admin($user) && $status === 'active';
 }
 
 function text(array $a, string $k, int $max = 2000): string {
@@ -207,11 +207,11 @@ function add_change_request(array $user, int $processId, array $in): void {
         ->execute([$processId, $user['id'], $t, $d]);
     audit((int) $user['id'], 'create', 'change_request', (int) db()->lastInsertId(), null, ['process_id' => $processId, 'title' => $t]);
 
-    // Tell the department's process owners (admins see requests on the page anyway).
+    // Tell the department's process owners (managers and officers; admins see requests on the page).
     $p = db()->prepare('SELECT name, department_id FROM processes WHERE id = ?');
     $p->execute([$processId]);
     $p = $p->fetch();
-    $o = db()->prepare("SELECT email FROM users WHERE role = 'process_owner' AND department_id = ? AND active = 1 AND id <> ?");
+    $o = db()->prepare("SELECT email FROM users WHERE role IN ('manager','officer') AND department_id = ? AND active = 1 AND id <> ?");
     $o->execute([$p['department_id'], $user['id']]);
     foreach ($o->fetchAll(PDO::FETCH_COLUMN) as $email) {
         notify($email, "Change request: {$p['name']}", "{$user['first_name']} {$user['last_name']} suggests a change to \"{$p['name']}\":\n\n$t\n$d\n\n" . app_url("process?id=$processId"));

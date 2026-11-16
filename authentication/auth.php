@@ -7,8 +7,15 @@ const LOCK_MINUTES = 15;
 const IP_MAX_FAILS = 20;   // failed logins per IP within LOCK_MINUTES, across all emails
 const IDLE_HOURS = 8;      // signed out after this long without a request
 const RESET_PER_HOUR = 3;  // reset emails per account per hour
-const ROLES = ['admin', 'policy_owner', 'process_owner', 'employee'];
-const ROLE_LABELS = ['admin' => 'Admin: everything', 'policy_owner' => 'Policy owner: policies and forms', 'process_owner' => 'Process owner: their department\'s processes', 'employee' => 'Employee: read and suggest changes'];
+const ROLES = ['superadmin', 'admin', 'manager', 'officer', 'executive', 'support'];
+const ROLE_LABELS = [
+    'superadmin' => 'Superadmin: everything, incl. private and confidential',
+    'admin' => 'Admin: approves before others can see; manages people',
+    'manager' => 'Manager: creates and edits their own documents and processes',
+    'officer' => 'Officer: same access as a manager',
+    'executive' => 'Executive: reads published items',
+    'support' => 'Support: internal staff, views published items',
+];   // is_admin() / is_creator() live in backend/bootstrap.php so CLI scripts can use them
 
 function session_boot(): void {
     if (session_status() === PHP_SESSION_ACTIVE) return;
@@ -61,7 +68,7 @@ function require_login(): array {
 
 function require_role(string ...$roles): array {
     $u = require_login();
-    if ($u['role'] !== 'admin' && !in_array($u['role'], $roles, true)) {
+    if (!is_admin($u) && !in_array($u['role'], $roles, true)) {
         log_line('app', 'WARN', 'forbidden', ['user' => $u['id'], 'roles' => $roles]);
         error_page(403, 'You do not have access to this page.');
     }

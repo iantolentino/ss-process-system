@@ -24,7 +24,7 @@ $nav = [['Start', array_filter([
         $user['department_id'] ? ['handbook', 'Start here (new hires)', 'book'] : null,
         $user['department_id'] ? ['onboarding', 'My checklist', 'check'] : null])],
     ['Library', [['overview', 'Company overview', 'grid'], ['process-library', 'Processes', 'flow'], ['policies', 'Policies & forms', 'file'], ['glossary', 'Glossary', 'tag'], ['help', 'How to use this site', 'help']]]];
-if ($user['role'] === 'admin') {
+if (is_admin($user)) {
     $waitingCount = (int) db()->query("SELECT (SELECT COUNT(*) FROM document_versions WHERE approval = 'pending') + (SELECT COUNT(*) FROM process_versions WHERE approval = 'pending')")->fetchColumn();
     $nav[] = ['Admin', [['approvals', 'Approvals' . ($waitingCount ? " ($waitingCount)" : ''), 'check'], ['users', 'People & roles', 'users'], ['audit', 'Activity history', 'clock']]];
 }

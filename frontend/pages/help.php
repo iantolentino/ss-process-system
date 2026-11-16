@@ -35,7 +35,7 @@ $r = $user['role'];
   <p>Open the process, go to the <strong>Requests</strong> tab and use <strong>Suggest a change</strong>. The person who owns that process gets an email and you get the answer by email.</p>
 </div>
 
-<?php if (in_array($r, ['admin', 'policy_owner'], true)): ?>
+<?php if (in_array($r, ['superadmin', 'admin', 'manager', 'officer'], true)): ?>
 <div class="panel" data-animate>
   <h2>Uploading policies and forms</h2>
   <ul class="plain">
@@ -44,13 +44,13 @@ $r = $user['role'];
     <li><strong>Compare:</strong> in the version list, <em>Compare with previous</em> shows what changed (line by line for .txt and .csv files).</li>
     <li><strong>Remove a document:</strong> set its status to archived. It is hidden from staff but never deleted.</li>
     <li><strong>Review date:</strong> set when it should next be checked. The Home page and a weekly email show what is due.</li>
-    <li><strong>Approval:</strong> what a policy owner uploads waits until an admin approves it. Staff keep seeing the current version until then. If it is rejected, you get the reason by email.</li>
+    <li><strong>Approval:</strong> what a manager or officer uploads waits until an admin approves it. Staff keep seeing the current version until then. If it is rejected, you get the reason by email.</li>
     <li><strong>Read and confirm:</strong> tick <em>Ask everyone to confirm they have read this document</em>. The document page then shows who has confirmed and who has not.</li>
   </ul>
 </div>
 <?php endif ?>
 
-<?php if (in_array($r, ['admin', 'process_owner'], true)): ?>
+<?php if (in_array($r, ['superadmin', 'admin', 'manager', 'officer'], true)): ?>
 <div class="panel" data-animate>
   <h2>Writing and updating processes</h2>
   <ul class="plain">
@@ -60,19 +60,19 @@ $r = $user['role'];
     <li><strong>Remove:</strong> hides a process but keeps it and its history; use <em>Restore</em> to bring it back.</li>
     <li><strong>Decisions:</strong> tick "yes/no decision" on a step and say which step to go to if the answer is No.</li>
     <li><strong>Every save is a new version.</strong> Old versions stay and you can see what changed.</li>
-    <li><strong>Approval:</strong> when a process owner saves a process as <em>active</em>, an admin approves it before staff see the change. Drafts need no approval.</li>
+    <li><strong>Approval:</strong> when a manager or officer saves a process as <em>active</em>, an admin approves it before staff see the change. Drafts need no approval.</li>
     <li><strong>Who is who:</strong> add your positions and who reports to whom on the department page. New hires rely on it.</li>
     <li><strong>Still correct?</strong> Press <em>Confirm still correct</em> on a process after you check it.</li>
-    <li><strong>Requests:</strong> staff suggestions arrive on the process's Requests tab. Approve, reject, or mark them done.</li>
+    <li><strong>Requests:</strong> staff suggestions arrive on the process's Requests tab. An admin approves, rejects or marks them done.</li>
   </ul>
 </div>
 <?php endif ?>
 
-<?php if ($r === 'admin'): ?>
+<?php if (in_array($r, ['superadmin', 'admin'], true)): ?>
 <div class="panel" data-animate>
   <h2>Admin</h2>
   <ul class="plain">
-    <li><strong>People &amp; roles:</strong> add people and choose their role: <em>admin</em> (everything), <em>policy owner</em> (policies and forms), <em>process owner</em> (processes of their department), <em>employee</em> (read and suggest). Disable a person instead of deleting so history keeps their name.</li>
+    <li><strong>People &amp; roles:</strong> add people and choose their role: <em>superadmin</em> (everything; only a superadmin can give or remove this role), <em>admin</em> (approves and manages people), <em>manager</em> and <em>officer</em> (create and edit their own documents and their department's processes), <em>executive</em> (reads published items), <em>support</em> (internal staff, views published items). Disable a person instead of deleting so history keeps their name.</li>
     <li><strong>Activity history:</strong> who changed, uploaded or downloaded what and when, with before and after values. You can export it.</li>
   </ul>
 </div>

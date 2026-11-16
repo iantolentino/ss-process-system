@@ -48,7 +48,7 @@ require __DIR__ . '/../components/app_open.php';
 </div><div class="actions"><a class="btn inline" href="<?= base_url('users?new=1') ?>">Add a person</a></div></div>
 
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
-<?php if ($showForm): $e = $editing ?? ['active' => 1, 'role' => 'employee']; ?>
+<?php if ($showForm): $e = $editing ?? ['active' => 1, 'role' => 'support']; ?>
 <form method="post" class="panel" data-animate>
   <h2><?= !empty($e['id']) ? 'Edit person' : 'Add a person' ?></h2>
   <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
@@ -59,7 +59,7 @@ require __DIR__ . '/../components/app_open.php';
     <div class="form-group"><label class="form-label">Last name</label><input class="form-input" name="last_name" required value="<?= h($e['last_name'] ?? '') ?>"></div>
     <div class="form-group"><label class="form-label">Email</label><input class="form-input" type="email" name="email" required value="<?= h($e['email'] ?? '') ?>"></div>
     <div class="form-group"><label class="form-label">What can they do?</label>
-      <select class="form-input" name="role"><?php foreach (ROLES as $r): ?><option value="<?= h($r) ?>" <?= ($e['role'] ?? '') === $r ? 'selected' : '' ?>><?= h(ROLE_LABELS[$r] ?? $r) ?></option><?php endforeach ?></select></div>
+      <select class="form-input" name="role"><?php foreach (ROLES as $r): if ($r === 'superadmin' && $user['role'] !== 'superadmin' && ($e['role'] ?? '') !== 'superadmin') continue; ?><option value="<?= h($r) ?>" <?= ($e['role'] ?? '') === $r ? 'selected' : '' ?>><?= h(ROLE_LABELS[$r] ?? $r) ?></option><?php endforeach ?></select></div>
     <div class="form-group"><label class="form-label">Department</label>
       <select class="form-input" name="department_id"><option value="">—</option>
         <?php foreach ($depts as $d): ?><option value="<?= $d['id'] ?>" <?= ($e['department_id'] ?? '') == $d['id'] ? 'selected' : '' ?>><?= h($d['name']) ?></option><?php endforeach ?></select></div>

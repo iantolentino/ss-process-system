@@ -3,7 +3,7 @@
 require_once __DIR__ . '/processes.php';   // can_edit_process(), text()
 
 function can_edit_glossary(array $user): bool {
-    return in_array($user['role'], ['admin', 'policy_owner', 'process_owner'], true);
+    return is_admin($user);   // glossary and checklists are kept by an admin
 }
 
 // --- checklist

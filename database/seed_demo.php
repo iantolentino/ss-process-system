@@ -32,12 +32,12 @@ $mk = function (string $first, string $last, string $email, string $role, ?int $
     return (int) db()->query('SELECT MAX(id) FROM users')->fetchColumn();
 };
 $mk('Demo', 'Admin', 'demo.admin@example.test', 'admin', null, null);
-$po = $mk('Demo', 'PolicyOwner', 'demo.policy@example.test', 'policy_owner', null, null);
-$cso = $mk('Demo', 'CsOwner', 'demo.cs.owner@example.test', 'process_owner', $cs, $pos["$cs|Client Success Manager"]);
-$agent = $mk('Demo', 'Agent', 'demo.cs.agent@example.test', 'employee', $cs, $pos["$cs|Support Agent"]);
-$mk('Demo', 'Lead', 'demo.cs.lead@example.test', 'employee', $cs, $pos["$cs|Team Lead"]);
-$mk('Demo', 'ItSupport', 'demo.it.agent@example.test', 'employee', $it, $pos["$it|IT Support"]);
-$policyOwner = ['id' => $po, 'role' => 'policy_owner', 'first_name' => 'Demo', 'last_name' => 'PolicyOwner', 'department_id' => null];
+$po = $mk('Demo', 'PolicyOwner', 'demo.policy@example.test', 'manager', null, null);
+$cso = $mk('Demo', 'CsOwner', 'demo.cs.owner@example.test', 'manager', $cs, $pos["$cs|Client Success Manager"]);
+$agent = $mk('Demo', 'Agent', 'demo.cs.agent@example.test', 'support', $cs, $pos["$cs|Support Agent"]);
+$mk('Demo', 'Lead', 'demo.cs.lead@example.test', 'support', $cs, $pos["$cs|Team Lead"]);
+$mk('Demo', 'ItSupport', 'demo.it.agent@example.test', 'support', $it, $pos["$it|IT Support"]);
+$policyOwner = ['id' => $po, 'role' => 'manager', 'first_name' => 'Demo', 'last_name' => 'PolicyOwner', 'department_id' => null];
 
 // sample documents (files written directly: uploads need a web request)
 $docs = [['policy', 'Code of Conduct', 'HR', '1.0'], ['policy', 'Remote Work Policy', 'HR', '2.1'], ['manual', 'Support Handbook', 'Client Success', '1.0'],
@@ -57,7 +57,7 @@ foreach ($docs as [$type, $title, $cat, $ver]) {
 
 // onboarding + glossary
 $proc = (int) $pdo->query("SELECT id FROM processes WHERE department_id = $cs AND status = 'active' ORDER BY id LIMIT 1")->fetchColumn();
-$cso_user = ['id' => $cso, 'role' => 'process_owner', 'department_id' => $cs, 'first_name' => 'Demo', 'last_name' => 'CsOwner'];
+$cso_user = ['id' => $cso, 'role' => 'manager', 'department_id' => $cs, 'first_name' => 'Demo', 'last_name' => 'CsOwner'];
 foreach ([[1, 'Meet your team and your Team Lead', ''], [1, 'Read the Support Handbook', ''], [2, 'Shadow a live ticket', $pos["$cs|Support Agent"]],
           [3, 'Handle your first client request', $pos["$cs|Support Agent"]], [0, 'Review the Code of Conduct yearly', '']] as [$wk, $t, $p]) {
     add_item($cso_user, $cs, ['title' => $t, 'week_no' => $wk, 'position_id' => $p, 'process_id' => $t === 'Shadow a live ticket' && $proc ? $proc : '']);
@@ -68,7 +68,7 @@ foreach ([['SLA', 'Service level agreement: how fast we promise to respond.', ''
 
 // change-request "tickets" on the first processes of Client Success (open, approved, rejected)
 $ids = $pdo->query("SELECT id FROM processes WHERE department_id = $cs AND status = 'active' ORDER BY id LIMIT 3")->fetchAll(PDO::FETCH_COLUMN);
-$agentUser = ['id' => $agent, 'first_name' => 'Demo', 'last_name' => 'Agent', 'role' => 'employee', 'department_id' => $cs];
+$agentUser = ['id' => $agent, 'first_name' => 'Demo', 'last_name' => 'Agent', 'role' => 'support', 'department_id' => $cs];
 $tickets = [['Add a step to check the client record', 'Agents often skip this and call the wrong person.', null], ['Wrong tool named in step 2', 'We use the new CRM now.', 'approved'], ['Remove the manual approval', 'It slows everything down.', 'rejected']];
 foreach ($ids as $i => $pid) {
     add_change_request($agentUser, (int) $pid, ['title' => $tickets[$i][0], 'details' => $tickets[$i][1]]);

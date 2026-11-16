@@ -52,9 +52,20 @@ function notify(string $to, string $subject, string $body): void {
     if (!$ok) log_line('error', 'WARN', "mail to $to failed: $subject");
 }
 
-// Same message to every active admin (approvals waiting, etc.).
+// Roles (see ROLES in authentication/auth.php). Admin and Superadmin pass every admin check;
+// only the Superadmin will see private/confidential items (built later).
+function is_admin(array $user): bool {
+    return in_array($user['role'], ['admin', 'superadmin'], true);
+}
+
+// Managers and Officers create their own documents and processes; publishing waits for an admin.
+function is_creator(array $user): bool {
+    return in_array($user['role'], ['manager', 'officer'], true);
+}
+
+// Same message to every active admin and superadmin (approvals waiting, etc.).
 function notify_admins(string $subject, string $body): void {
-    foreach (db()->query("SELECT email FROM users WHERE role = 'admin' AND active = 1")->fetchAll(PDO::FETCH_COLUMN) as $email) notify($email, $subject, $body);
+    foreach (db()->query("SELECT email FROM users WHERE role IN ('admin','superadmin') AND active = 1")->fetchAll(PDO::FETCH_COLUMN) as $email) notify($email, $subject, $body);
 }
 
 // Minimal SMTP client: SMTP_SECURE=tls (STARTTLS, port 587, default) | ssl (port 465) | none; AUTH LOGIN when SMTP_USER is set.

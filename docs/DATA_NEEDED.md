@@ -17,12 +17,7 @@ One row per person, ideally a spreadsheet (CSV/XLSX):
 | **Role in the system** | See below |
 
 Roles the system understands (please confirm who gets which):
-- **admin** — manages users, sees the audit log, edits everything.
-- **policy_owner** — adds and edits policies, memos, manuals, forms.
-- **process_owner** — edits the processes of *their own department* and its checklist.
-- **employee** — read-only, can suggest changes and tick their own checklist.
-
-Questions: the old app had `admin`, `director`, `manager`. Currently mapped to admin / policy_owner / process_owner. **Is that right?** Who are the process owners per department (one or more)? How many admins (at least 2 recommended)?
+Roles agreed with Sir Bones on 16 Nov 2026: **superadmin** (Sir Dan Fabros), **admin** (Ian, Sir Bones), **manager**, **officer**, **executive**, **support**. People are added in the app after the system is finished. The old app's `admin`, `director`, `manager` map to admin / manager / manager.
 
 ## 2. Policies, memos, manuals and forms
 For each document: the **file** (PDF/DOC/DOCX/XLS/XLSX/PPT/PPTX/TXT/CSV, max 20 MB), title, type (policy / memo / manual / form), category, owner, **effective date**, **next review date**, and the version history if older versions exist (each old file + its date). For memos also: from, audience, expiry date.

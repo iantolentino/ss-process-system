@@ -15,7 +15,7 @@ if (!($dept = $s->fetch())) { error_page(404, 'Department not found.'); }
 
 $deptId = (int) $dept['id'];
 $mine = (int) $user['department_id'] === $deptId;       // checklist is personal: only for your own department
-$manage = can_edit_process($user, $deptId);              // admin or this department's process owner
+$manage = is_admin($user);   // checklists are kept by an admin (agreed 16 Nov)
 
 $error = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

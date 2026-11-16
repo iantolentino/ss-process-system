@@ -5,7 +5,7 @@ Legend: `[-]` deferred on purpose · `[ ]` todo · `[~]` in progress · `[x]` do
 ## Open questions (owner)
 1. [x] Stack: PHP 8 + MySQL
 2. [x] Ponytail = DietrichGebert/ponytail
-3. [x] Roles confirmed: admin, policy_owner, process_owner, employee
+3. [x] Roles (changed 16 Nov 2026 with Sir Bones): superadmin, admin, manager, officer, executive, support. In code (migration 007). Still to build: private/confidential processes, comments, public staff view; see deliverables/ROLE_MATRIX.md
 4. [x] Uploaded files, versioned
 5. [x] Old versions stay downloadable forever; retention: backups 30d, app/error logs 90d, audit forever (confirmed)
 6. [x] YES review-due dates + dashboard reminder

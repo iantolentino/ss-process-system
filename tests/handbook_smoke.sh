@@ -11,8 +11,8 @@ post(){ curl -s -c "$1" -b "$1" -w '\n%{http_code}' --data-urlencode "csrf=$(tok
 
 DEPT=$($M "SELECT id FROM departments WHERE slug='client-success'")
 login "$T/admin" "$ADMIN" "$APW"
-curl -s -c "$T/admin" -b "$T/admin" -o /dev/null -d "csrf=$(tok "$T/admin" users)&first_name=H&last_name=Emp$S&email=he$S@example.test&role=employee&department_id=$DEPT&password=$PW&active=1" "$B/users"
-curl -s -c "$T/admin" -b "$T/admin" -o /dev/null -d "csrf=$(tok "$T/admin" users)&first_name=N&last_name=Dept$S&email=nd$S@example.test&role=employee&password=$PW&active=1" "$B/users"
+curl -s -c "$T/admin" -b "$T/admin" -o /dev/null -d "csrf=$(tok "$T/admin" users)&first_name=H&last_name=Emp$S&email=he$S@example.test&role=support&department_id=$DEPT&password=$PW&active=1" "$B/users"
+curl -s -c "$T/admin" -b "$T/admin" -o /dev/null -d "csrf=$(tok "$T/admin" users)&first_name=N&last_name=Dept$S&email=nd$S@example.test&role=support&password=$PW&active=1" "$B/users"
 login "$T/emp" "he$S@example.test" $PW; login "$T/nod" "nd$S@example.test" $PW
 
 # --- memo fields

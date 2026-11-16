@@ -17,23 +17,23 @@ post "$T/admin" "process-library?dept=client-success" -d "title=Lead $S" -d "hol
 post "$T/admin" "process-library?dept=information-technology" -d "title=Admin $S" >/dev/null
 PA=$($M "SELECT id FROM positions WHERE title='Agent $S'"); PL=$($M "SELECT id FROM positions WHERE title='Lead $S'"); PIT=$($M "SELECT id FROM positions WHERE title='Admin $S'")
 mk(){ post "$T/admin" users -d "first_name=T" -d "last_name=$2" -d "email=$1" -d "role=$3" -d "department_id=$4" -d "position_id=$5" -d "password=$PW" -d "active=1"; }
-mk "ag$S@example.test" Agent employee "$D1" "$PA" >/dev/null
-mk "ld$S@example.test" Lead employee "$D1" "$PL" >/dev/null
-mk "po$S@example.test" Owner process_owner "$D1" "" >/dev/null
-mk "it$S@example.test" It employee "$D2" "" >/dev/null
-check "position from another department rejected" "$(mk "bad$S@example.test" Bad employee "$D1" "$PIT" | grep -c 'must belong to the user')" 1
+mk "ag$S@example.test" Agent support "$D1" "$PA" >/dev/null
+mk "ld$S@example.test" Lead support "$D1" "$PL" >/dev/null
+mk "po$S@example.test" Owner manager "$D1" "" >/dev/null
+mk "it$S@example.test" It support "$D2" "" >/dev/null
+check "position from another department rejected" "$(mk "bad$S@example.test" Bad support "$D1" "$PIT" | grep -c 'must belong to the user')" 1
 check "position stored on user" "$($M "SELECT position_id FROM users WHERE email='ag$S@example.test'")" "$PA"
 for u in ag ld po it; do login "$T/$u" "$u$S@example.test" $PW; done
 
 # --- onboarding
 add(){ post "$T/$1" "onboarding?dept=client-success" -d action=add "${@:2}"; }
-add po -d "title=Welcome for all $S" -d week_no=1 >/dev/null
-add po -d "title=Agent only $S" -d week_no=2 -d "position_id=$PA" >/dev/null
-add po -d "title=Lead only $S" -d week_no=2 -d "position_id=$PL" >/dev/null
-add po -d "title=Ongoing $S" -d week_no=0 >/dev/null
-check "owner cannot add to another dept" "$(post "$T/po" "onboarding?dept=information-technology" -d action=add -d "title=x $S" | status)" 403
+add admin -d "title=Welcome for all $S" -d week_no=1 >/dev/null
+add admin -d "title=Agent only $S" -d week_no=2 -d "position_id=$PA" >/dev/null
+add admin -d "title=Lead only $S" -d week_no=2 -d "position_id=$PL" >/dev/null
+add admin -d "title=Ongoing $S" -d week_no=0 >/dev/null
+check "manager cannot add checklist items (admin only)" "$(add po -d "title=x $S" | status)" 403
 check "employee cannot add items" "$(add ag -d "title=nope $S" | status)" 403
-check "position from wrong dept rejected" "$(add po -d "title=w $S" -d "position_id=$PIT" | grep -c 'not in this department')" 1
+check "position from wrong dept rejected" "$(add admin -d "title=w $S" -d "position_id=$PIT" | grep -c 'not in this department')" 1
 AG=$(curl -s -b "$T/ag" "$B/onboarding"); LD=$(curl -s -b "$T/ld" "$B/onboarding")
 check "agent sees everyone + own item" "$(echo "$AG" | grep -c "Welcome for all $S\|Agent only $S")" 2
 check "agent does not see lead item" "$(echo "$AG" | grep -c "Lead only $S")" 0
@@ -46,22 +46,23 @@ NA=$($M "SELECT COUNT(*) FROM onboarding_items WHERE department_id=$D1 AND (posi
 check "progress bar updates" "$(curl -s -b "$T/ag" "$B/onboarding" | grep -c "1 of $NA done")" 1
 check "cannot tick another position's item" "$(post "$T/ag" onboarding -d action=toggle -d "item_id=$IL" -d done=1 | grep -c 'not on your checklist')" 1
 check "other-dept user cannot tick" "$(post "$T/it" onboarding -d action=toggle -d "item_id=$I1" -d done=1 | grep -c 'not on your checklist')" 1
-check "manager sees team progress" "$(curl -s -b "$T/po" "$B/onboarding" | grep -c "<td>1 / $NA</td>")" 1
+check "admin sees team progress" "$(curl -s -b "$T/admin" "$B/onboarding?dept=client-success" | grep -c "<td>1 / $NA</td>")" 1
 check "removing a used position is blocked" "$(post "$T/admin" "process-library?dept=client-success" -d action=remove_position -d "id=$PA" | grep -c 'checklist items still use')" 1
-post "$T/po" onboarding -d action=delete -d "item_id=$I1" >/dev/null
+post "$T/admin" "onboarding?dept=client-success" -d action=delete -d "item_id=$I1" >/dev/null
 check "deleting item removes its progress" "$($M "SELECT COUNT(*) FROM onboarding_progress WHERE item_id=$I1")" 0
 
 # --- glossary
-check "editor adds term" "$(post "$T/po" glossary -d "term=SLA$S" -d "definition=Service level agreement" | status)" 302
-check "duplicate term rejected" "$(post "$T/po" glossary -d "term=SLA$S" -d "definition=x" | grep -c 'already in the glossary')" 1
+check "manager cannot add term (admin only)" "$(post "$T/po" glossary -d "term=Mgr$S" -d "definition=x" | status)" 403
+check "admin adds term" "$(post "$T/admin" glossary -d "term=SLA$S" -d "definition=Service level agreement" | status)" 302
+check "duplicate term rejected" "$(post "$T/admin" glossary -d "term=SLA$S" -d "definition=x" | grep -c 'already in the glossary')" 1
 check "employee cannot add term" "$(post "$T/ag" glossary -d "term=Nope$S" -d "definition=x" | status)" 403
-post "$T/po" glossary -d "term=CSOnly$S" -d "definition=Client success only" -d "department_id=$D1" >/dev/null
+post "$T/admin" glossary -d "term=CSOnly$S" -d "definition=Client success only" -d "department_id=$D1" >/dev/null
 check "glossary search" "$(curl -s -b "$T/ag" "$B/glossary?q=SLA$S" | grep -c "Service level agreement")" 1
 check "handbook has company-wide term" "$(curl -s -b "$T/ag" "$B/handbook" | grep -c "SLA$S")" 1
 check "handbook has own-dept term" "$(curl -s -b "$T/ag" "$B/handbook" | grep -c "CSOnly$S")" 1
 check "other dept handbook lacks it" "$(curl -s -b "$T/ag" "$B/handbook?dept=information-technology" | grep -c "CSOnly$S")" 0
 TID=$($M "SELECT id FROM glossary WHERE term='SLA$S'")
-post "$T/po" glossary -d action=delete -d "id=$TID" >/dev/null
+post "$T/admin" glossary -d action=delete -d "id=$TID" >/dev/null
 check "term deleted + audited" "$($M "SELECT COUNT(*) FROM audit_log WHERE entity='glossary' AND entity_id=$TID")" 2
 
 # --- process template

@@ -13,7 +13,7 @@ post(){ curl -s -c "$1" -b "$1" -w '\n%{http_code} %{redirect_url}' --data-urlen
 D1=$($M "SELECT id FROM departments WHERE slug='client-success'"); D2=$($M "SELECT id FROM departments WHERE slug='information-technology'")
 login "$T/admin" "$ADMIN" "$APW"
 mk(){ curl -s -c "$T/admin" -b "$T/admin" -o /dev/null -d "csrf=$(tok "$T/admin" users)&first_name=T&last_name=$2&email=$1&role=$3&department_id=$4&password=$PW&active=1" "$B/users"; }
-mk "po$S@example.test" Owner process_owner "$D1"; mk "px$S@example.test" Other process_owner "$D2"; mk "em$S@example.test" Emp employee ""
+mk "po$S@example.test" Owner manager "$D1"; mk "px$S@example.test" Other manager "$D2"; mk "em$S@example.test" Emp support ""
 login "$T/po" "po$S@example.test" $PW; login "$T/px" "px$S@example.test" $PW; login "$T/em" "em$S@example.test" $PW
 
 check "library lists 12 departments" "$(curl -s -b "$T/em" "$B/process-library" | grep -c 'href=".*process-library?dept=')" 12
@@ -50,8 +50,9 @@ post "$T/em" "process?id=$PID" -d "id=$PID" -d "action=request" -d "title=Add SL
 check "employee files change request" "$($M "SELECT COUNT(*) FROM change_requests WHERE process_id=$PID AND status='open'")" 1
 RID=$($M "SELECT id FROM change_requests WHERE process_id=$PID")
 check "employee cannot resolve" "$(post "$T/em" "process?id=$PID" -d "id=$PID" -d "action=resolve" -d "request_id=$RID" -d "status=done" | tail -1 | cut -d' ' -f1)" 403
-post "$T/po" "process?id=$PID" -d "id=$PID" -d "action=resolve" -d "request_id=$RID" -d "status=approved" >/dev/null
-check "owner approves request" "$($M "SELECT status FROM change_requests WHERE id=$RID")" approved
+check "manager cannot resolve (admin only)" "$(post "$T/po" "process?id=$PID" -d "id=$PID" -d "action=resolve" -d "request_id=$RID" -d "status=done" | tail -1 | cut -d' ' -f1)" 403
+post "$T/admin" "process?id=$PID" -d "id=$PID" -d "action=resolve" -d "request_id=$RID" -d "status=approved" >/dev/null
+check "admin approves request" "$($M "SELECT status FROM change_requests WHERE id=$RID")" approved
 post "$T/po" "process?id=$PID" -d "id=$PID" -d "action=review" >/dev/null
 check "mark reviewed sets date" "$($M "SELECT last_reviewed_at=CURDATE() FROM processes WHERE id=$PID")" 1
 

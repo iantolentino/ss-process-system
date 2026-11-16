@@ -86,10 +86,10 @@ The seed only creates an admin when no users exist. Sign in, then add real users
 
 | Role | Can do |
 |---|---|
-| `admin` | everything, plus Users and Audit log |
-| `policy_owner` | add/edit/archive policies, memos, manuals, forms |
-| `process_owner` | edit processes of **their own department** (set the department on the user!) |
-| `employee` | read, download, suggest process changes |
+| `superadmin` | everything; only a superadmin can give or change this role (private/confidential items come later) |
+| `admin` | approves what managers/officers send, publishes directly, People & roles, Activity history, glossary, checklists, change requests |
+| `manager`, `officer` | upload documents (they own them), edit processes of **their own department** (set the department on the user!); publishing waits for an admin |
+| `executive`, `support` | read, download, suggest process changes |
 
 ## 6. Folder permissions
 
@@ -123,7 +123,7 @@ Session cookies are marked `Secure` automatically when the site is served over H
 - `backup.php` writes `database/backups/db-DATE.sql.gz` (full database, including the audit log) and `files-DATE.tar.gz` (all uploaded documents). Keeps 30 days (`BACKUP_KEEP_DAYS`).
 - **These backups live on the same server.** Also download them regularly, or rely on cPanel/host backups, so a server loss does not take the copies with it.
 - `clean_logs.php` removes `app-*` and `error-*` log files older than 90 days (`LOG_KEEP_DAYS`). It **never** deletes `audit-*` files or anything in the `audit_log` table.
-- `review_notices.php` (weekly) emails admins and policy owners the documents overdue or due within 14 days. Emails (also change-request notices and password resets) use PHP `mail()`; set `APP_URL` (links) and optionally `MAIL_FROM` in `.env`. Locally they are written to `logs/app-*.log` instead.
+- `review_notices.php` (weekly) emails admins, managers and officers the documents overdue or due within 14 days. Emails (also change-request notices and password resets) use PHP `mail()`; set `APP_URL` (links) and optionally `MAIL_FROM` in `.env`. Locally they are written to `logs/app-*.log` instead.
 - If `mysqldump` is not found, set `MYSQLDUMP=/usr/bin/mysqldump` (or the path from `which mysqldump`) in `.env`.
 
 Run each once by hand to confirm: `php backend/cron/backup.php` should print `backup ok`.
@@ -158,10 +158,10 @@ curl -sI https://process.yourcompany.com/dashboard    | head -1   # 302 → /log
 ```
 
 Then by hand:
-- [ ] Sign in as admin; create a `policy_owner`, a `process_owner` (with department) and an `employee`.
-- [ ] As policy owner: upload a policy, then upload a new version. Check the history shows both with dates, and Audit log shows both events.
-- [ ] As employee: can read and download, cannot see edit forms.
-- [ ] As process owner: create a process with a yes/no step; the flowchart draws; edit it and see version 2.
+- [ ] Sign in as admin; create a `manager` (with department), an `officer` and a `support` user. The superadmin (Sir Dan Fabros) is created by `php database/seed.php` or by an existing superadmin.
+- [ ] As manager: upload a policy, then upload a new version. Check the history shows both with dates, and Audit log shows both events.
+- [ ] As support: can read and download, cannot see edit forms.
+- [ ] As manager: create a process with a yes/no step; the flowchart draws; edit it and see version 2.
 - [ ] Forgot password: the email arrives (check spam; fix SPF/DKIM if not).
 - [ ] Upload a ~15 MB file (confirms the PHP limits).
 - [ ] Run the backup command and confirm files appear in `database/backups/`.

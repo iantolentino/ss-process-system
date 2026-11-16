@@ -7,7 +7,7 @@ $s = db()->prepare('SELECT p.*, d.name AS dept, d.slug FROM processes p JOIN dep
 $s->execute([$id]);
 $proc = $s->fetch();
 $canEdit = $proc && can_edit_process($user, (int) $proc['department_id']);
-if (!$proc || ($proc['status'] !== 'active' && !$canEdit && $user['role'] !== 'admin')) { error_page(404, 'Process not found.'); }
+if (!$proc || ($proc['status'] !== 'active' && !$canEdit && !is_admin($user))) { error_page(404, 'Process not found.'); }
 
 $error = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($act === 'request') { add_change_request($user, $id, $_POST); flash('Change request sent to the process owner.'); }
         elseif ($canEdit && $act === 'review') { mark_reviewed($user, $id); flash('Marked as reviewed today.'); }
         elseif ($canEdit && in_array($act, ['archive', 'restore'], true)) { set_process_status($user, $id, $act === 'archive' ? 'archived' : 'active'); flash($act === 'archive' ? 'Removed from the library. It is kept and can be restored.' : (needs_approval($user, 'active') ? 'Restored as a draft. Edit it and save it as active to send it for approval.' : 'Restored.')); }
-        elseif ($canEdit && $act === 'resolve') { resolve_change_request($user, (int) $_POST['request_id'], $_POST['status'] ?? ''); flash('Request updated.'); }
+        elseif (is_admin($user) && $act === 'resolve') { resolve_change_request($user, (int) $_POST['request_id'], $_POST['status'] ?? ''); flash('Request updated.'); }
         else { error_page(403, 'You do not have access to this action.'); }
         redirect("process?id=$id");
     } catch (UserError $e) {
@@ -98,7 +98,7 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 <?php if ($waiting && $waiting['id'] != $ver['id']): ?><div class="alert ok noprint">Version <?= (int) $waiting['version_no'] ?> is waiting for an admin's approval. Staff keep seeing this version until then.
   <a href="<?= base_url('process?id=' . $id . '&v=' . $waiting['version_no'] . '&changes=1') ?>">See what is waiting</a></div>
-<?php elseif ($waiting): ?><div class="alert ok noprint">This version is waiting for an admin's approval. Staff do not see it yet.<?php if ($user['role'] === 'admin'): ?> <a href="<?= base_url('approvals') ?>">Go to approvals</a><?php endif ?></div><?php endif ?>
+<?php elseif ($waiting): ?><div class="alert ok noprint">This version is waiting for an admin's approval. Staff do not see it yet.<?php if (is_admin($user)): ?> <a href="<?= base_url('approvals') ?>">Go to approvals</a><?php endif ?></div><?php endif ?>
 
 <?php if ($changes !== null): ?>
 <div class="panel noprint" data-animate><h2>What changed in version <?= (int) $ver['version_no'] ?></h2>
@@ -183,7 +183,7 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
   <div class="req">
     <strong><?= h($r['title']) ?></strong> <span class="badge <?= $r['status'] === 'open' ? 'warn' : '' ?>"><?= h($r['status']) ?></span>
     <div class="muted"><?= h($r['who']) ?> · <?= h($r['created_at']) ?></div><div><?= nl2br(h($r['details'])) ?></div>
-    <?php if ($canEdit && $r['status'] === 'open'): ?>
+    <?php if (is_admin($user) && $r['status'] === 'open'): ?>
     <form method="post" class="actions" style="margin:8px 0 0"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="id" value="<?= $id ?>">
       <input type="hidden" name="action" value="resolve"><input type="hidden" name="request_id" value="<?= $r['id'] ?>">
       <button class="btn ghost inline sm" name="status" value="approved">Approve</button><button class="btn ghost inline sm" name="status" value="rejected">Reject</button><button class="btn ghost inline sm" name="status" value="done">Mark done</button></form>

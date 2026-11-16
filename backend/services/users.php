@@ -28,14 +28,18 @@ function user_save(array $actor, ?int $id, array $in): int {
         if ($pd === false) throw new UserError('Pick an existing position.');
         if ($pd != $dept) throw new UserError("The position must belong to the user's department.");
     }
+    // Only a superadmin can make someone superadmin (or change a superadmin): an admin must not raise their own access.
+    if ($role === 'superadmin' && $actor['role'] !== 'superadmin') throw new UserError('Only a superadmin can give the superadmin role.');
     $before = null;
     if ($id !== null) {
         $s = $pdo->prepare('SELECT id, first_name, middle_name, last_name, email, role, department_id, position_id, active FROM users WHERE id = ?');
         $s->execute([$id]);
         if (!($before = $s->fetch())) throw new UserError('User not found.');
-        $losesAdmin = $before['role'] === 'admin' && $before['active'] && ($role !== 'admin' || !$active);
+        if ($before['role'] === 'superadmin' && $actor['role'] !== 'superadmin') throw new UserError('Only a superadmin can change a superadmin.');
+        $wasAdmin = in_array($before['role'], ['admin', 'superadmin'], true);
+        $losesAdmin = $wasAdmin && $before['active'] && (!in_array($role, ['admin', 'superadmin'], true) || !$active);
         if ($id === (int) $actor['id'] && $losesAdmin) throw new UserError('You cannot remove your own admin access.');
-        if ($losesAdmin && $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'admin' AND active = 1")->fetchColumn() <= 1) {
+        if ($losesAdmin && $pdo->query("SELECT COUNT(*) FROM users WHERE role IN ('admin','superadmin') AND active = 1")->fetchColumn() <= 1) {
             throw new UserError('You cannot remove the last admin.');
         }
     }

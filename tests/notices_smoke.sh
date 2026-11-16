@@ -13,7 +13,7 @@ post(){ curl -s -c "$1" -b "$1" -w '\n%{http_code}' --data-urlencode "csrf=$(tok
 D1=$($M "SELECT id FROM departments WHERE slug='client-success'")
 login "$T/admin" "$ADMIN" "$APW"
 mk(){ post "$T/admin" users -d "first_name=T" -d "last_name=$2" -d "email=$1" -d "role=$3" -d "department_id=$D1" -d "password=$PW" -d "active=1" >/dev/null; }
-mk "po$S@example.test" Owner process_owner; mk "em$S@example.test" Emp employee
+mk "po$S@example.test" Owner manager; mk "em$S@example.test" Emp support
 login "$T/po" "po$S@example.test" $PW; login "$T/em" "em$S@example.test" $PW
 
 # process v1, then v2 with one step added, one removed, one edited
@@ -35,7 +35,7 @@ check "history links to changes" "$(curl -s -b "$T/em" "$B/process?id=$PID" | gr
 post "$T/em" "process?id=$PID" -d "id=$PID" -d action=request -d "title=Fix $S" -d "details=because" >/dev/null
 check "owner notified of request" "$(grep -c "mail to po$S@example.test: Change request" "$LOG")" 1
 RID=$($M "SELECT id FROM change_requests WHERE title='Fix $S'")
-post "$T/po" "process?id=$PID" -d "id=$PID" -d action=resolve -d "request_id=$RID" -d status=approved >/dev/null
+post "$T/admin" "process?id=$PID" -d "id=$PID" -d action=resolve -d "request_id=$RID" -d status=approved >/dev/null
 check "requester notified of result" "$(grep -c "mail to em$S@example.test: Your change request was approved" "$LOG")" 1
 
 # review notices cron

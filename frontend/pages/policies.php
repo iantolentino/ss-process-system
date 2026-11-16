@@ -9,7 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$canEdit) { error_page(403, 'You do not have access to this action.'); }
     try {
         $id = create_document($user, $_POST, $_FILES['file'] ?? []);
-        flash($user['role'] === 'admin' ? 'Document created.' : 'Sent to an admin for approval. Staff will see it once it is approved.');
+        flash(is_admin($user) ? 'Document created.' : 'Sent to an admin for approval. Staff will see it once it is approved.');
         redirect("document?id=$id");
     } catch (UserError $e) {
         $error = $e->getMessage();
@@ -19,11 +19,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $q = trim($_GET['q'] ?? '');
 $cat = trim($_GET['category'] ?? '');
-$statuses = $canEdit ? (isset($_GET['archived']) ? "'active','draft','archived'" : "'active','draft'") : "'active'";
+[$vis, $visArgs] = doc_visibility_sql($user, isset($_GET['archived']));
 $sql = "SELECT d.id, d.title, d.category, d.status, d.review_due, d.expires_on, d.audience, v.version_no, v.effective_date, v.uploaded_at
         FROM documents d LEFT JOIN document_versions v ON v.id = d.current_version_id
-        WHERE d.type = ? AND d.status IN ($statuses)";
-$args = [$type];
+        WHERE d.type = ? AND $vis";
+$args = [$type, ...$visArgs];
 if ($q !== '') { $sql .= ' AND (d.title LIKE ? OR d.category LIKE ?)'; array_push($args, "%$q%", "%$q%"); }
 if ($cat !== '') { $sql .= ' AND d.category = ?'; $args[] = $cat; }
 const PER_PAGE = 50;
@@ -84,7 +84,7 @@ $qs = fn(string $t) => base_url('policies?type=' . $t);
       <div class="form-group"><label class="form-label">Note about this version</label><input class="form-input" name="changelog" value="<?= h($_POST['changelog'] ?? '') ?>" placeholder="Initial version"></div>
       <div class="form-group"><label><input type="checkbox" name="ack_required" value="1" <?= !empty($_POST['ack_required']) ? 'checked' : '' ?>> Ask everyone to confirm they have read this document</label></div>
     </details>
-    <?php if ($user['role'] !== 'admin'): ?><p class="help">An admin checks every new document before staff can see it.</p><?php endif ?>
+    <?php if (!is_admin($user)): ?><p class="help">An admin checks every new document before staff can see it.</p><?php endif ?>
     <button class="btn inline" type="submit">Upload document</button>
   </form>
   <script>

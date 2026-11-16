@@ -24,7 +24,7 @@ if ($dept && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$vis = $user['role'] === 'admin' ? "'active','draft'" : "'active'";   // drafts are for editors; keep simple: admin sees drafts everywhere
+$vis = is_admin($user) ? "'active','draft'" : "'active'";   // drafts are for editors; keep simple: admin sees drafts everywhere
 $q = trim($_GET['q'] ?? '');
 $title = $dept ? $dept['name'] : 'Processes';
 require __DIR__ . '/../components/app_open.php';

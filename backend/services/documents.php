@@ -7,10 +7,22 @@ const DOC_TYPES = ['policy' => 'Policies', 'memo' => 'Memos', 'manual' => 'Manua
 const DOC_STATUS = ['draft', 'active', 'archived'];
 const DOC_EXT = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv'];
 const DOC_MAX_BYTES = 20 * 1024 * 1024;
-const DOC_EDITORS = ['admin', 'policy_owner'];
-
+// Who may upload new documents: admins, superadmin, managers and officers.
 function can_edit_docs(array $user): bool {
-    return in_array($user['role'], DOC_EDITORS, true);
+    return is_admin($user) || is_creator($user);
+}
+
+// Who may change this document, see its drafts and waiting versions: admins, or the manager/officer who owns it.
+function can_manage_doc(array $user, array $doc): bool {
+    return is_admin($user) || (is_creator($user) && (int) $doc['owner_id'] === (int) $user['id']);
+}
+
+// SQL filter for document lists: staff see active only; owners also their own drafts; admins every draft.
+function doc_visibility_sql(array $user, bool $withArchived = false): array {
+    $st = $withArchived ? "'active','draft','archived'" : "'active','draft'";
+    if (is_admin($user)) return ["d.status IN ($st)", []];
+    if (is_creator($user)) return ["(d.status = 'active' OR (d.status IN ($st) AND d.owner_id = ?))", [(int) $user['id']]];
+    return ["d.status = 'active'", []];
 }
 
 function valid_date(string $d): bool {
@@ -72,7 +84,7 @@ function add_version(array $user, int $docId, array $in, array $file): int {
     if ($s->fetch()) throw new UserError('A version of this document is already waiting for approval. Ask an admin to approve or reject it first.');
 
     // An admin's upload is published at once; anyone else's waits until an admin approves it.
-    $approved = $user['role'] === 'admin';
+    $approved = is_admin($user);
     $up = store_upload($file, $docId);
     try {
         $pdo->beginTransaction();
@@ -148,7 +160,7 @@ function create_document(array $user, array $in, array $file): int {
     $memo = memo_fields($type, $in);
     // A non-admin's new document stays a draft (hidden from staff) until an admin approves its first version.
     $pdo->prepare('INSERT INTO documents (type, title, category, owner_id, status, ack_required, sharepoint_url, memo_from, audience, expires_on) VALUES (?,?,?,?,?,?,?,?,?,?)')
-        ->execute([$type, $title, trim($in['category'] ?? ''), $user['id'], $user['role'] === 'admin' ? 'active' : 'draft', (int) !empty($in['ack_required']), $sp === '' ? null : $sp, ...array_values($memo)]);
+        ->execute([$type, $title, trim($in['category'] ?? ''), $user['id'], is_admin($user) ? 'active' : 'draft', (int) !empty($in['ack_required']), $sp === '' ? null : $sp, ...array_values($memo)]);
     $id = (int) $pdo->lastInsertId();
     try {
         add_version($user, $id, $in, $file);
@@ -188,7 +200,7 @@ function update_document(array $user, int $id, array $in): void {
     $before['owner_id'] = $before['owner_id'] === null ? null : (int) $before['owner_id'];
     // Only an admin can hand a document to another owner (e.g. when the uploader leaves).
     $owner = $before['owner_id'];
-    if ($user['role'] === 'admin' && ($in['owner_id'] ?? '') !== '') {
+    if (is_admin($user) && ($in['owner_id'] ?? '') !== '') {
         $o = db()->prepare('SELECT id FROM users WHERE id = ? AND active = 1');
         $o->execute([(int) $in['owner_id']]);
         if (!($owner = $o->fetchColumn())) throw new UserError('Pick an active person as the owner.');
