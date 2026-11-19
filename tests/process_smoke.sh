@@ -34,8 +34,10 @@ approve $PID
 check "other dept owner blocked from editing" "$(code "$T/px" "process-edit?id=$PID")" 403
 check "employee blocked from editing" "$(code "$T/em" "process-edit?id=$PID")" 403
 PAGE=$(curl -s -b "$T/em" "$B/process?id=$PID")
-check "flowchart shows 3 steps + decision" "$(echo "$PAGE" | grep -c 'class="flow-node')" 3
-check "decision shows No branch" "$(echo "$PAGE" | grep -c 'No → go to step 1')" 1
+check "swimlane shows 3 steps" "$(echo "$PAGE" | grep -c 'class="sw-node')" 3
+check "swimlane has a lane per role" "$(echo "$PAGE" | grep -o 'steps across [0-9]* roles' | head -1)" "steps across 3 roles"
+check "decision draws its No branch" "$(echo "$PAGE" | grep -c 'data-branch="no"')" 1
+check "bad 'then go to' rejected" "$(post "$T/po" "process-edit?id=$PID" -d "id=$PID" -d "name=Smoke $S" -d "purpose=p" -d "changelog=c" -d "steps[0][title]=A" -d "steps[0][goto]=7" | grep -c 'must be another existing step number')" 1
 check "people involved listed" "$(echo "$PAGE" | grep -c '<h2>People involved')" 1
 check "no steps rejected" "$(create po -d "name=X" -d "purpose=Y" | grep -c 'Add at least one step')" 1
 check "bad No target rejected" "$(post "$T/po" "process-edit?id=$PID" -d "id=$PID" -d "name=Smoke $S" -d "purpose=p" -d "changelog=c" -d "steps[0][title]=A" -d "steps[0][decision]=1" -d "steps[0][no_goto]=9" | grep -c 'must go to another existing step')" 1
@@ -44,7 +46,7 @@ R=$(post "$T/po" "process-edit?id=$PID" -d "id=$PID" -d "name=Smoke $S" -d "purp
 approve $PID
 check "edit creates version 2" "$($M "SELECT COUNT(*) FROM process_versions WHERE process_id=$PID")" 2
 check "old version still viewable" "$(curl -s -b "$T/em" "$B/process?id=$PID&v=1" | grep -c 'You are viewing version 1')" 1
-check "current version has 2 steps" "$(curl -s -b "$T/em" "$B/process?id=$PID" | grep -c 'class="flow-node')" 2
+check "current version has 2 steps" "$(curl -s -b "$T/em" "$B/process?id=$PID" | grep -c 'class="sw-node')" 2
 
 post "$T/em" "process?id=$PID" -d "id=$PID" -d "action=request" -d "title=Add SLA" -d "details=Please add SLA times" >/dev/null
 check "employee files change request" "$($M "SELECT COUNT(*) FROM change_requests WHERE process_id=$PID AND status='open'")" 1

@@ -220,3 +220,11 @@ dl.facts dd { font-size: 14px; }
 .matrix .count { display: inline-block; min-width: 26px; padding: 1px 8px; border-radius: 99px; background: var(--muted); font-weight: 500; }
 .matrix tr.total td { border-top: 1px solid var(--border); font-weight: 500; }
 .tabs a .muted { font-size: 12px; margin-left: 2px; }
+
+/* Swimlane flowchart (frontend/components/flowchart.php) */
+.swim-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted-foreground); margin: 4px 0 12px; }
+.swim-legend i { display: inline-block; width: 22px; height: 14px; border: 1.5px solid; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+.swim-title { font-size: 15px; margin: 18px 0 8px; }
+.swim-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.swim { display: block; }
+@media print { .swim-wrap { overflow: visible; border: 0; } .swim { width: 100%; height: auto; } }

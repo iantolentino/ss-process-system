@@ -13,7 +13,7 @@ $r = $user['role'];
   <h2>The three places you will use</h2>
   <ul class="plain">
     <li><strong><a href="<?= base_url('overview') ?>">Company overview</a></strong>: every department side by side, by how often things happen (daily, weekly, monthly). Best for a quick picture.</li>
-    <li><strong><a href="<?= base_url('process-library') ?>">Processes</a></strong>: pick your department, then a job. You see a flowchart, who does each step, which tools they use and what comes out.</li>
+    <li><strong><a href="<?= base_url('process-library') ?>">Processes</a></strong>: pick your department, then a job. You see a swimlane flowchart (one row per team, read left to right), who does each step, which tools they use and what comes out.</li>
     <li><strong><a href="<?= base_url('policies') ?>">Policies &amp; forms</a></strong>: policies, memos, manuals and forms. Open one to read, download or see older versions.</li>
     <li><strong><a href="<?= base_url('glossary') ?>">Glossary</a></strong>: what an acronym or company word means.</li>
   </ul>
@@ -25,7 +25,7 @@ $r = $user['role'];
   <ol style="padding-left:20px;display:grid;gap:6px">
     <li>Open <a href="<?= base_url('handbook') ?>">Start here</a>. It shows your department's people and every process. You can print it.</li>
     <li>Go to <a href="<?= base_url('onboarding') ?>">My checklist</a> and tick things off as you finish them.</li>
-    <li>Not sure how something works? Open it in <a href="<?= base_url('process-library') ?>">Processes</a> and read the steps top to bottom.</li>
+    <li>Not sure how something works? Open it in <a href="<?= base_url('process-library') ?>">Processes</a> and read the steps in order.</li>
   </ol>
 </div>
 <?php endif ?>

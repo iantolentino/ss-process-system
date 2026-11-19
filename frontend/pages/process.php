@@ -133,7 +133,7 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
 </div></section>
 
 <section data-tabpanel="flowchart"><div class="panel" data-animate><h2>Flowchart</h2>
-  <p class="help">Read from top to bottom. A dashed box is a yes/no question.</p><?php require __DIR__ . '/../components/flowchart.php'; ?></div></section>
+  <p class="help">Read from left to right. Each row is the team that does the step; a diamond is a yes/no question. Hover a box for its full text; scroll sideways for long processes.</p><?php require __DIR__ . '/../components/flowchart.php'; ?></div></section>
 
 <section data-tabpanel="steps"><div class="panel" data-animate>
   <h2>Step by step</h2>

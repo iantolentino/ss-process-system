@@ -37,6 +37,13 @@ function build_snapshot(array $in): array {
             'decision' => $decision,
             // For decisions: step number to jump to when the answer is "No" (blank = process ends).
             'no_goto' => $decision ? (int) ($s['no_goto'] ?? 0) : 0,
+            // Swimlane chart (Sir Bones' format): chart part heading, colour tag, stop box, where the main/"Yes" path goes, branch labels.
+            'section' => text($s, 'section', 120),
+            'mark' => in_array($s['mark'] ?? '', ['new', 'highlight'], true) ? $s['mark'] : '',
+            'end' => !empty($s['end']),
+            'goto' => (int) ($s['goto'] ?? 0),
+            'yes_label' => $decision ? text($s, 'yes_label', 40) : '',
+            'no_label' => $decision ? text($s, 'no_label', 40) : '',
         ];
     }
     if (!$steps) throw new UserError('Add at least one step.');
@@ -44,6 +51,9 @@ function build_snapshot(array $in): array {
     foreach ($steps as $i => $s) {
         if ($s['no_goto'] < 0 || $s['no_goto'] > count($steps) || $s['no_goto'] === $i + 1) {
             throw new UserError('Step ' . ($i + 1) . ': "No" must go to another existing step number (or blank to end).');
+        }
+        if ($s['goto'] < 0 || $s['goto'] > count($steps) || $s['goto'] === $i + 1) {
+            throw new UserError('Step ' . ($i + 1) . ': "Then go to" must be another existing step number (or blank for the next step).');
         }
     }
     return [
@@ -243,7 +253,7 @@ function diff_snapshots(array $old, array $new): array {
     $n = array_column($new['steps'], null, 'title');
     foreach ($n as $t => $s) if (!isset($o[$t])) $out[] = "+ Added step: $t";
     foreach ($o as $t => $s) if (!isset($n[$t])) $out[] = "- Removed step: $t";
-    $labels = ['detail' => 'what they do', 'role' => 'who', 'person' => 'person', 'tools' => 'tools', 'output' => 'output', 'time' => 'time', 'decision' => 'decision', 'no_goto' => '"No" target'];
+    $labels = ['detail' => 'what they do', 'role' => 'who', 'person' => 'person', 'tools' => 'tools', 'output' => 'output', 'time' => 'time', 'decision' => 'decision', 'no_goto' => '"No" target', 'section' => 'chart part', 'mark' => 'colour', 'end' => 'stop', 'goto' => '"then go to"', 'yes_label' => '"Yes" label', 'no_label' => '"No" label'];
     foreach ($n as $t => $s) {
         if (!isset($o[$t])) continue;
         $f = array_keys(array_filter($labels, fn($k) => ($o[$t][$k] ?? null) !== ($s[$k] ?? null), ARRAY_FILTER_USE_KEY));

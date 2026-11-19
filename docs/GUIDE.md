@@ -8,7 +8,7 @@ Sign in with your work email. Forgot your password? Use **Forgot password** on t
 - **Handbook** ("Start here" on the dashboard): a printable packet for your department: who's who, the org chart, every process, linked policies and forms, and the glossary. Use your browser's Print to save it as PDF.
 - **Onboarding**: your department's checklist by week. Items are for everyone or for one position. Tick items off as you finish them.
 - **Policy Portal**: Policies, Memos, Manuals, Forms. Search, filter by category, open a document, download any version. Each document shows its current version, effective date and next review date.
-- **Processes**: pick a department, then a process. Tabs show the flowchart, the steps (who does what, with which tool, what comes out), the people involved, and the version history. **What changed** shows the differences from the previous version.
+- **Processes**: pick a department, then a process. Tabs show the swimlane flowchart (one row per team, read left to right; a diamond is a yes/no question), the steps (who does what, with which tool, what comes out), the people involved, and the version history. **What changed** shows the differences from the previous version.
 - **Found a mistake in a process?** Open the process, go to the **Requests** tab and use **Suggest a change to this process**. The department's managers and officers are emailed and you get the answer by email.
 - **Glossary**: company and department terms.
 - **Search everything**: the box at the top of the left menu looks in policies, memos, manuals, forms, processes (including their steps) and the glossary. It does not look inside uploaded files.

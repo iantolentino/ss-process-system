@@ -85,7 +85,20 @@ function step_row(string $i, array $s): void { ?>
     </div></details>
     <label><input type="checkbox" data-decision name="steps[<?= $i ?>][decision]" value="1" <?= !empty($s['decision']) ? 'checked' : '' ?>> This step is a yes/no decision</label>
     <span data-nogoto <?= empty($s['decision']) ? 'hidden' : '' ?>> · If “No”, go to step # <input class="form-input" style="width:80px;display:inline-block" type="number" min="1"
-      name="steps[<?= $i ?>][no_goto]" value="<?= !empty($s['no_goto']) ? (int) $s['no_goto'] : '' ?>"> (blank = process ends)</span>
+      name="steps[<?= $i ?>][no_goto]" value="<?= !empty($s['no_goto']) ? (int) $s['no_goto'] : '' ?>"> (blank = process ends)
+      <br>Answer labels (optional): <input class="form-input" style="width:130px;display:inline-block" name="steps[<?= $i ?>][yes_label]" placeholder="Yes" value="<?= h($s['yes_label'] ?? '') ?>">
+      <input class="form-input" style="width:130px;display:inline-block" name="steps[<?= $i ?>][no_label]" placeholder="No" value="<?= h($s['no_label'] ?? '') ?>"></span>
+    <details class="step-more" <?= !empty($s['section']) || !empty($s['mark']) || !empty($s['end']) || !empty($s['goto']) ? 'open' : '' ?>><summary class="muted">Flowchart options (optional)</summary>
+    <div class="grid2" style="margin-top:12px">
+      <div class="form-group"><label class="form-label">Start a new chart part here</label><input class="form-input" name="steps[<?= $i ?>][section]" placeholder="e.g. 1.1 Enrollment" value="<?= h($s['section'] ?? '') ?>">
+        <p class="help">Long processes read better split into parts, one chart each.</p></div>
+      <div class="form-group"><label class="form-label">Colour</label><select class="form-input" name="steps[<?= $i ?>][mark]">
+        <?php foreach (['' => 'Existing step (grey)', 'new' => 'Updated or new step (yellow)', 'highlight' => 'Highlighted role (green)'] as $k => $lab): ?><option value="<?= $k ?>" <?= ($s['mark'] ?? '') === $k ? 'selected' : '' ?>><?= $lab ?></option><?php endforeach ?></select></div>
+      <div class="form-group"><label class="form-label">Then go to step # (optional)</label><input class="form-input" type="number" min="1" name="steps[<?= $i ?>][goto]" value="<?= !empty($s['goto']) ? (int) $s['goto'] : '' ?>">
+        <p class="help">Blank = the next step. For a decision, this is where “Yes” goes.</p></div>
+      <div class="form-group"><label><input type="checkbox" name="steps[<?= $i ?>][end]" value="1" <?= !empty($s['end']) ? 'checked' : '' ?>> The process stops here (red box)</label>
+        <p class="help">e.g. “Not approved”. Reached only from a “No” answer.</p></div>
+    </div></details>
   </div>
 <?php }
 
