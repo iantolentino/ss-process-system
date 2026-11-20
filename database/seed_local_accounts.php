@@ -1,16 +1,18 @@
 <?php
 // LOCAL ONLY: php database/seed_local_accounts.php
 // Creates (or resets) one account per role from authentication/local_accounts.php, for the quick sign-in buttons on the
-// local login page. Managers and officers go in Client Success so they can edit processes. Each change is written to audit_log.
+// local login page. Departments: see $deptOf below. Each change is written to audit_log.
 require __DIR__ . '/../backend/bootstrap.php';
 require __DIR__ . '/../authentication/local_accounts.php';
 
 if (env('APP_ENV') !== 'local') exit("refusing: APP_ENV is not local\n");
 $pdo = db();
-$dept = (int) $pdo->query("SELECT id FROM departments WHERE slug = 'client-success'")->fetchColumn() ?: null;
+$slug = fn(string $s) => (int) $pdo->query('SELECT id FROM departments WHERE slug = ' . $pdo->quote($s))->fetchColumn() ?: null;
+// Managers, officers and support staff sit in Client Success (so the handbook and checklist show); the executive in Executive Services.
+$deptOf = ['manager' => $slug('client-success'), 'officer' => $slug('client-success'), 'support' => $slug('client-success'), 'executive' => $slug('executive-services')];
 $hash = password_hash(LOCAL_PASSWORD, PASSWORD_DEFAULT);
 foreach (LOCAL_ACCOUNTS as $role => $email) {
-    $d = in_array($role, ['manager', 'officer'], true) ? $dept : null;
+    $d = $deptOf[$role] ?? null;
     $s = $pdo->prepare('SELECT id, role, department_id, active FROM users WHERE email = ?');
     $s->execute([$email]);
     $before = $s->fetch() ?: null;
