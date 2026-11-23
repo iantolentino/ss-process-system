@@ -17,7 +17,7 @@ if (!($dept = $s->fetch())) { error_page(404, 'Department not found.'); }
 
 $ps = db()->prepare("SELECT p.id, p.name, p.purpose, p.owner_position, p.cadence, p.last_reviewed_at, v.version_no, v.snapshot
                      FROM processes p JOIN process_versions v ON v.id = p.current_version_id
-                     WHERE p.department_id = ? AND p.status = 'active' AND p.kind = 'process' ORDER BY FIELD(p.cadence, 'daily','weekly','monthly','quarterly','yearly','as_needed'), p.name");
+                     WHERE p.department_id = ? AND p.status = 'active' AND p.kind = 'process' AND " . secret_sql($user, 'p', 'created_by') . " ORDER BY FIELD(p.cadence, 'daily','weekly','monthly','quarterly','yearly','as_needed'), p.name");
 $ps->execute([$dept['id']]);
 $procs = $ps->fetchAll();
 
@@ -56,7 +56,7 @@ require __DIR__ . '/../components/app_open.php';
 <?php foreach ($procs as $p):
     $snap = json_decode($p['snapshot'], true);
     $steps = $snap['steps'];
-    $related = related_documents($snap['docs'] ?? []);
+    $related = related_documents($user, $snap['docs'] ?? []);
 ?>
 <?php if ($p['cadence'] !== ($lastCad ?? null)): $lastCad = $p['cadence']; ?><h2 class="section-title" style="font-size:15px;color:var(--foreground)"><?= h(CADENCE[$p['cadence']]) ?> processes</h2><?php endif ?>
 <section class="proc-block" id="p<?= $p['id'] ?>">

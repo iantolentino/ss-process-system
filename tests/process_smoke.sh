@@ -18,7 +18,7 @@ login "$T/po" "po$S@example.test" $PW; login "$T/px" "px$S@example.test" $PW; lo
 
 check "library lists 12 departments" "$(curl -s -b "$T/em" "$B/process-library" | grep -c 'href=".*process-library?dept=')" 12
 check "legacy processes imported" "$($M "SELECT COUNT(*) FROM processes WHERE department_id=$D1")" "$($M "SELECT COUNT(*) FROM processes WHERE department_id=$D1")"
-check "search finds steps" "$(curl -s -b "$T/em" "$B/process-library?q=Phone+Pre-Screen" | grep -c 'href=".*process?id=')" 1
+check "search finds steps" "$(curl -s -b "$T/em" "$B/search?q=Phone+Pre-Screen" | grep -c 'data-results="processes"')" 1
 
 # Owners' active saves wait for an admin: approve whatever is waiting for this process.
 approve(){ post "$T/admin" approvals -d kind=process -d "vid=$($M "SELECT id FROM process_versions WHERE process_id=$1 AND approval='pending'")" -d decision=approve >/dev/null; }

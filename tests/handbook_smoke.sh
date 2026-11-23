@@ -41,11 +41,11 @@ check "archived policy no longer linked" "$(curl -s -b "$T/emp" "$B/process?id=$
 
 HB=$(curl -s -b "$T/emp" "$B/handbook")
 check "handbook defaults to own department" "$(echo "$HB" | grep -c 'Client Success handbook</h1>')" 1
-check "handbook lists every process" "$(echo "$HB" | grep -c 'class="proc-block"')" "$($M "SELECT COUNT(*) FROM processes WHERE department_id=$DEPT AND status='active'")"
+check "handbook lists every process" "$(echo "$HB" | grep -c 'class="proc-block"')" "$($M "SELECT COUNT(*) FROM processes WHERE department_id=$DEPT AND status='active' AND visibility<>'confidential'")"
 check "handbook includes our process + decision" "$(echo "$HB" | grep -c "Linked $S")" 2
 check "other department via ?dept=" "$(curl -s -b "$T/emp" "$B/handbook?dept=information-technology" | grep -c 'Information Technology handbook</h1>')" 1
 check "user without department is sent to library" "$(curl -s -b "$T/nod" -o /dev/null -w '%{http_code} %{redirect_url}' "$B/handbook")" "302 $B/process-library"
 check "unknown department 404" "$(curl -s -b "$T/emp" -o /dev/null -w '%{http_code}' "$B/handbook?dept=nope")" 404
-check "dashboard shows start-here card for dept users" "$(curl -s -b "$T/emp" "$B/dashboard" | grep -c 'New here? Start here')" 1
-check "dashboard hides it without department" "$(curl -s -b "$T/nod" "$B/dashboard" | grep -c 'New here? Start here')" 0
+check "menu shows My department for dept users" "$(curl -s -b "$T/emp" "$B/dashboard" | grep -c 'My department</a>')" 1
+check "dashboard hides it without department" "$(curl -s -b "$T/nod" "$B/dashboard" | grep -c 'My department</a>')" 0
 rm -rf "$T"; exit $fail

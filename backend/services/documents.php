@@ -14,15 +14,26 @@ function can_edit_docs(array $user): bool {
 
 // Who may change this document, see its drafts and waiting versions: admins, or the manager/officer who owns it.
 function can_manage_doc(array $user, array $doc): bool {
+    if (!can_see($user, $doc, 'owner_id')) return false;   // an admin cannot open someone else's confidential document
     return is_admin($user) || (is_creator($user) && (int) $doc['owner_id'] === (int) $user['id']);
 }
 
 // SQL filter for document lists: staff see active only; owners also their own drafts; admins every draft.
+// Private and confidential documents are left out for people who may not see them (secret_sql()).
 function doc_visibility_sql(array $user, bool $withArchived = false): array {
     $st = $withArchived ? "'active','draft','archived'" : "'active','draft'";
-    if (is_admin($user)) return ["d.status IN ($st)", []];
-    if (is_creator($user)) return ["(d.status = 'active' OR (d.status IN ($st) AND d.owner_id = ?))", [(int) $user['id']]];
-    return ["d.status = 'active'", []];
+    $sec = secret_sql($user, 'd', 'owner_id');
+    if (is_admin($user)) return ["d.status IN ($st) AND $sec", []];
+    if (is_creator($user)) return ["(d.status = 'active' OR (d.status IN ($st) AND d.owner_id = ?)) AND $sec", [(int) $user['id']]];
+    return ["d.status = 'active' AND $sec", []];
+}
+
+// Visibility picked on the form. A private document needs a department (that department is who sees it).
+function doc_visibility_value(array $in, ?int $deptId): string {
+    $v = (string) ($in['visibility'] ?? 'everyone');
+    if (!isset(VISIBILITY[$v])) throw new UserError('Pick who can see it.');
+    if ($v === 'private' && $deptId === null) throw new UserError('A private document needs a department: only that department can see it.');
+    return $v;
 }
 
 function valid_date(string $d): bool {
@@ -84,7 +95,9 @@ function add_version(array $user, int $docId, array $in, array $file): int {
     if ($s->fetch()) throw new UserError('A version of this document is already waiting for approval. Ask an admin to approve or reject it first.');
 
     // An admin's upload is published at once; anyone else's waits until an admin approves it.
-    $approved = is_admin($user);
+    // Private and confidential documents wait for the Superadmin instead.
+    $vis = (string) $pdo->query('SELECT visibility FROM documents WHERE id = ' . $docId)->fetchColumn();
+    $approved = can_approve($user, $vis);
     $up = store_upload($file, $docId);
     try {
         $pdo->beginTransaction();
@@ -106,7 +119,7 @@ function add_version(array $user, int $docId, array $in, array $file): int {
         ['version_no' => $versionNo, 'effective_date' => $effective, 'file' => $up['original_name'], 'sha256' => $up['sha256'], 'changelog' => $changelog, 'approval' => $approved ? 'approved' : 'pending']);
     if (!$approved) {
         notify_admins('Waiting for your approval: document version ' . $versionNo,
-            "{$user['first_name']} {$user['last_name']} uploaded version $versionNo of a document.\nWhat changed: $changelog\n\n" . app_url('approvals'));
+            "{$user['first_name']} {$user['last_name']} uploaded version $versionNo of a document.\nWhat changed: $changelog\n\n" . app_url('approvals'), $vis);
     }
     return $vid;
 }
@@ -114,12 +127,13 @@ function add_version(array $user, int $docId, array $in, array $file): int {
 // Admin decision on a waiting version. Approving makes it the current version (and publishes a brand-new document).
 function decide_document_version(array $user, int $vid, bool $approve, string $note): void {
     $pdo = db();
-    $s = $pdo->prepare("SELECT v.document_id, v.version_no, d.title, u.email,
+    $s = $pdo->prepare("SELECT v.document_id, v.version_no, d.title, d.visibility, u.email,
                                (SELECT COUNT(*) FROM document_versions x WHERE x.document_id = v.document_id AND x.approval = 'approved') AS prior
                         FROM document_versions v JOIN documents d ON d.id = v.document_id JOIN users u ON u.id = v.uploaded_by
                         WHERE v.id = ? AND v.approval = 'pending'");
     $s->execute([$vid]);
     if (!($v = $s->fetch())) throw new UserError('That item is no longer waiting for approval.');
+    if (!can_approve($user, $v['visibility'])) throw new UserError('Only the Superadmin approves private and confidential items.');
     $note = mb_substr(trim($note), 0, 500);
     if (!$approve && $note === '') throw new UserError('Say why it is rejected, so the person can fix it.');
 
@@ -158,9 +172,11 @@ function create_document(array $user, array $in, array $file): int {
 
     $pdo = db();
     $memo = memo_fields($type, $in);
-    // A non-admin's new document stays a draft (hidden from staff) until an admin approves its first version.
-    $pdo->prepare('INSERT INTO documents (type, title, category, owner_id, status, ack_required, sharepoint_url, memo_from, audience, expires_on) VALUES (?,?,?,?,?,?,?,?,?,?)')
-        ->execute([$type, $title, trim($in['category'] ?? ''), $user['id'], is_admin($user) ? 'active' : 'draft', (int) !empty($in['ack_required']), $sp === '' ? null : $sp, ...array_values($memo)]);
+    $dept = doc_department($in);
+    $vis = doc_visibility_value($in, $dept);
+    // A non-admin's new document stays a draft (hidden from staff) until an admin (or, for private/confidential, the Superadmin) approves its first version.
+    $pdo->prepare('INSERT INTO documents (type, title, category, department_id, visibility, owner_id, status, ack_required, sharepoint_url, memo_from, audience, expires_on) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+        ->execute([$type, $title, trim($in['category'] ?? ''), $dept, $vis, $user['id'], can_approve($user, $vis) ? 'active' : 'draft', (int) !empty($in['ack_required']), $sp === '' ? null : $sp, ...array_values($memo)]);
     $id = (int) $pdo->lastInsertId();
     try {
         add_version($user, $id, $in, $file);
@@ -168,8 +184,18 @@ function create_document(array $user, array $in, array $file): int {
         $pdo->prepare('DELETE FROM documents WHERE id = ?')->execute([$id]);   // no version = no document
         throw $e;
     }
-    audit((int) $user['id'], 'create', 'document', $id, null, ['type' => $type, 'title' => $title] + array_filter($memo));
+    audit((int) $user['id'], 'create', 'document', $id, null, ['type' => $type, 'title' => $title, 'department_id' => $dept, 'visibility' => $vis] + array_filter($memo));
     return $id;
+}
+
+// Department of a document: blank = company-wide. Throws UserError for an unknown department.
+function doc_department(array $in): ?int {
+    $d = (int) ($in['department_id'] ?? 0);
+    if (!$d) return null;
+    $s = db()->prepare('SELECT id FROM departments WHERE id = ?');
+    $s->execute([$d]);
+    if (!$s->fetchColumn()) throw new UserError('Pick a department from the list.');
+    return $d;
 }
 
 // Memo-only fields; other types always store NULLs. Throws UserError on a bad expiry date.
@@ -190,13 +216,14 @@ function update_document(array $user, int $id, array $in): void {
     if ($sp !== '' && !preg_match('#^https?://#i', $sp)) throw new UserError('SharePoint link must start with http:// or https://');
     if ($due !== '' && !valid_date($due)) throw new UserError('Enter a valid review date.');
 
-    $s = db()->prepare('SELECT d.type, v.approval, d.title, d.category, d.status, d.review_due, d.sharepoint_url, d.memo_from, d.audience, d.expires_on, d.ack_required, d.owner_id
+    $s = db()->prepare('SELECT d.type, v.approval, d.title, d.category, d.department_id, d.status, d.review_due, d.sharepoint_url, d.memo_from, d.audience, d.expires_on, d.ack_required, d.owner_id, d.visibility
                         FROM documents d LEFT JOIN document_versions v ON v.id = d.current_version_id WHERE d.id = ?');
     $s->execute([$id]);
     if (!($before = $s->fetch())) throw new UserError('Document not found.');
     $type = array_shift($before);   // type is not editable; keep it out of the before/after diff
     if (array_shift($before) !== 'approved' && $status === 'active') throw new UserError('This document cannot be made active until an admin approves it.');
     $before['ack_required'] = (int) $before['ack_required'];
+    $before['department_id'] = $before['department_id'] === null ? null : (int) $before['department_id'];
     $before['owner_id'] = $before['owner_id'] === null ? null : (int) $before['owner_id'];
     // Only an admin can hand a document to another owner (e.g. when the uploader leaves).
     $owner = $before['owner_id'];
@@ -206,10 +233,13 @@ function update_document(array $user, int $id, array $in): void {
         if (!($owner = $o->fetchColumn())) throw new UserError('Pick an active person as the owner.');
         $owner = (int) $owner;
     }
-    $after = ['title' => $title, 'category' => trim($in['category'] ?? ''), 'status' => $status,
+    $after = ['title' => $title, 'category' => trim($in['category'] ?? ''), 'department_id' => array_key_exists('department_id', $in) ? doc_department($in) : $before['department_id'], 'status' => $status,
               'review_due' => $due === '' ? null : $due, 'sharepoint_url' => $sp === '' ? null : $sp] + memo_fields($type, $in)
            + ['ack_required' => (int) !empty($in['ack_required']), 'owner_id' => $owner];
-    db()->prepare('UPDATE documents SET title=?, category=?, status=?, review_due=?, sharepoint_url=?, memo_from=?, audience=?, expires_on=?, ack_required=?, owner_id=? WHERE id=?')
+    // Only the Superadmin changes who can see a document; others ask the Superadmin. The change is in the audit before/after.
+    $after['visibility'] = $user['role'] === 'superadmin' && isset($in['visibility']) ? doc_visibility_value($in, $after['department_id']) : $before['visibility'];
+    if ($after['visibility'] === 'private' && $after['department_id'] === null) throw new UserError('A private document needs a department: only that department can see it.');
+    db()->prepare('UPDATE documents SET title=?, category=?, department_id=?, status=?, review_due=?, sharepoint_url=?, memo_from=?, audience=?, expires_on=?, ack_required=?, owner_id=?, visibility=? WHERE id=?')
         ->execute([...array_values($after), $id]);
     audit((int) $user['id'], $before['status'] !== $status ? "status_$status" : 'update', 'document', $id, $before, $after);
 }

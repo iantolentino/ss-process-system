@@ -53,9 +53,35 @@ function notify(string $to, string $subject, string $body): void {
 }
 
 // Roles (see ROLES in authentication/auth.php). Admin and Superadmin pass every admin check;
-// only the Superadmin will see private/confidential items (built later).
+// only the Superadmin sees every private and confidential item (see secret_sql()).
 function is_admin(array $user): bool {
     return in_array($user['role'], ['admin', 'superadmin'], true);
+}
+
+// Who can see a document or process (Sir Bones, 19 Nov 2026). Creator = documents.owner_id / processes.created_by.
+const VISIBILITY = ['everyone' => 'Everyone', 'private' => 'Private: own department only', 'confidential' => 'Confidential: creator and Superadmin only'];
+
+// SQL condition for table alias $a. Only integers from the signed-in user are put into the SQL.
+function secret_sql(array $user, string $a, string $creator): string {
+    if ($user['role'] === 'superadmin') return '1=1';
+    $me = (int) $user['id'];
+    $private = is_admin($user) ? '1=1' : "($a.department_id = " . (int) ($user['department_id'] ?? 0) . " OR $a.$creator = $me)";
+    return "($a.visibility = 'everyone' OR ($a.visibility = 'private' AND $private) OR ($a.visibility = 'confidential' AND $a.$creator = $me))";
+}
+
+// Same rule for one row already loaded.
+function can_see(array $user, array $row, string $creator): bool {
+    $mine = (int) ($row[$creator] ?? 0) === (int) $user['id'];
+    return match ($row['visibility'] ?? 'everyone') {
+        'everyone' => true,
+        'private' => is_admin($user) || $mine || (int) ($row['department_id'] ?? 0) === (int) ($user['department_id'] ?? -1),
+        default => $user['role'] === 'superadmin' || $mine,
+    };
+}
+
+// Who approves a waiting version: the Superadmin for private and confidential items, any admin otherwise.
+function can_approve(array $user, string $visibility): bool {
+    return $user['role'] === 'superadmin' || (is_admin($user) && $visibility === 'everyone');
 }
 
 // Managers and Officers create their own documents and processes; publishing waits for an admin.
@@ -64,8 +90,9 @@ function is_creator(array $user): bool {
 }
 
 // Same message to every active admin and superadmin (approvals waiting, etc.).
-function notify_admins(string $subject, string $body): void {
-    foreach (db()->query("SELECT email FROM users WHERE role IN ('admin','superadmin') AND active = 1")->fetchAll(PDO::FETCH_COLUMN) as $email) notify($email, $subject, $body);
+// Private and confidential items go to the Superadmin only (they approve those).
+function notify_admins(string $subject, string $body, string $visibility = 'everyone'): void {
+    foreach (db()->query("SELECT email FROM users WHERE role IN (" . ($visibility === 'everyone' ? "'admin','superadmin'" : "'superadmin'") . ") AND active = 1")->fetchAll(PDO::FETCH_COLUMN) as $email) notify($email, $subject, $body);
 }
 
 // Minimal SMTP client: SMTP_SECURE=tls (STARTTLS, port 587, default) | ssl (port 465) | none; AUTH LOGIN when SMTP_USER is set.

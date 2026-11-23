@@ -1,80 +1,79 @@
 <?php
+// Help as short "How do I...?" answers. Each answer is a few numbered steps with a button to the right page.
+// Answers the person's role cannot use are not shown.
 $user = require_login();
-$title = 'How to use this site';
+$title = 'Help';
 require __DIR__ . '/../components/app_open.php';
 $r = $user['role'];
+$editor = in_array($r, ['superadmin', 'admin', 'manager', 'officer'], true);
+$admin = is_admin($user);
+$go = fn(string $href, string $label) => '<a class="btn sm inline" href="' . h(base_url($href)) . '">' . h($label) . '</a>';
+
+// [question, steps, button href, button label, who sees it]
+$faq = [
+    ['Find a policy, form or memo', ['Type a word in <strong>Search</strong> (top left), e.g. "leave" or "overtime".', 'Or open <strong>Policies &amp; forms</strong> and pick Policies, Memos, Manuals or Forms.', 'Open the document to read it or download it.'], 'policies', 'Open Policies & forms', true],
+    ['See how a job is done', ['Open <strong>Processes</strong> and pick a department.', 'Open a process. The <strong>Flowchart</strong> tab shows who does each step: each row is a team, read left to right.', 'The <strong>Steps in detail</strong> tab lists tools, results and time for each step.'], 'process-library', 'Open Processes', true],
+    ['Start as a new employee', ['Open <strong>My department</strong>: who is who and every process, in one page you can print.', 'Open <strong>My checklist</strong> and tick items off as you finish them.'], 'handbook', 'Open My department', (bool) $user['department_id']],
+    ['Read and confirm a document', ['On <strong>Home</strong>, look at "Please read and confirm".', 'Open the document, read it, then press <strong>I have read and understood this</strong>.'], 'dashboard', 'Go to Home', true],
+    ['Report something wrong or out of date', ['Open the process.', 'Go to the <strong>Requests</strong> tab and press <strong>Suggest a change</strong>.', 'The owner gets an email, and you get the answer by email.'], 'process-library', 'Open Processes', true],
+    ['Look up a word or acronym', ['Open <strong>Glossary</strong>, or type the word in Search.'], 'glossary', 'Open Glossary', true],
+    ['Add a new policy, form or memo', ['Open <strong>Policies &amp; forms</strong> and press <strong>Add a document</strong>.', 'Give a title, version number (e.g. 1.0), the date it starts to apply, and the file.', $admin ? 'It is published at once.' : 'An admin approves it before staff can see it. You get an email with the answer.'], 'policies?add=1', 'Add a document', $editor],
+    ['Update a document (new version)', ['Open the document and press <strong>Upload a new version</strong>.', 'Say what changed. The old version is kept; nothing is overwritten.', $admin ? 'The new version is published at once.' : 'Staff keep seeing the current version until an admin approves the new one.'], 'policies', 'Open Policies & forms', $editor],
+    ['Write down or update a process', ['Open <strong>Processes</strong>, pick your department, press <strong>New process</strong> (or open one and press <strong>Edit</strong>).', 'Add each step: who does it and what they do. Tick "yes/no decision" for questions.', 'Optional: under <strong>Flowchart options</strong>, colour a step, split long processes into parts, or mark where the process stops.', $admin ? 'Saving publishes it.' : 'An admin approves it before staff see it. Drafts need no approval.'], 'process-library', 'Open Processes', $editor],
+    ['Approve or reject a change', ['Open <strong>Approvals</strong>. Each item shows what changed.', 'Press <strong>Approve</strong>, or <strong>Reject</strong> with a short reason. The sender gets an email.'], 'approvals', 'Open Approvals', $admin],
+    ['Add a person or change a role', ['Open <strong>People &amp; roles</strong> and press <strong>Add a person</strong>, or open someone to change their role.', 'To remove someone, turn them off. Their name stays in the history.'], 'users', 'Open People & roles', $admin],
+    ['See who changed what', ['Open <strong>Activity log</strong>. Every sign-in, upload, approval and change is listed with its date. Nothing in it can be edited.'], 'audit', 'Open Activity log', $admin],
+];
+// What each role can do, in a few words.
+$roles = [
+    ['superadmin', 'Superadmin', 'Everything, including private and confidential items'],
+    ['admin', 'Admin', 'Approves changes, manages people, can add or change anything'],
+    ['manager', 'Manager', 'Adds and updates own documents and the department\'s processes (an admin approves)'],
+    ['officer', 'Officer', 'Same as a manager'],
+    ['executive', 'Executive', 'Reads everything that is published'],
+    ['support', 'Staff', 'Reads everything that is published, suggests changes'],
+];
 ?>
 <div class="page-head"><div>
-  <h1 class="title" data-animate>How to use this site</h1>
-  <p class="lead">Everything the company knows about how work gets done, in one place: how jobs are done, and which rules apply.</p>
+  <h1 class="title" data-animate>Help: how to use this site</h1>
+  <p class="lead">Pick a question below. Each answer is a few steps and a button that takes you there.</p>
 </div></div>
 
 <div class="panel" data-animate>
-  <h2>The three places you will use</h2>
+  <h2>How do I…?</h2>
+  <div class="faq">
+  <?php foreach ($faq as [$q, $steps, $href, $btn, $show]): if (!$show) continue; ?>
+    <details>
+      <summary><?= h($q) ?></summary>
+      <ol><?php foreach ($steps as $st): ?><li><?= $st ?></li><?php endforeach ?></ol>
+      <p><?= $go($href, $btn) ?></p>
+    </details>
+  <?php endforeach ?>
+  </div>
+</div>
+
+<div class="panel" data-animate>
+  <h2>Who can do what</h2>
+  <p class="help">Your role is highlighted. An admin can change roles in People &amp; roles.</p>
+  <div class="table-wrap"><table class="tbl">
+    <tr><th>Role</th><th>Can</th></tr>
+    <?php foreach ($roles as [$key, $label, $can]): ?>
+    <tr<?= $key === $r ? ' class="you"' : '' ?>><td><strong><?= h($label) ?></strong><?= $key === $r ? ' <span class="badge">you</span>' : '' ?></td><td><?= h($can) ?></td></tr>
+    <?php endforeach ?>
+  </table></div>
+</div>
+
+<div class="panel" data-animate>
+  <h2>Words used on this site</h2>
   <ul class="plain">
-    <li><strong><a href="<?= base_url('overview') ?>">Company overview</a></strong>: every department side by side, by how often things happen (daily, weekly, monthly). Best for a quick picture.</li>
-    <li><strong><a href="<?= base_url('process-library') ?>">Processes</a></strong>: pick your department, then a job. You see a swimlane flowchart (one row per team, read left to right), who does each step, which tools they use and what comes out.</li>
-    <li><strong><a href="<?= base_url('policies') ?>">Policies &amp; forms</a></strong>: policies, memos, manuals and forms. Open one to read, download or see older versions.</li>
-    <li><strong><a href="<?= base_url('glossary') ?>">Glossary</a></strong>: what an acronym or company word means.</li>
+    <li><strong>Process</strong>: how a job is done, step by step, and who does each step.</li>
+    <li><strong>Policy, memo, manual, form</strong>: company documents. Every older version is kept.</li>
+    <li><strong>Version</strong>: each update is saved as a new version with a date; you can always see older ones.</li>
+    <li><strong>Private</strong>: only its department, the admins and the Superadmin can see it. <strong>Confidential</strong>: only the person who made it and the Superadmin. The Superadmin approves both.</li>
+    <li><strong>Comments</strong>: at the bottom of a document, or the Comments tab of a process. Seen by the people in the conversation, the owner, the admins and anyone you @mention.</li>
+    <li><strong>Waiting for approval</strong>: a change from a manager or officer that an admin has not approved yet. Staff do not see it until then.</li>
+    <li><strong>Read and confirm</strong>: a document everyone must read; it asks you to press a button when done.</li>
+    <li><strong>Archived</strong>: hidden from staff but never deleted.</li>
   </ul>
 </div>
-
-<?php if ($user['department_id']): ?>
-<div class="panel" data-animate>
-  <h2>If you are new</h2>
-  <ol style="padding-left:20px;display:grid;gap:6px">
-    <li>Open <a href="<?= base_url('handbook') ?>">Start here</a>. It shows your department's people and every process. You can print it.</li>
-    <li>Go to <a href="<?= base_url('onboarding') ?>">My checklist</a> and tick things off as you finish them.</li>
-    <li>Not sure how something works? Open it in <a href="<?= base_url('process-library') ?>">Processes</a> and read the steps in order.</li>
-  </ol>
-</div>
-<?php endif ?>
-
-<div class="panel" data-animate>
-  <h2>Something is wrong or out of date?</h2>
-  <p>Open the process, go to the <strong>Requests</strong> tab and use <strong>Suggest a change</strong>. The person who owns that process gets an email and you get the answer by email.</p>
-</div>
-
-<?php if (in_array($r, ['superadmin', 'admin', 'manager', 'officer'], true)): ?>
-<div class="panel" data-animate>
-  <h2>Uploading policies and forms</h2>
-  <ul class="plain">
-    <li><strong>New document:</strong> Policies &amp; forms → <em>Add a document</em>. Give it a title, a version number, the date it starts to apply, and the file.</li>
-    <li><strong>New version:</strong> open the document → <em>Upload a new version</em> and say what changed. The old version stays available. Nothing is overwritten.</li>
-    <li><strong>Compare:</strong> in the version list, <em>Compare with previous</em> shows what changed (line by line for .txt and .csv files).</li>
-    <li><strong>Remove a document:</strong> set its status to archived. It is hidden from staff but never deleted.</li>
-    <li><strong>Review date:</strong> set when it should next be checked. The Home page and a weekly email show what is due.</li>
-    <li><strong>Approval:</strong> what a manager or officer uploads waits until an admin approves it. Staff keep seeing the current version until then. If it is rejected, you get the reason by email.</li>
-    <li><strong>Read and confirm:</strong> tick <em>Ask everyone to confirm they have read this document</em>. The document page then shows who has confirmed and who has not.</li>
-  </ul>
-</div>
-<?php endif ?>
-
-<?php if (in_array($r, ['superadmin', 'admin', 'manager', 'officer'], true)): ?>
-<div class="panel" data-animate>
-  <h2>Writing and updating processes</h2>
-  <ul class="plain">
-    <li><strong>New process:</strong> Processes → your department → <em>New process</em>. Pick a <em>template</em> (daily, weekly, monthly…) and change what does not fit, or start blank. Choose how often it happens so it is listed under Daily, Weekly, Monthly and so on.</li>
-    <li><strong>Steps:</strong> for each step say who does it, what they do, the tools used, what comes out and how long it takes.</li>
-    <li><strong>Details for readers:</strong> what is needed first, how we know it went well, what can go wrong and who to ask when stuck. These fill the Overview tab that executives read first.</li>
-    <li><strong>Remove:</strong> hides a process but keeps it and its history; use <em>Restore</em> to bring it back.</li>
-    <li><strong>Decisions:</strong> tick "yes/no decision" on a step and say which step to go to if the answer is No.</li>
-    <li><strong>Every save is a new version.</strong> Old versions stay and you can see what changed.</li>
-    <li><strong>Approval:</strong> when a manager or officer saves a process as <em>active</em>, an admin approves it before staff see the change. Drafts need no approval.</li>
-    <li><strong>Who is who:</strong> add your positions and who reports to whom on the department page. New hires rely on it.</li>
-    <li><strong>Still correct?</strong> Press <em>Confirm still correct</em> on a process after you check it.</li>
-    <li><strong>Requests:</strong> staff suggestions arrive on the process's Requests tab. An admin approves, rejects or marks them done.</li>
-  </ul>
-</div>
-<?php endif ?>
-
-<?php if (in_array($r, ['superadmin', 'admin'], true)): ?>
-<div class="panel" data-animate>
-  <h2>Admin</h2>
-  <ul class="plain">
-    <li><strong>People &amp; roles:</strong> add people and choose their role: <em>superadmin</em> (everything; only a superadmin can give or remove this role), <em>admin</em> (approves and manages people), <em>manager</em> and <em>officer</em> (create and edit their own documents and their department's processes), <em>executive</em> (reads published items), <em>support</em> (internal staff, views published items). Disable a person instead of deleting so history keeps their name.</li>
-    <li><strong>Activity history:</strong> who changed, uploaded or downloaded what and when, with before and after values. You can export it.</li>
-  </ul>
-</div>
-<?php endif ?>
 <?php require __DIR__ . '/../components/app_close.php';

@@ -38,15 +38,15 @@ function term_form(array $depts, array $t = []): void { ?>
     <button class="btn inline" type="submit">Save</button>
   </form>
 <?php } ?>
-<div class="page-head"><div>
-  <h1 class="title" data-animate>Glossary</h1>
-  <p class="lead">What company words and acronyms mean.</p>
-</div></div>
-<form class="toolbar" method="get">
-  <input class="form-input" name="q" placeholder="Search for a word or acronym" aria-label="Search the glossary" value="<?= h($q) ?>"><button class="btn inline" type="submit">Search</button>
-</form>
+<div class="page-head"><h1 class="title" data-animate>Glossary</h1></div>
+<div class="toolbar">
+  <form class="toolbar" method="get" style="flex:1;margin:0">
+    <input class="form-input" name="q" placeholder="Search for a word or acronym" aria-label="Search the glossary" value="<?= h($q) ?>"><button class="btn ghost inline" type="submit">Search</button>
+  </form>
+  <?php if ($canEdit): ?><button class="btn inline sm" type="button" data-open="sheet-term"><?= icon('plus') ?>Add a term</button><?php endif ?>
+</div>
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
-<?php if ($canEdit): ?><details class="panel" <?= $error ? 'open' : '' ?>><summary>Add a term</summary><?php term_form($depts, $error ? $_POST : []) ?></details><?php endif ?>
+<?php if ($canEdit): ?><dialog class="sheet" id="sheet-term" aria-labelledby="st-h" <?= $error ? 'data-autoopen' : '' ?>><button class="btn ghost sm inline sheet-close" type="button" data-close>Close</button><h2 id="st-h">Add a term</h2><?php term_form($depts, $error ? $_POST : []) ?></dialog><?php endif ?>
 
 <div class="panel table-wrap tight"><table class="tbl" data-animate>
   <tr><th>Term</th><th>Meaning</th><th>For</th><?php if ($canEdit): ?><th></th><?php endif ?></tr>

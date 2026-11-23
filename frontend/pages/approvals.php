@@ -1,5 +1,6 @@
 <?php
 // Admin only: everything a manager or officer sent that staff cannot see until it is approved.
+// Private and confidential items are listed for the Superadmin only, who approves them.
 require_once __DIR__ . '/../../backend/services/documents.php';
 require_once __DIR__ . '/../../backend/services/processes.php';
 $user = require_role('admin');
@@ -17,11 +18,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$docs = db()->query("SELECT v.id, v.version_no, v.changelog, v.uploaded_at AS at, v.original_name, d.id AS doc_id, d.type, d.title, CONCAT(u.first_name, ' ', u.last_name) AS who
-                     FROM document_versions v JOIN documents d ON d.id = v.document_id JOIN users u ON u.id = v.uploaded_by WHERE v.approval = 'pending' ORDER BY v.id")->fetchAll();
-$procs = db()->query("SELECT v.id, v.version_no, v.changelog, v.created_at AS at, p.id AS proc_id, p.name, dp.name AS dept, CONCAT(u.first_name, ' ', u.last_name) AS who
+$docs = db()->query("SELECT v.id, v.version_no, v.changelog, v.uploaded_at AS at, v.original_name, d.id AS doc_id, d.type, d.title, d.visibility, CONCAT(u.first_name, ' ', u.last_name) AS who
+                     FROM document_versions v JOIN documents d ON d.id = v.document_id JOIN users u ON u.id = v.uploaded_by WHERE v.approval = 'pending' AND " . ($user['role'] === 'superadmin' ? '1=1' : "d.visibility = 'everyone'") . " ORDER BY v.id")->fetchAll();
+$procs = db()->query("SELECT v.id, v.version_no, v.changelog, v.created_at AS at, p.id AS proc_id, p.name, p.visibility, dp.name AS dept, CONCAT(u.first_name, ' ', u.last_name) AS who
                       FROM process_versions v JOIN processes p ON p.id = v.process_id JOIN departments dp ON dp.id = p.department_id JOIN users u ON u.id = v.created_by
-                      WHERE v.approval = 'pending' ORDER BY v.id")->fetchAll();
+                      WHERE v.approval = 'pending' AND " . ($user['role'] === 'superadmin' ? '1=1' : "p.visibility = 'everyone'") . " ORDER BY v.id")->fetchAll();
 
 $title = 'Approvals';
 require __DIR__ . '/../components/app_open.php';
@@ -46,7 +47,7 @@ $buttons = function (string $kind, int $vid) { ?>
   <h2>Policies, memos, manuals and forms <span class="muted">· <?= count($docs) ?></span></h2>
   <?php foreach ($docs as $d): ?>
   <div class="req">
-    <strong><a href="<?= base_url('document?id=' . $d['doc_id']) ?>"><?= h($d['title']) ?></a></strong> <span class="badge off"><?= h($d['type']) ?></span> <span class="badge warn">version <?= h($d['version_no']) ?></span>
+    <strong><a href="<?= base_url('document?id=' . $d['doc_id']) ?>"><?= h($d['title']) ?></a></strong> <span class="badge off"><?= h($d['type']) ?></span><?= vis_badge($d['visibility']) ?> <span class="badge warn">version <?= h($d['version_no']) ?></span>
     <div class="muted"><?= h($d['who']) ?> · <?= h($d['at']) ?> · <a href="<?= base_url('download?v=' . $d['id']) ?>"><?= h($d['original_name']) ?></a></div>
     <div><?= h($d['changelog']) ?></div>
     <?php $buttons('document', (int) $d['id']) ?>
@@ -58,7 +59,7 @@ $buttons = function (string $kind, int $vid) { ?>
   <h2>Processes <span class="muted">· <?= count($procs) ?></span></h2>
   <?php foreach ($procs as $p): ?>
   <div class="req">
-    <strong><a href="<?= base_url('process?id=' . $p['proc_id'] . '&v=' . $p['version_no'] . '&changes=1') ?>"><?= h($p['name']) ?></a></strong> <span class="badge off"><?= h($p['dept']) ?></span> <span class="badge warn">version <?= (int) $p['version_no'] ?></span>
+    <strong><a href="<?= base_url('process?id=' . $p['proc_id'] . '&v=' . $p['version_no'] . '&changes=1') ?>"><?= h($p['name']) ?></a></strong> <span class="badge off"><?= h($p['dept']) ?></span><?= vis_badge($p['visibility']) ?> <span class="badge warn">version <?= (int) $p['version_no'] ?></span>
     <div class="muted"><?= h($p['who']) ?> · <?= h($p['at']) ?></div>
     <div><?= h($p['changelog']) ?></div>
     <?php $buttons('process', (int) $p['id']) ?>

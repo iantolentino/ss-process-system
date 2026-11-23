@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../backend/services/processes.php';
+require_once __DIR__ . '/../../backend/services/documents.php';
 $user = require_login();
 
 $slug = trim($_GET['dept'] ?? '');
@@ -25,27 +26,24 @@ if ($dept && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $vis = is_admin($user) ? "'active','draft'" : "'active'";   // drafts are for editors; keep simple: admin sees drafts everywhere
-$q = trim($_GET['q'] ?? '');
 $title = $dept ? $dept['name'] : 'Processes';
 require __DIR__ . '/../components/app_open.php';
 
-$cols = 'p.id, p.name, p.purpose, p.owner_position, p.status, p.last_reviewed_at, p.cadence, p.kind, v.version_no, JSON_LENGTH(v.snapshot, "$.steps") AS steps, JSON_UNQUOTE(JSON_EXTRACT(v.snapshot, "$.duration")) AS duration, d.name AS dept, d.slug';
+$cols = 'p.id, p.name, p.visibility, p.purpose, p.owner_position, p.status, p.last_reviewed_at, p.cadence, p.kind, v.version_no, JSON_LENGTH(v.snapshot, "$.steps") AS steps, JSON_UNQUOTE(JSON_EXTRACT(v.snapshot, "$.duration")) AS duration, d.name AS dept, d.slug';
 $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN process_versions v ON v.id = p.current_version_id';
 ?>
 <?php if ($dept): ?>
   <?php
-    $st = db()->prepare("SELECT $cols $from WHERE p.department_id = ? AND p.kind = 'process' AND (p.status IN ($vis) OR (? AND p.status <> 'archived')) ORDER BY FIELD(p.cadence, 'daily','weekly','monthly','quarterly','yearly','as_needed'), p.name");
+    $st = db()->prepare("SELECT $cols $from WHERE p.department_id = ? AND p.kind = 'process' AND " . secret_sql($user, 'p', 'created_by') . " AND (p.status IN ($vis) OR (? AND p.status <> 'archived')) ORDER BY FIELD(p.cadence, 'daily','weekly','monthly','quarterly','yearly','as_needed'), p.name");
     $st->execute([$dept['id'], (int) $canEdit]);
     $rows = $st->fetchAll();
-    $byCad = [];
-    foreach ($rows as $r) $byCad[$r['cadence']][] = $r;
     // Editors also see this department's templates and the removed (archived) items so they can be restored.
     $tpl = $arch = [];
     if ($canEdit) {
-        $x = db()->prepare("SELECT $cols $from WHERE p.department_id = ? AND p.kind = 'template' AND p.status <> 'archived' ORDER BY p.name");
+        $x = db()->prepare("SELECT $cols $from WHERE p.department_id = ? AND p.kind = 'template' AND p.status <> 'archived' AND " . secret_sql($user, 'p', 'created_by') . " ORDER BY p.name");
         $x->execute([$dept['id']]);
         $tpl = $x->fetchAll();
-        $x = db()->prepare("SELECT $cols $from WHERE p.department_id = ? AND p.status = 'archived' ORDER BY p.name");
+        $x = db()->prepare("SELECT $cols $from WHERE p.department_id = ? AND p.status = 'archived' AND " . secret_sql($user, 'p', 'created_by') . " ORDER BY p.name");
         $x->execute([$dept['id']]);
         $arch = $x->fetchAll();
     }
@@ -53,46 +51,48 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
     $pos->execute([$dept['id']]);
     $positions = $pos->fetchAll();
   ?>
-  <p class="crumbs"><a href="<?= base_url('process-library') ?>">Processes</a> / <?= h($dept['name']) ?></p>
-  <div class="page-head"><div>
-    <h1 class="title" data-animate><?= h($dept['name']) ?></h1>
-    <p class="lead">How work is done in this department. Open a process to see its steps, who does what, and the flowchart.</p>
-  </div><div class="actions">
-    <?php if ($canEdit): ?><a class="btn inline" href="<?= base_url('process-edit?dept=' . $dept['slug']) ?>">New process</a><?php endif ?>
-    <a class="btn ghost inline" href="<?= base_url('handbook?dept=' . $dept['slug']) ?>" title="Everything a new person needs, on one printable page">Start-here handbook</a>
-  </div></div>
+  <?php
+    [$vis2, $visArgs] = doc_visibility_sql($user);
+    $ds = db()->prepare("SELECT d.id, d.type, d.title, d.status, d.visibility FROM documents d WHERE d.department_id = ? AND $vis2 ORDER BY FIELD(d.type, 'policy','manual','form','memo'), d.title");
+    $ds->execute([$dept['id'], ...$visArgs]);
+    $deptDocs = $ds->fetchAll();
+    $color = dept_color((int) $dept['id']);
+    $words = array_values(array_filter(preg_split('/[^\p{L}]+/u', $dept['name']), fn($w) => $w !== '' && !in_array(mb_strtolower($w), ['and', 'of'], true)));
+    $initials = implode('', array_map(fn($w) => mb_substr($w, 0, 1), array_slice($words, 0, 2)));
+  ?>
+  <div class="c-<?= $color ?>">
+  <?= back_link('process-library', 'All departments') ?>
+  <div class="dept-head"><span class="swatch" aria-hidden="true"><?= h($initials) ?></span><h1 class="title" data-animate><?= h($dept['name']) ?></h1></div>
   <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
-
+  <div class="with-side"><div>
+  <div class="dept-nav noprint" data-tabs hidden role="tablist" aria-label="<?= h($dept['name']) ?>">
+    <button type="button" role="tab" data-tab="processes"><?= icon('flow') ?>Processes <span class="n"><?= count($rows) ?></span></button>
+    <button type="button" role="tab" data-tab="documents"><?= icon('file') ?>Policies &amp; forms <span class="n"><?= count($deptDocs) ?></span></button>
+    <button type="button" role="tab" data-tab="people"><?= icon('users') ?>People <span class="n"><?= count($positions) ?></span></button>
+  </div>
   <?php
     // One table of processes: name + purpose, owner, how long, steps, last checked. $showCadence adds the cadence badge (used for editor lists).
     $procTable = function (array $list, bool $showCadence = false) { ?>
     <div class="table-wrap"><table class="tbl">
-      <tr><th>Process</th><th>Owner</th><th>Takes</th><th>Steps</th><th>Last checked</th></tr>
+      <tr><th>Process</th><th>Owner</th><th>Steps</th><th>Last checked</th></tr>
       <?php foreach ($list as $r): ?>
       <tr>
-        <td><a href="<?= base_url('process?id=' . $r['id']) ?>"><?= h($r['name']) ?></a>
+        <td><a href="<?= base_url('process?id=' . $r['id']) ?>"><?= h($r['name']) ?></a><?= vis_badge($r['visibility']) ?>
           <?php if ($r['status'] !== 'active'): ?><span class="badge off"><?= h($r['status']) ?></span><?php endif ?>
-          <?php if ($showCadence): ?><span class="badge off"><?= h(CADENCE[$r['cadence']]) ?></span><?php endif ?>
-          <div class="muted"><?= h(mb_strimwidth($r['purpose'], 0, 140, '…')) ?></div></td>
-        <td><?= h($r['owner_position'] ?: '—') ?></td><td><?= h($r['duration'] ?: '—') ?></td><td><?= (int) $r['steps'] ?></td><td><?= h($r['last_reviewed_at'] ?? 'never') ?></td>
+          <?php if ($showCadence): ?> <span class="cad cad-<?= h($r['cadence']) ?>"><?= h(CADENCE[$r['cadence']]) ?></span><?php endif ?>
+          <div class="muted"><?= h(mb_strimwidth($r['purpose'], 0, 90, '…')) ?></div></td>
+        <td><?= h($r['owner_position'] ?: '—') ?></td><td><?= (int) $r['steps'] ?></td><td><?= $r['last_reviewed_at'] ? h(substr($r['last_reviewed_at'], 0, 10)) : '<span class="muted">not yet</span>' ?></td>
       </tr>
       <?php endforeach ?>
     </table></div>
   <?php }; ?>
 
+  <section data-tabpanel="processes">
   <?php if ($rows): ?>
-  <div class="chips" style="margin:0 0 16px"><?php foreach (CADENCE as $k => $label): if (empty($byCad[$k])) continue; ?><a class="chip" href="#c-<?= $k ?>"><b><?= count($byCad[$k]) ?></b> <?= h(strtolower($label)) ?></a><?php endforeach ?></div>
-  <?php foreach (CADENCE as $k => $label): if (empty($byCad[$k])) continue; ?>
-  <div class="panel" id="c-<?= $k ?>" data-animate>
-    <h2><?= h($label) ?> <span class="muted">· <?= count($byCad[$k]) ?></span></h2>
-    <p class="help"><?= ['daily' => 'Done every working day.', 'weekly' => 'Done once a week.', 'monthly' => 'Done once a month.', 'quarterly' => 'Done four times a year.', 'yearly' => 'Done once a year.', 'as_needed' => 'Done when a situation comes up.'][$k] ?></p>
-    <?php $procTable($byCad[$k]) ?>
-  </div>
-  <?php endforeach ?>
+  <div class="panel tight" data-animate><?php $procTable($rows, true) ?></div>
   <?php else: ?>
-  <div class="empty">No processes written down for this department yet.<?= $canEdit ? ' Use “New process” to add the first one, or start from a template.' : '' ?></div>
+  <div class="empty">No processes yet.<?= $canEdit ? ' Press “New process” to add the first one.' : '' ?></div>
   <?php endif ?>
-
   <?php if ($canEdit && $tpl): ?>
   <div class="panel noprint"><h2>Templates of this department <span class="muted">· <?= count($tpl) ?></span></h2>
     <p class="help">Reusable starting points. They are not shown to staff as processes.</p><?php $procTable($tpl, true) ?></div>
@@ -102,9 +102,19 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
     <p class="help">Hidden from staff but kept with every version. Open one and press Restore to bring it back.</p><?php $procTable($arch, true) ?></details>
   <?php endif ?>
 
+  </section>
+
+  <section data-tabpanel="documents">
+  <?php if ($deptDocs): ?>
+  <div class="panel tight" data-animate><table class="tbl">
+    <?php foreach ($deptDocs as $d): ?><tr><td style="width:90px"><?= type_badge($d['type']) ?></td><td><a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a><?= $d['status'] !== 'active' ? ' <span class="badge off">' . h($d['status']) . '</span>' : '' ?></td></tr><?php endforeach ?>
+  </table></div>
+  <?php else: ?><div class="empty">No policies or forms for this department yet.</div><?php endif ?>
+  </section>
+
+  <section data-tabpanel="people">
   <div class="panel" data-animate>
-    <h2>Who's who in this department</h2>
-    <p class="help">The chart shows who reports to whom (top = most senior). New hires can see who to ask.</p>
+    <h2>Who reports to whom</h2>
     <?php if ($positions) require __DIR__ . '/../components/orgchart.php'; ?>
     <div class="table-wrap"><table class="tbl">
       <tr><th>Position</th><th>Held by</th><th>Reports to</th><th></th></tr>
@@ -126,37 +136,27 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
     </form>
     <?php endif ?>
   </div>
+  </section>
+  </div>
+
+  <aside class="side-panel noprint" aria-label="Actions">
+    <div class="panel"><h2>Actions</h2><div class="side-actions">
+      <?php if ($canEdit): ?><a class="btn inline" href="<?= base_url('process-edit?dept=' . $dept['slug']) ?>"><?= icon('plus') ?>New process</a><?php endif ?>
+      <?php if (can_edit_docs($user)): ?><a class="btn ghost inline" href="<?= base_url('policies?add=1&dept=' . $dept['id']) ?>"><?= icon('upload') ?>Add a policy or form</a><?php endif ?>
+      <a class="btn ghost inline" href="<?= base_url('handbook?dept=' . $dept['slug']) ?>"><?= icon('print') ?>Print handbook</a>
+    </div></div>
+  </aside>
+  </div></div>
 
 <?php else: ?>
   <?php
-    $depts = db()->query("SELECT d.*, (SELECT COUNT(*) FROM processes p WHERE p.department_id = d.id AND p.status = 'active' AND p.kind = 'process') AS n FROM departments d ORDER BY d.sort")->fetchAll();
-    $found = [];
-    if ($q !== '') {
-        $st = db()->prepare("SELECT $cols $from WHERE p.status IN ($vis) AND p.kind = 'process' AND (p.name LIKE ? OR p.purpose LIKE ? OR v.snapshot LIKE ?) ORDER BY d.sort, p.name LIMIT 50");
-        $st->execute(["%$q%", "%$q%", "%$q%"]);
-        $found = $st->fetchAll();
-    }
+    $depts = db()->query("SELECT d.*, (SELECT COUNT(*) FROM processes p WHERE p.department_id = d.id AND p.status = 'active' AND p.kind = 'process' AND " . secret_sql($user, 'p', 'created_by') . ") AS n FROM departments d ORDER BY d.sort")->fetchAll();
   ?>
-  <div class="page-head"><div>
-    <h1 class="title" data-animate>Processes</h1>
-    <p class="lead">How work gets done, department by department: who does what, in what order. Pick your department, or search for a job.</p>
-  </div></div>
-  <form class="toolbar" method="get">
-    <input class="form-input" name="q" placeholder="Search, e.g. leave, invoice, onboarding" aria-label="Search processes" value="<?= h($q) ?>">
-    <button class="btn inline" type="submit">Search</button>
-  </form>
-  <?php if ($q !== ''): ?>
-    <div class="panel table-wrap tight"><table class="tbl" data-animate>
-      <tr><th>Process</th><th>Department</th><th>Steps</th></tr>
-      <?php foreach ($found as $r): ?><tr><td><a href="<?= base_url('process?id=' . $r['id']) ?>"><?= h($r['name']) ?></a></td><td><?= h($r['dept']) ?></td><td><?= (int) $r['steps'] ?></td></tr>
-      <?php endforeach; if (!$found): ?><tr><td colspan="3" class="muted">Nothing matched “<?= h($q) ?>”.</td></tr><?php endif ?>
-    </table></div>
-  <?php else: ?>
-    <div class="cards">
-      <?php foreach ($depts as $d): ?>
-      <a class="card" data-animate href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><h2><?= h($d['name']) ?></h2><p><?= (int) $d['n'] ?> process<?= $d['n'] == 1 ? '' : 'es' ?><?= $d['n'] ? '' : ' yet' ?></p></a>
-      <?php endforeach ?>
-    </div>
-  <?php endif ?>
+  <div class="page-head"><h1 class="title" data-animate>Processes</h1></div>
+  <div class="cards">
+    <?php foreach ($depts as $d): ?>
+    <a class="card c-<?= dept_color((int) $d['id']) ?>" data-animate href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><h2><?= h($d['name']) ?></h2><div class="big"><?= (int) $d['n'] ?></div><p>process<?= $d['n'] == 1 ? '' : 'es' ?></p></a>
+    <?php endforeach ?>
+  </div>
 <?php endif ?>
 <?php require __DIR__ . '/../components/app_close.php';

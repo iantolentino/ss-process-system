@@ -11,9 +11,10 @@ function can_edit_process(array $user, int $deptId): bool {
     return is_admin($user) || (is_creator($user) && (int) $user['department_id'] === $deptId);
 }
 
-// Only an admin publishes directly. A manager's or officer's save that staff would see waits for an admin.
-function needs_approval(array $user, string $status): bool {
-    return !is_admin($user) && $status === 'active';
+// Only an admin publishes directly. A manager's or officer's save that staff would see waits for an admin;
+// a private or confidential process waits for the Superadmin (an admin's too).
+function needs_approval(array $user, string $status, string $visibility = 'everyone'): bool {
+    return !can_approve($user, $visibility) && $status === 'active';
 }
 
 function text(array $a, string $k, int $max = 2000): string {
@@ -87,16 +88,19 @@ function save_process(array $user, ?int $id, int $deptId, array $in): int {
     // The name, purpose etc. travel with the version, so a waiting version can be applied later exactly as it was sent.
     $meta = ['name' => $name, 'purpose' => $purpose, 'owner_position' => text($in, 'owner_position', 160), 'status' => $status, 'cadence' => $cadence, 'kind' => $kind];
     $snap['meta'] = $meta;
-    $pending = needs_approval($user, $status);
     $isNew = $id === null;
+    $wantVis = (string) ($in['visibility'] ?? 'everyone');
+    if (!isset(VISIBILITY[$wantVis])) throw new UserError('Pick who can see it.');
 
     $pdo = db();
     $before = null;
     if ($id !== null) {
-        $s = $pdo->prepare('SELECT p.name, p.purpose, p.owner_position, p.status, p.cadence, p.kind, v.version_no, v.snapshot
+        $s = $pdo->prepare('SELECT p.name, p.purpose, p.owner_position, p.status, p.visibility, p.cadence, p.kind, v.version_no, v.snapshot
                             FROM processes p LEFT JOIN process_versions v ON v.id = p.current_version_id WHERE p.id = ?');
         $s->execute([$id]);
         if (!($before = $s->fetch())) throw new UserError('Process not found.');
+        // Only the Superadmin changes who can see an existing process; others ask the Superadmin.
+        if ($user['role'] !== 'superadmin' || !isset($in['visibility'])) $wantVis = $before['visibility'];
         $before['snapshot'] = json_decode($before['snapshot'] ?? 'null', true);
         if ($changelog === '') throw new UserError('Describe what changed in this version.');
         $w = $pdo->prepare("SELECT id FROM process_versions WHERE process_id = ? AND approval = 'pending'");
@@ -106,15 +110,18 @@ function save_process(array $user, ?int $id, int $deptId, array $in): int {
         $changelog = 'Initial version';
     }
 
+    $pending = needs_approval($user, $status, $wantVis);
+
     $pdo->beginTransaction();
     try {
         if ($id === null) {
-            $pdo->prepare('INSERT INTO processes (department_id, name, purpose, owner_position, status, cadence, kind) VALUES (?,?,?,?,?,?,?)')
-                ->execute([$deptId, $name, $purpose, $meta['owner_position'], $pending ? 'draft' : $status, $cadence, $kind]);   // waiting for approval = still a draft
+            $pdo->prepare('INSERT INTO processes (department_id, name, purpose, owner_position, status, visibility, created_by, cadence, kind) VALUES (?,?,?,?,?,?,?,?,?)')
+                ->execute([$deptId, $name, $purpose, $meta['owner_position'], $pending ? 'draft' : $status, $wantVis, $user['id'], $cadence, $kind]);   // waiting for approval = still a draft
             $id = (int) $pdo->lastInsertId();
             $no = 1;
         } else {
-            if (!$pending) apply_process_meta($id, $meta);   // a waiting change leaves the live process exactly as staff see it now
+            if (!$pending) apply_process_meta($id, $meta);
+            if ($wantVis !== $before['visibility']) $pdo->prepare('UPDATE processes SET visibility = ? WHERE id = ?')->execute([$wantVis, $id]);   // a waiting change leaves the live process exactly as staff see it now
             $no = (int) $pdo->query("SELECT COALESCE(MAX(version_no),0)+1 FROM process_versions WHERE process_id = $id")->fetchColumn();
         }
         $pdo->prepare('INSERT INTO process_versions (process_id, version_no, snapshot, changelog, created_by, approval) VALUES (?,?,?,?,?,?)')
@@ -126,9 +133,9 @@ function save_process(array $user, ?int $id, int $deptId, array $in): int {
         throw $e;
     }
     audit((int) $user['id'], $before ? 'new_version' : 'create', 'process', $id, $before,
-        ['name' => $name, 'status' => $status, 'cadence' => $cadence, 'kind' => $kind, 'version_no' => $no, 'changelog' => $changelog, 'approval' => $pending ? 'pending' : 'approved', 'snapshot' => $snap]);
+        ['name' => $name, 'status' => $status, 'visibility' => $wantVis, 'cadence' => $cadence, 'kind' => $kind, 'version_no' => $no, 'changelog' => $changelog, 'approval' => $pending ? 'pending' : 'approved', 'snapshot' => $snap]);
     if ($pending) {
-        notify_admins("Waiting for your approval: $name", "{$user['first_name']} {$user['last_name']} saved version $no of the process \"$name\".\nWhat changed: $changelog\n\n" . app_url('approvals'));
+        notify_admins("Waiting for your approval: $name", "{$user['first_name']} {$user['last_name']} saved version $no of the process \"$name\".\nWhat changed: $changelog\n\n" . app_url('approvals'), $wantVis);
     }
     return $id;
 }
@@ -141,10 +148,11 @@ function apply_process_meta(int $id, array $m): void {
 // Admin decision on a waiting version. Approving applies it: it becomes the version staff see.
 function decide_process_version(array $user, int $vid, bool $approve, string $note): void {
     $pdo = db();
-    $s = $pdo->prepare("SELECT v.process_id, v.version_no, v.snapshot, p.name, u.email FROM process_versions v JOIN processes p ON p.id = v.process_id JOIN users u ON u.id = v.created_by
+    $s = $pdo->prepare("SELECT v.process_id, v.version_no, v.snapshot, p.name, p.visibility, u.email FROM process_versions v JOIN processes p ON p.id = v.process_id JOIN users u ON u.id = v.created_by
                         WHERE v.id = ? AND v.approval = 'pending'");
     $s->execute([$vid]);
     if (!($v = $s->fetch())) throw new UserError('That item is no longer waiting for approval.');
+    if (!can_approve($user, $v['visibility'])) throw new UserError('Only the Superadmin approves private and confidential items.');
     $note = mb_substr(trim($note), 0, 500);
     if (!$approve && $note === '') throw new UserError('Say why it is rejected, so the person can fix it.');
 
@@ -161,12 +169,12 @@ function decide_process_version(array $user, int $vid, bool $approve, string $no
     notify($v['email'], "Your change was $word: {$v['name']}", "Version {$v['version_no']} of \"{$v['name']}\" was $word." . ($note !== '' ? "\nNote: $note" : '') . "\n\n" . app_url('process?id=' . $v['process_id']));
 }
 
-// Active documents for a list of ids (silently drops archived/deleted ones).
-function related_documents(array $ids): array {
+// Active documents for a list of ids (silently drops archived/deleted ones and those this person may not see).
+function related_documents(array $user, array $ids): array {
     $ids = array_values(array_filter(array_map('intval', $ids)));
     if (!$ids) return [];
     $in = implode(',', array_fill(0, count($ids), '?'));
-    $s = db()->prepare("SELECT id, type, title FROM documents WHERE status = 'active' AND id IN ($in) ORDER BY type, title");
+    $s = db()->prepare("SELECT d.id, d.type, d.title FROM documents d WHERE d.status = 'active' AND " . secret_sql($user, 'd', 'owner_id') . " AND d.id IN ($in) ORDER BY d.type, d.title");
     $s->execute($ids);
     return $s->fetchAll();
 }
@@ -174,11 +182,11 @@ function related_documents(array $ids): array {
 // "Remove" = archive (hidden from staff, kept with all versions, can be restored). Nothing is ever hard-deleted.
 function set_process_status(array $user, int $id, string $status): void {
     if (!in_array($status, ['active', 'archived'], true)) throw new UserError('Invalid status.');
-    $s = db()->prepare('SELECT status FROM processes WHERE id = ?');
+    $s = db()->prepare('SELECT status, visibility FROM processes WHERE id = ?');
     $s->execute([$id]);
-    $old = $s->fetchColumn();
-    if ($old === false) throw new UserError('Process not found.');
-    if (needs_approval($user, $status)) $status = 'draft';   // a process owner restores to a draft; saving it as active sends it for approval
+    if (!($row = $s->fetch())) throw new UserError('Process not found.');
+    $old = $row['status'];
+    if (needs_approval($user, $status, $row['visibility'])) $status = 'draft';   // a process owner restores to a draft; saving it as active sends it for approval
     db()->prepare('UPDATE processes SET status = ? WHERE id = ?')->execute([$status, $id]);
     audit((int) $user['id'], $status === 'archived' ? 'archive' : 'restore', 'process', $id, ['status' => $old], ['status' => $status]);
 }

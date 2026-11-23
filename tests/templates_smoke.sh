@@ -22,7 +22,7 @@ check "gallery lists the six starter templates" "$(echo "$GAL" | grep -c 'Daily 
 TPL=$($M "SELECT id FROM processes WHERE kind='template' AND name='Weekly routine'" | tr -d '\r')
 FORM=$(curl -s -b "$T/admin" "$B/process-edit?dept=information-technology&copy=$TPL")
 check "template prefills steps and cadence" "$(echo "$FORM" | grep -c 'Send the weekly report\|<option value="weekly" selected>')" 2
-check "copy starts as draft process" "$(echo "$FORM" | grep -c '<option selected>draft')" 1
+check "copy starts as draft process" "$(echo "$FORM" | grep -c 'value="draft" selected')" 1
 
 # --- create a live process with the detailed fields
 R=$(post "$T/admin" "process-edit?dept=information-technology" -d "dept=information-technology" -d "name=Backups $S" -d "purpose=Keep data safe" -d "cadence=daily" -d "kind=process" -d "status=active" \
@@ -35,7 +35,7 @@ PAGE=$(curl -s -b "$T/em" "$B/process?id=$PID")
 check "overview shows the detailed fields" "$(echo "$PAGE" | grep -oE "Server access $S|All jobs green $S|Disk full $S|IT Manager $S" | wc -l | tr -d " ")" 4
 check "step time shown" "$(echo "$PAGE" | grep -c '15 minutes')" 1
 LIB=$(curl -s -b "$T/em" "$B/process-library?dept=information-technology")
-check "department page groups by cadence" "$(echo "$LIB" | grep -c 'id="c-daily"')" 1
+check "department page shows how often" "$(echo "$LIB" | grep -c 'class="cad cad-daily"' | sed 's/^[1-9][0-9]*$/yes/')" yes
 check "process listed under it" "$(echo "$LIB" | grep -c "Backups $S")" 1
 check "templates are not listed as live processes" "$(echo "$LIB" | grep -c 'Weekly routine')" 0
 check "templates not in search" "$(curl -s -b "$T/em" "$B/process-library?q=Weekly+routine" | grep -c 'href="[^"]*process?id=')" 0
@@ -59,7 +59,8 @@ check "new template appears in the gallery" "$(curl -s -b "$T/admin" "$B/process
 # --- company overview (all departments)
 OV=$(curl -s -b "$T/em" "$B/overview")
 check "overview lists the new process" "$(echo "$OV" | grep -c "Backups $S")" 1
-check "overview matrix has a daily column" "$(echo "$OV" | grep -c "overview?c=daily")" 2
+check "overview matrix has a daily column" "$(echo "$OV" | grep -c "overview?c=daily")" 1
+check "overview filter offers daily" "$(echo "$OV" | grep -c 'option value="daily"')" 1
 check "cadence filter keeps only that cadence" "$(curl -s -b "$T/em" "$B/overview?c=weekly" | grep -c "Backups $S")" 0
 check "templates are not in the overview" "$(echo "$OV" | grep -c "Weekly routine")" 0
 check "overview needs login" "$(curl -s -o /dev/null -w '%{http_code}' "$B/overview")" 302

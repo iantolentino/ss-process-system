@@ -15,43 +15,91 @@ $icons = [
     'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     'grid' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
     'plus' => '<path d="M12 5v14M5 12h14"/>',
+    'edit' => '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+    'upload' => '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/>',
+    'archive' => '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',
+    'print' => '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+    'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    'play' => '<circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/>',
+    'repeat' => '<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
+    'layers' => '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+    'shield' => '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+    'list' => '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+    'eye' => '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    'restore' => '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+    'copy' => '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
 ];
 function icon(string $name): string { global $icons; return '<svg viewBox="0 0 24 24" aria-hidden="true">' . ($icons[$name] ?? '') . '</svg>'; }
+// One colour per part of the site, so people know where they are without reading: used by the menu, the page top bar and cards.
+const SECTION_COLOR = ['dashboard' => 'slate', 'handbook' => 'teal', 'onboarding' => 'teal', 'process-library' => 'blue', 'policies' => 'green',
+    'overview' => 'violet', 'glossary' => 'amber', 'search' => 'slate', 'help' => 'slate', 'approvals' => 'rose', 'users' => 'rose', 'audit' => 'rose'];
+// Each department keeps the same colour everywhere (cards, page header).
+function dept_color(int $id): string { return ['blue', 'green', 'violet', 'amber', 'teal', 'rose', 'sky', 'orange'][$id % 8]; }
+// Document types keep one colour each (badges, tabs).
+function type_badge(string $type): string {
+    return '<span class="type-badge c-' . (['policy' => 'blue', 'memo' => 'amber', 'manual' => 'violet', 'form' => 'green'][$type] ?? 'slate') . '">' . h(ucfirst($type)) . '</span>';
+}
+// Small lock badge for private and confidential items; nothing for everyone.
+function vis_badge(?string $v): string {
+    return $v === 'private' || $v === 'confidential' ? ' <span class="badge vis-' . $v . '" title="' . h(VISIBILITY[$v]) . '">' . ($v === 'private' ? 'Private' : 'Confidential') . '</span>' : '';
+}
+function back_link(string $href, string $label): string {
+    return '<a class="back noprint" href="' . h(base_url($href)) . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>' . h($label) . '</a>';
+}
 
 $here = ['process' => 'process-library', 'process-edit' => 'process-library', 'document' => 'policies'][$page ?? ''] ?? ($page ?? '');
 $nav = [['Start', array_filter([
         ['dashboard', 'Home', 'home'],
-        $user['department_id'] ? ['handbook', 'Start here (new hires)', 'book'] : null,
+        $user['department_id'] ? ['handbook', 'My department', 'book'] : null,
         $user['department_id'] ? ['onboarding', 'My checklist', 'check'] : null])],
-    ['Library', [['overview', 'Company overview', 'grid'], ['process-library', 'Processes', 'flow'], ['policies', 'Policies & forms', 'file'], ['glossary', 'Glossary', 'tag'], ['help', 'How to use this site', 'help']]]];
+    ['Find', [['process-library', 'Processes', 'flow'], ['policies', 'Policies & forms', 'file'], ['overview', 'All departments', 'grid'], ['glossary', 'Glossary', 'tag']]]];
 if (is_admin($user)) {
-    $waitingCount = (int) db()->query("SELECT (SELECT COUNT(*) FROM document_versions WHERE approval = 'pending') + (SELECT COUNT(*) FROM process_versions WHERE approval = 'pending')")->fetchColumn();
-    $nav[] = ['Admin', [['approvals', 'Approvals' . ($waitingCount ? " ($waitingCount)" : ''), 'check'], ['users', 'People & roles', 'users'], ['audit', 'Activity history', 'clock']]];
+    $onlyMine = $user['role'] === 'superadmin' ? '' : " AND x.visibility = 'everyone'";   // admins approve 'everyone' items; the Superadmin approves the rest
+    $waitingCount = (int) db()->query("SELECT (SELECT COUNT(*) FROM document_versions v JOIN documents x ON x.id = v.document_id WHERE v.approval = 'pending'$onlyMine) + (SELECT COUNT(*) FROM process_versions v JOIN processes x ON x.id = v.process_id WHERE v.approval = 'pending'$onlyMine)")->fetchColumn();
+    $nav[] = ['Admin', [['approvals', 'Approvals' . ($waitingCount ? " ($waitingCount)" : ''), 'check'], ['users', 'People & roles', 'users'], ['audit', 'Activity log', 'clock']]];
 }
 ?>
 <a class="skip" href="#main">Skip to content</a>
 <div class="shell">
 <aside class="sidebar" id="sidebar" aria-label="Main">
-  <a class="side-brand" href="<?= base_url('dashboard') ?>"><span class="side-logo" aria-hidden="true">S</span>Strata Staff</a>
+  <a class="side-brand" href="<?= base_url('dashboard') ?>"><img class="logo-light" src="<?= base_url('frontend/assets/logo.png') ?>" alt="Strata Staff" width="963" height="221"><img class="logo-dark" src="<?= base_url('frontend/assets/logo-dark.png') ?>" alt="Strata Staff" width="963" height="221"><small>Process &amp; Policy Library System</small></a>
   <form class="side-search" role="search" method="get" action="<?= base_url('search') ?>">
-    <input class="form-input" type="search" name="q" placeholder="Search everything" aria-label="Search policies, processes and glossary" value="<?= ($page ?? '') === 'search' ? h($_GET['q'] ?? '') : '' ?>">
+    <input class="form-input" type="search" name="q" placeholder="Search departments, processes, policies" aria-label="Search policies, processes and glossary" value="<?= ($page ?? '') === 'search' ? h($_GET['q'] ?? '') : '' ?>">
   </form>
   <nav>
   <?php foreach ($nav as [$group, $links]): ?>
     <div class="side-group"><div class="side-label"><?= h($group) ?></div>
     <?php foreach ($links as [$p, $label, $ico]): ?>
-      <a class="side-link" href="<?= base_url($p) ?>"<?= $here === $p ? ' aria-current="page"' : '' ?>><?= icon($ico) ?><?= h($label) ?></a>
+      <a class="side-link c-<?= SECTION_COLOR[$p] ?? 'slate' ?>" href="<?= base_url($p) ?>"<?= $here === $p ? ' aria-current="page"' : '' ?>><?= icon($ico) ?><?= h($label) ?></a>
     <?php endforeach ?></div>
   <?php endforeach ?>
+    <div class="side-group side-help"><a class="side-link" href="<?= base_url('help') ?>"<?= $here === 'help' ? ' aria-current="page"' : '' ?>><?= icon('help') ?>Help: how to use this site</a></div>
   </nav>
-  <form class="side-foot" method="post" action="<?= base_url('logout') ?>">
-    <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
-    <div class="who"><?= h($user['first_name'] . ' ' . $user['last_name']) ?></div>
-    <div class="role"><?= h(ucfirst(str_replace('_', ' ', $user['role']))) ?></div>
-    <button type="submit" class="linkbtn">Sign out</button>
-  </form>
+  <div class="side-foot">
+    <div class="me">
+      <span class="avatar" aria-hidden="true"><?= h(mb_strtoupper(mb_substr($user['first_name'], 0, 1) . mb_substr($user['last_name'], 0, 1))) ?></span>
+      <span class="me-text"><span class="who"><?= h($user['first_name'] . ' ' . $user['last_name']) ?></span>
+        <span class="role"><?= h($user['role'] === 'support' ? 'Staff' : ucfirst($user['role'])) ?></span></span>
+    </div>
+    <div class="foot-actions">
+      <button type="button" class="btn ghost sm inline" data-open="sheet-signout">Sign out</button>
+      <button type="button" class="btn ghost sm inline theme-toggle" data-theme-toggle aria-label="Switch dark or light mode" title="Dark / light mode">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </div>
+  </div>
+  <dialog class="sheet sheet-sm" id="sheet-signout" aria-labelledby="so-h">
+    <h2 id="so-h">Sign out?</h2>
+    <p class="muted">Are you sure you want to sign out?</p>
+    <form method="post" action="<?= base_url('logout') ?>" class="sheet-buttons">
+      <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
+      <button type="button" class="btn ghost inline" data-close>Cancel</button>
+      <button type="submit" class="btn inline">Yes, sign out</button>
+    </form>
+  </dialog>
 </aside>
 <div class="content">
 <div class="mobilebar"><button class="btn ghost sm" type="button" id="navbtn" aria-controls="sidebar" aria-expanded="false">Menu</button><strong><?= h($title) ?></strong></div>
-<main class="page" id="main" tabindex="-1">
+<main class="page sec-<?= SECTION_COLOR[$here] ?? 'slate' ?>" id="main" tabindex="-1">
 <?php if ($msg): ?><div class="alert ok"><?= h($msg) ?></div><?php endif ?>

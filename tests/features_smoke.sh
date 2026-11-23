@@ -72,7 +72,7 @@ FORM=$(curl -s -b "$T/po" "$B/process-edit?dept=client-success&copy=$SRC")
 SRCH=${SRCN//&/&amp;}   # names are HTML-escaped on the page
 check "template prefills name" "$(echo "$FORM" | grep -c "value=\"Copy of $SRCH\"")" 1
 check "template notes its source" "$(echo "$FORM" | grep -c 'Copied from')" 1
-check "template starts as draft" "$(echo "$FORM" | grep -c '<option selected>draft')" 1
+check "template starts as draft" "$(echo "$FORM" | grep -c 'value="draft" selected')" 1
 check "template list offered" "$(echo "$FORM" | grep -c 'Use as template')" 1
 check "edit existing has no template picker" "$(curl -s -b "$T/po" "$B/process-edit?id=$SRC" | grep -c 'Use as template')" 0
 # --- org chart (Ag reports to Lead; Lead reports to nobody)

@@ -10,14 +10,18 @@ Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy P
 - 2026-11-19: Sir Bones answered the 5 open questions (ROLE_MATRIX.md, SCOPE_SHEET.md v1.1). Progress deck for weeks 0+1: deliverables/Week0_Week1_Progress.pptx (no system screens, by owner's wish).
 - 2026-11-19: swimlane flowchart (Sir Bones' format) replaces the old list flowchart; HWA sample via database/seed_hwa.php (both DBs); hosting paper deliverables/Hosting_Recommendation.docx. All 12 suites pass. Not committed.
 
+- 2026-11-21: UX round 2 (16 owner items, TODO.md): less text, colours, Back buttons, right side panels, flowchart first, department menu, departments first in search, simpler process editor. Migration 008 (documents.department_id) on both DBs; local mock `database/seed_mock_flows.php` loaded into ss_process_demo. 12 suites pass. Not committed.
+
+- 2026-11-23: week 2 data model review answered (Sir Bones via Ian, ROLE_MATRIX.md). Built private/confidential (migration 009) and comments with @mentions (migration 010) on both DBs; internal only (Workforce/sign-up dropped); mock CEO name replaced. 14 suites pass (new: visibility, comments). Not committed.
+
 ## Current State
 - Read PROGRESS.md first, then TODO.md.
-- Local env: `.env` DB_NAME = `ss_process` (tests). Demo DB `ss_process_demo` also migrated to 007 (copy `.env.demo_active` over `.env` to use it).
+- Local env: `.env` DB_NAME = `ss_process_demo` (demo, for the owner to click through). Tests: switch DB_NAME to `ss_process`, run, switch back. Demo DB `ss_process_demo` also migrated to 007 (copy `.env.demo_active` over `.env` to use it).
 - MySQL: the XAMPP panel failed to start it on 16 Nov (stop after crash recovery). Started by hand, checked clean, stopped with `mysqladmin shutdown`. Next start from the panel should work; if not, run `C:\xampp\mysql\bin\mysqld.exe --defaults-file=C:\xampp\mysql\bin\my.ini --console` to see why.
 - PHP CLI is at C:\xampp\php (not on PATH in Git Bash: `export PATH=$PATH:/c/xampp/php:/c/xampp/mysql/bin`).
 
 ## Decisions
-- Roles: superadmin (Sir Dan Fabros), admin (Ian, Sir Bones), manager, officer, executive, support. Old: admin->admin, policy_owner/process_owner->manager, employee->support.
+- Roles: superadmin, admin (Ian, Sir Bones), manager, officer, executive, support. Old: admin->admin, policy_owner/process_owner->manager, employee->support.
 - One admin approves manager/officer items; superadmin approves private/confidential. Admin only: People & roles, glossary, checklists, change requests. Audit: admin + superadmin. Soft delete only.
 - Role holders are added in the app after the system is finished (no name list).
 
@@ -25,14 +29,13 @@ Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy P
 - cPanel access, domain, SMTP mailbox (owner, by Fri 18 Dec).
 
 ## Next
-0. Commit the swimlane change (owner to approve). Await hosting decision (A/B/C/C+/D) by Fri 18 Dec.
-1. Build private/confidential (confidential = creator + superadmin only; private = creator's dept + admins + superadmin; viewer changes via superadmin request, logged; applies to processes and documents).
-2. Sign-up page: choose Support or Workforce; inactive until admin approves. New role 'workforce' (published, non-private only).
-3. Comments (commenter/owner/admins, email, edit tag, admin delete).
+0. Owner rechecks the site locally, then approves committing everything uncommitted (swimlane, mock data, UX round 2, logo, dark mode, private/confidential, comments, migrations 008-010).
+1. Open: internal sign-up page with admin approval, only if the owner wants it (default: admins add people).
+2. Later: email for comments and mentions. Await hosting decision by Fri 18 Dec.
 
 ## Git Baseline
 
-- Base commit: f3a4fa9abd8a4a1e88ebc91ae5f57504a9fd9a00
+- Base commit: dc0725a45516a615bb4fcebc6420fe486a7b8e86
 - Branch: main
 - Working tree at handoff: has uncommitted changes
-- Verification: 12 smoke suites pass on 2026-11-19 (process 26 incl. swimlane checks)
+- Verification: 14 smoke suites pass on 2026-11-23 (after private/confidential and comments)

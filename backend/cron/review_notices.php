@@ -1,11 +1,12 @@
 <?php
 // Usage (cron, weekly, e.g. Monday 08:00): php /home/USER/app/backend/cron/review_notices.php
 // Emails admins, managers and officers one list of documents overdue or due for review within 14 days.
+// Private and confidential documents are left out of this shared email; their owners see them on the home page.
 if (PHP_SAPI !== 'cli') exit('CLI only');
 require __DIR__ . '/../bootstrap.php';
 
 $docs = db()->query("SELECT id, type, title, review_due, review_due < CURDATE() AS overdue FROM documents
-                     WHERE status = 'active' AND review_due IS NOT NULL AND review_due <= CURDATE() + INTERVAL 14 DAY
+                     WHERE status = 'active' AND visibility = 'everyone' AND review_due IS NOT NULL AND review_due <= CURDATE() + INTERVAL 14 DAY
                      ORDER BY review_due")->fetchAll();
 if (!$docs) { echo "nothing due\n"; exit; }
 

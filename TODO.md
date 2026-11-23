@@ -141,3 +141,29 @@ process/
 - Per-process "last verified by" stamp
 - Export a department's processes as a single PDF onboarding packet
 - Weekly automatic DB + files backup, and a restore drill
+
+## UX round 2 (owner feedback 2026-11-21): simpler, less text, colour, side panels
+- [x] 1 Home: remove the home search box (sidebar has search)
+- [x] 2 Home: remove the "This site shows how every department..." sentence
+- [x] 3 Home: remove "Waiting for you", "Find something", "Add or update"; keep "Please read and confirm" and "Documents to review"
+- [x] 4 Colour per section (processes, policies, departments, glossary) and per document type / department, instead of more text
+- [x] 5 Sidebar brand: "Strata Staff Process & Policy Library System"
+- [x] 6 Sidebar search: matching departments shown first, before documents
+- [x] 7 Sign-in left panel: shorter, says what the system gives
+- [x] 8 Processes page: remove intro text and the in-page search
+- [x] 9 Department page: Back button (no crumbs), no intro text, no cadence chips, department menu: Processes / Policies & forms / People
+- [x] 10 Process page: Back button, flowchart first, Edit / Confirm still correct / Remove / Print in a right side panel, clearer "About" box (owner, starts when, how often, version, last checked)
+- [x] 11 Mock data: a swimlane process with 5-15 people in every department; still edited with the normal form
+- [x] 12 New process page: simpler, less text, clear shapes, icons, colour
+- [x] 13 Document page: Back button; Upload new version, Edit details or archive, Activity in a right side panel
+- [x] 14 All departments: remove intro text; how-often tabs become a filter dropdown
+- [x] 15 Glossary: small "Add a term" button beside the search box
+- [x] 16 Looked for UX / ponytail skills: none in the skill catalog; applied the rules by hand (less text, colour, side panels, Back buttons)
+
+## Weeks 3-4: from the data model review (Sir Bones via Ian, 2026-11-23)
+- [x] Private / confidential processes and documents (confidential = creator + Superadmin; private = creator's department + Admins + Superadmin; change requested from Superadmin, logged)
+- [x] Comments on published processes and documents, with @mentions (commenter edits = "edited", only Admin deletes, all logged)
+- [-] Email on comments / mentions: later, not MVP
+- [x] Internal only: no Workforce role, public view or self sign-up (nothing to remove: never built). Admins add people
+- [x] Mock data: real name replaced (CEO = Paolo Reyes) in seed_mock_flows.php and the demo DB
+- [ ] (?) Internal sign-up page with Admin approval: only if wanted

@@ -26,6 +26,9 @@ Sign in with your work email. Forgot your password? Use **Forgot password** on t
 - **Read and confirm**: tick *Ask everyone to confirm they have read this document* (Add a document → More options, or Edit details). The document page then shows how many people have confirmed the current version and who has not yet.
 - Allowed files: pdf, doc, docx, xls, xlsx, ppt, pptx, txt, csv, up to 20 MB.
 
+- **Who can see it**: *Everyone*, *Private* (only the document's department, the admins and the Superadmin; needs a department) or *Confidential* (only you and the Superadmin). Private and confidential items are approved by the Superadmin, not an admin. Only the Superadmin can change this later: ask them.
+- **Comments**: anyone who can see a published document or process can comment. A conversation is seen by the people in it, the owner, the admins and anyone **@mentioned** (type @ and the full name, or use *Mention someone*). Mentions show on the person's Home page. You can edit your own comment (it shows *edited*); only an admin can remove one, and the text stays in the activity log.
+
 ## Managers and officers (per department)
 
 - **Add a process**: Processes → department → *New process*. Start from a **template** (Daily, Weekly, Monthly, Quarterly, Yearly or As-needed layouts are ready) and change what does not fit, or start blank. Say **how often** it happens: the department page groups processes under Daily, Weekly, Monthly and so on, which is the view executives read.

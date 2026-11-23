@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../backend/services/documents.php';
+require_once __DIR__ . '/../../backend/services/comments.php';
 $user = require_login();
 $id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
 
@@ -7,14 +8,18 @@ $s = db()->prepare('SELECT d.*, CONCAT(u.first_name, " ", u.last_name) AS owner 
 $s->execute([$id]);
 $doc = $s->fetch();
 $canEdit = $doc && can_manage_doc($user, $doc);
-if (!$doc || ($doc['status'] !== 'active' && !$canEdit)) { error_page(404, 'Document not found.'); }
+if (!$doc || !can_see($user, $doc, 'owner_id') || ($doc['status'] !== 'active' && !$canEdit)) { error_page(404, 'Document not found.'); }
 
 $error = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $act = $_POST['action'] ?? '';
-    if (!$canEdit && $act !== 'ack') { error_page(403, 'You do not have access to this action.'); }
+    $isComment = in_array($act, ['comment', 'comment_edit', 'comment_remove'], true);
+    if (!$canEdit && $act !== 'ack' && !$isComment) { error_page(403, 'You do not have access to this action.'); }
     try {
-        if ($act === 'ack') {
+        if ($isComment) {
+            flash(handle_comment_post($user, 'document', $doc, 'owner_id', $canEdit, $act));
+            redirect("document?id=$id#comments");
+        } elseif ($act === 'ack') {
             acknowledge($user, $id);
             flash('Thank you. Your confirmation is recorded.');
         } elseif ($act === 'version') {
@@ -73,20 +78,28 @@ $tl = db()->prepare('SELECT a.at, a.action, CONCAT(u.first_name, " ", u.last_nam
 $tl->execute([$id]);
 $timeline = $tl->fetchAll();
 
+// Comments (see backend/services/comments.php)
+$threads = load_threads($user, 'document', $id, $canEdit);
+$mentionable = item_people($doc, 'owner_id');
+$itemId = $id;
+$commentsOpen = $doc['status'] === 'active';
+$depts = db()->query('SELECT id, name FROM departments ORDER BY sort')->fetchAll();
+$deptName = array_column($depts, 'name', 'id')[$doc['department_id']] ?? null;
 $title = $doc['title'];
 require __DIR__ . '/../components/app_open.php';
 ?>
-<p class="crumbs"><a href="<?= base_url('policies') ?>">Policies &amp; forms</a> / <a href="<?= base_url('policies?type=' . $doc['type']) ?>"><?= h(DOC_TYPES[$doc['type']]) ?></a></p>
-<h1 class="title" data-animate><?= h($doc['title']) ?> <span class="badge <?= $doc['status'] === 'active' ? '' : 'off' ?>"><?= h($doc['status']) ?></span></h1>
-<p class="muted"><?= h(ucfirst($doc['type'])) ?> · <?= h($doc['category'] ?: 'No category') ?> · owner <?= h($doc['owner'] ?? '—') ?>
+<?= back_link('policies?type=' . $doc['type'], DOC_TYPES[$doc['type']]) ?>
+<h1 class="title" data-animate><?= h($doc['title']) ?><?= $doc['status'] !== 'active' ? ' <span class="badge off">' . h($doc['status']) . '</span>' : '' ?><?= vis_badge($doc['visibility']) ?></h1>
+<p class="muted" style="margin-bottom:16px"><?= type_badge($doc['type']) ?> <?= $deptName ? h($deptName) . ' · ' : '' ?><?= h($doc['category'] ?: 'No category') ?> · owner <?= h($doc['owner'] ?? '—') ?>
   <?php if ($doc['review_due']): ?> · check again by <?= h($doc['review_due']) ?><?php endif ?>
   <?php if ($doc['memo_from']): ?> · from <?= h($doc['memo_from']) ?><?php endif ?>
   <?php if ($doc['audience']): ?> · for <?= h($doc['audience']) ?><?php endif ?>
   <?php if ($doc['expires_on']): ?> · <?= $doc['expires_on'] < date('Y-m-d') ? '<span class="badge warn">expired' : '<span class="badge">expires' ?> <?= h($doc['expires_on']) ?></span><?php endif ?>
   <?php if ($doc['sharepoint_url']): ?> · <a href="<?= h($doc['sharepoint_url']) ?>" target="_blank" rel="noopener">SharePoint ↗</a><?php endif ?></p>
 
+<div class="with-side"><div>
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
-<?php if (array_filter($versions, fn($v) => $v['approval'] === 'pending')): ?><div class="alert ok">A version is waiting for an admin's approval. Staff do not see it yet.<?php if (is_admin($user)): ?> <a href="<?= base_url('approvals') ?>">Go to approvals</a><?php endif ?></div><?php endif ?>
+<?php if (array_filter($versions, fn($v) => $v['approval'] === 'pending')): ?><div class="alert ok">A version is waiting for approval<?= $doc['visibility'] === 'everyone' ? ' by an admin' : ' by the Superadmin' ?>. Staff do not see it yet.<?php if (can_approve($user, $doc['visibility'])): ?> <a href="<?= base_url('approvals') ?>">Go to approvals</a><?php endif ?></div><?php endif ?>
 
 <?php if ($askAck): ?>
 <div class="panel" data-animate>
@@ -106,7 +119,6 @@ require __DIR__ . '/../components/app_open.php';
 
 <div class="panel" data-animate>
   <h2>Versions</h2>
-  <p class="help">Every version is kept. The one marked "current" is the one in force. Click a file name to download it; PDF files can also be read in the browser with "View".</p>
   <div class="table-wrap"><table class="tbl">
     <tr><th>Version</th><th>Applies from</th><th>Uploaded</th><th>By</th><th>What changed</th><th>File</th></tr>
     <?php foreach ($versions as $v): ?>
@@ -137,9 +149,24 @@ require __DIR__ . '/../components/app_open.php';
 </div>
 <?php endif ?>
 
+<?php require __DIR__ . '/../components/comments.php'; ?>
+
 <?php if ($canEdit): ?>
-<details class="panel" <?= $error && ($_POST['action'] ?? '') === 'version' ? 'open' : '' ?>>
-  <summary>Upload a new version</summary>
+</div>
+<aside class="side-panel noprint" aria-label="Actions">
+  <div class="panel"><h2>Actions</h2><div class="side-actions">
+    <a class="btn inline" href="<?= base_url('download?v=' . $doc['current_version_id']) ?>"><?= icon('file') ?>Download current</a>
+    <button class="btn ghost inline" type="button" data-open="sheet-version"><?= icon('upload') ?>Upload a new version</button>
+    <button class="btn ghost inline" type="button" data-open="sheet-edit"><?= icon('edit') ?>Edit details or archive</button>
+  </div></div>
+  <div class="panel"><h2>Activity</h2><ul class="mini-log">
+    <?php foreach ($timeline as $t): ?><li><?= h(ucfirst(str_replace('_', ' ', $t['action']))) ?><small><?= h($t['who'] ?? 'system') ?> · <?= h(substr($t['at'], 0, 16)) ?></small></li><?php endforeach ?>
+  </ul></div>
+</aside>
+</div>
+
+<dialog class="sheet" id="sheet-version" aria-labelledby="sv-h" <?= $error && ($_POST['action'] ?? '') === 'version' ? 'data-autoopen' : '' ?>>
+  <button class="btn ghost sm inline sheet-close" type="button" data-close>Close</button><h2 id="sv-h">Upload a new version</h2>
   <form method="post" enctype="multipart/form-data">
     <input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="version">
     <div class="grid2">
@@ -151,15 +178,20 @@ require __DIR__ . '/../components/app_open.php';
     <div class="form-group"><label class="form-label">What changed? (required)</label><input class="form-input" name="changelog" required value="<?= h($_POST['changelog'] ?? '') ?>"></div>
     <button class="btn inline" type="submit">Upload version</button>
   </form>
-</details>
+</dialog>
 
-<details class="panel" <?= $error && ($_POST['action'] ?? '') !== 'version' ? 'open' : '' ?>>
-  <summary>Edit details or archive</summary>
+<dialog class="sheet" id="sheet-edit" aria-labelledby="se-h" <?= $error && !in_array($_POST['action'] ?? '', ['version', 'ack'], true) ? 'data-autoopen' : '' ?>>
+  <button class="btn ghost sm inline sheet-close" type="button" data-close>Close</button><h2 id="se-h">Edit details or archive</h2>
   <form method="post">
     <input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="id" value="<?= $id ?>">
     <div class="grid2">
       <div class="form-group"><label class="form-label">Title</label><input class="form-input" name="title" required value="<?= h($doc['title']) ?>"></div>
       <div class="form-group"><label class="form-label">Category</label><input class="form-input" name="category" value="<?= h($doc['category']) ?>"></div>
+      <div class="form-group"><label class="form-label">Department</label><select class="form-input" name="department_id"><option value="">Company-wide</option>
+        <?php foreach ($depts as $d): ?><option value="<?= $d['id'] ?>" <?= $d['id'] == $doc['department_id'] ? 'selected' : '' ?>><?= h($d['name']) ?></option><?php endforeach ?></select></div>
+      <div class="form-group"><label class="form-label">Who can see it</label>
+        <?php if ($user['role'] === 'superadmin'): ?><select class="form-input" name="visibility"><?php foreach (VISIBILITY as $k => $lab): ?><option value="<?= $k ?>" <?= $doc['visibility'] === $k ? 'selected' : '' ?>><?= h($lab) ?></option><?php endforeach ?></select>
+        <?php else: ?><p><b><?= h(VISIBILITY[$doc['visibility']]) ?></b></p><p class="help">To change this, ask the Superadmin.</p><?php endif ?></div>
       <div class="form-group"><label class="form-label">Check again on</label><input class="form-input" type="date" name="review_due" value="<?= h($doc['review_due']) ?>"></div>
       <div class="form-group"><label class="form-label">SharePoint link</label><input class="form-input" name="sharepoint_url" value="<?= h($doc['sharepoint_url']) ?>"></div>
       <?php if ($doc['type'] === 'memo'): ?>
@@ -180,13 +212,14 @@ require __DIR__ . '/../components/app_open.php';
       <p class="help">People see it on Home until they confirm. Each new version asks again.</p></div>
     <button class="btn inline" type="submit">Save</button>
   </form>
-</details>
-<?php endif ?>
-
-<div class="panel" data-animate>
-  <h2>Activity on this document</h2>
-  <table class="tbl">
-    <?php foreach ($timeline as $t): ?><tr><td><?= h($t['at']) ?></td><td><?= h(str_replace('_', ' ', $t['action'])) ?></td><td><?= h($t['who'] ?? 'system') ?></td></tr><?php endforeach ?>
-  </table>
+</dialog>
+<?php else: ?>
 </div>
+<aside class="side-panel noprint" aria-label="Actions">
+  <div class="panel"><h2>Actions</h2><div class="side-actions">
+    <a class="btn inline" href="<?= base_url('download?v=' . $doc['current_version_id']) ?>"><?= icon('file') ?>Download</a>
+  </div></div>
+</aside>
+</div>
+<?php endif ?>
 <?php require __DIR__ . '/../components/app_close.php';

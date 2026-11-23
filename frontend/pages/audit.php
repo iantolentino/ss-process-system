@@ -5,6 +5,10 @@ $user = require_role('admin');
 $f = ['user' => (int) ($_GET['user'] ?? 0), 'entity' => trim($_GET['entity'] ?? ''), 'action' => trim($_GET['action'] ?? ''),
       'from' => trim($_GET['from'] ?? ''), 'to' => trim($_GET['to'] ?? ''), 'id' => (int) ($_GET['id'] ?? 0)];
 $where = ['1=1'];
+// Confidential items are for their creator and the Superadmin only, so their history is hidden from other admins.
+if ($user['role'] !== 'superadmin') { $me = (int) $user['id'];
+    $where[] = "NOT (a.entity = 'document' AND a.entity_id IN (SELECT id FROM documents WHERE visibility = 'confidential' AND IFNULL(owner_id, 0) <> $me))";
+    $where[] = "NOT (a.entity = 'process' AND a.entity_id IN (SELECT id FROM processes WHERE visibility = 'confidential' AND IFNULL(created_by, 0) <> $me))"; }
 $args = [];
 if ($f['user']) { $where[] = 'a.user_id = ?'; $args[] = $f['user']; }
 if ($f['entity'] !== '') { $where[] = 'a.entity = ?'; $args[] = $f['entity']; }
@@ -71,11 +75,11 @@ function entity_link(string $e, ?int $id): string {
 }
 
 $qs = fn(array $over = []) => http_build_query(array_filter(array_merge($_GET, $over), fn($v) => $v !== '' && $v !== 0 && $v !== null));
-$title = 'Activity history';
+$title = 'Activity log';
 require __DIR__ . '/../components/app_open.php';
 ?>
 <div class="page-head"><div>
-  <h1 class="title" data-animate>Activity history</h1>
+  <h1 class="title" data-animate>Activity log</h1>
   <p class="lead">A record of who did what and when: sign-ins, uploads, new versions, edits and downloads. Entries can never be changed or deleted. <?= number_format($total) ?> entries match your filters.</p>
 </div></div>
 

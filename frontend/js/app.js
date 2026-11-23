@@ -37,3 +37,30 @@ document.querySelectorAll('[data-tabs]').forEach(bar => {
   show(btns.some(b => b.dataset.tab === location.hash.slice(1)) ? location.hash.slice(1) : btns[0].dataset.tab);
   bar.hidden = false;
 });
+
+// Pop-up sheets: <button data-open="id"> opens <dialog id="id" class="sheet">; [data-close] or Esc closes it. A sheet with [data-autoopen] opens on load (after a form error).
+document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.open)?.showModal()));
+document.querySelectorAll('dialog [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+document.querySelectorAll('dialog[data-autoopen]').forEach(d => d.showModal());
+
+// Dark / light mode: remembered in this browser (head.php applies it before the page draws).
+document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem('theme', next);
+});
+
+// Comments: "Mention someone" adds "@Full Name " to the comment box you last typed in (or the new-comment box).
+(function () {
+  var last = null;
+  document.addEventListener('focusin', function (e) { if (e.target.matches && e.target.matches('[data-mention-box]')) last = e.target; });
+  document.querySelectorAll('[data-mention-pick]').forEach(function (sel) {
+    sel.addEventListener('change', function () {
+      if (!sel.value) return;
+      var boxes = sel.closest('.comments').querySelectorAll('[data-mention-box]');
+      var box = last && last.isConnected ? last : boxes[boxes.length - 1];
+      box.value = (box.value && !/\s$/.test(box.value) ? box.value + ' ' : box.value) + '@' + sel.value + ' ';
+      sel.value = ''; box.focus();
+    });
+  });
+})();

@@ -19,13 +19,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $q = trim($_GET['q'] ?? '');
 $cat = trim($_GET['category'] ?? '');
+$deptF = (int) ($_GET['dept'] ?? 0);
 [$vis, $visArgs] = doc_visibility_sql($user, isset($_GET['archived']));
-$sql = "SELECT d.id, d.title, d.category, d.status, d.review_due, d.expires_on, d.audience, v.version_no, v.effective_date, v.uploaded_at
-        FROM documents d LEFT JOIN document_versions v ON v.id = d.current_version_id
+$sql = "SELECT d.id, d.title, d.category, dp.name AS dept, d.status, d.visibility, d.review_due, d.expires_on, d.audience, v.version_no, v.effective_date, v.uploaded_at
+        FROM documents d LEFT JOIN document_versions v ON v.id = d.current_version_id LEFT JOIN departments dp ON dp.id = d.department_id
         WHERE d.type = ? AND $vis";
 $args = [$type, ...$visArgs];
 if ($q !== '') { $sql .= ' AND (d.title LIKE ? OR d.category LIKE ?)'; array_push($args, "%$q%", "%$q%"); }
 if ($cat !== '') { $sql .= ' AND d.category = ?'; $args[] = $cat; }
+if ($deptF) { $sql .= ' AND d.department_id = ?'; $args[] = $deptF; }
 const PER_PAGE = 50;
 $pg = max(1, (int) ($_GET['p'] ?? 1));
 $st = db()->prepare($sql . ' ORDER BY d.title LIMIT ' . (PER_PAGE + 1) . ' OFFSET ' . ($pg - 1) * PER_PAGE);
@@ -34,24 +36,25 @@ $docs = $st->fetchAll();
 $pgMore = count($docs) > PER_PAGE;
 $docs = array_slice($docs, 0, PER_PAGE);
 $pgPath = 'policies';
-$pgParams = array_filter(['type' => $type, 'q' => $q, 'category' => $cat, 'archived' => isset($_GET['archived']) ? 1 : '']);
+$pgParams = array_filter(['type' => $type, 'q' => $q, 'category' => $cat, 'dept' => $deptF ?: '', 'archived' => isset($_GET['archived']) ? 1 : '']);
+$depts = db()->query('SELECT id, name FROM departments ORDER BY sort')->fetchAll();
 $cats = db()->query("SELECT DISTINCT category FROM documents WHERE category <> '' ORDER BY category")->fetchAll(PDO::FETCH_COLUMN);
 
 $title = 'Policies & forms';
 require __DIR__ . '/../components/app_open.php';
 $qs = fn(string $t) => base_url('policies?type=' . $t);
 ?>
-<div class="page-head"><div>
-  <h1 class="title" data-animate>Policies &amp; forms</h1>
-  <p class="lead">Company policies, memos, manuals and forms. Open one to read it, download it, or see older versions.</p>
-</div></div>
+<div class="page-head"><h1 class="title" data-animate>Policies &amp; forms</h1>
+  <?php if ($canEdit): ?><button class="btn inline" type="button" data-open="sheet-add"><?= icon('plus') ?>Add a document</button><?php endif ?></div>
 <nav class="tabs" aria-label="Document type"><?php foreach (DOC_TYPES as $k => $label): ?>
-  <a href="<?= $qs($k) ?>" class="<?= $k === $type ? 'active' : '' ?>"><?= h($label) ?></a><?php endforeach ?></nav>
+  <a href="<?= $qs($k) ?>" class="<?= $k === $type ? 'active' : '' ?>"><?= type_badge($k) ?> <?= h($label) ?></a><?php endforeach ?></nav>
 
 <form class="toolbar" method="get">
   <input type="hidden" name="type" value="<?= h($type) ?>">
   <input class="form-input" name="q" placeholder="Search title or category" value="<?= h($q) ?>">
-  <select class="form-input" name="category"><option value="">All categories</option>
+  <select class="form-input" name="dept" aria-label="Department"><option value="">All departments</option>
+    <?php foreach ($depts as $d): ?><option value="<?= $d['id'] ?>" <?= $d['id'] == $deptF ? 'selected' : '' ?>><?= h($d['name']) ?></option><?php endforeach ?></select>
+  <select class="form-input" name="category" aria-label="Category"><option value="">All categories</option>
     <?php foreach ($cats as $c): ?><option <?= $c === $cat ? 'selected' : '' ?>><?= h($c) ?></option><?php endforeach ?></select>
   <?php if ($canEdit): ?><label class="muted" style="align-self:center"><input type="checkbox" name="archived" value="1" <?= isset($_GET['archived']) ? 'checked' : '' ?>> show archived</label><?php endif ?>
   <button class="btn inline" type="submit">Search</button>
@@ -59,8 +62,8 @@ $qs = fn(string $t) => base_url('policies?type=' . $t);
 
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 <?php if ($canEdit): ?>
-<details class="panel" <?= $error || isset($_GET['add']) ? 'open' : '' ?>>
-  <summary>Add a document</summary>
+<dialog class="sheet" id="sheet-add" aria-labelledby="sa-h" <?= $error || isset($_GET['add']) ? 'data-autoopen' : '' ?>>
+  <button class="btn ghost sm inline sheet-close" type="button" data-close>Close</button><h2 id="sa-h">Add a document</h2>
   <form method="post" enctype="multipart/form-data">
     <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
     <div class="grid2">
@@ -69,6 +72,8 @@ $qs = fn(string $t) => base_url('policies?type=' . $t);
       <div class="form-group"><label class="form-label">Title</label><input class="form-input" name="title" required value="<?= h($_POST['title'] ?? '') ?>"></div>
       <div class="form-group"><label class="form-label">Category</label><input class="form-input" name="category" list="cats" value="<?= h($_POST['category'] ?? '') ?>">
         <datalist id="cats"><?php foreach ($cats as $c): ?><option value="<?= h($c) ?>"><?php endforeach ?></datalist></div>
+      <div class="form-group"><label class="form-label">Department</label><select class="form-input" name="department_id"><option value="">Company-wide</option>
+        <?php $pick = (int) ($_POST['department_id'] ?? $deptF); foreach ($depts as $d): ?><option value="<?= $d['id'] ?>" <?= $d['id'] == $pick ? 'selected' : '' ?>><?= h($d['name']) ?></option><?php endforeach ?></select></div>
       <div class="form-group"><label class="form-label">Version</label><input class="form-input" name="version_no" required value="<?= h($_POST['version_no'] ?? '1.0') ?>"><p class="help">Your own numbering, e.g. 1.0 or 2024-03.</p></div>
       <div class="form-group"><label class="form-label">Starts to apply on</label><input class="form-input" type="date" name="effective_date" required value="<?= h($_POST['effective_date'] ?? date('Y-m-d')) ?>"></div>
       <div class="form-group memo-only" hidden><label class="form-label">Memo from</label><input class="form-input" name="memo_from" value="<?= h($_POST['memo_from'] ?? '') ?>"></div>
@@ -82,6 +87,9 @@ $qs = fn(string $t) => base_url('policies?type=' . $t);
         <div class="form-group"><label class="form-label">SharePoint link</label><input class="form-input" name="sharepoint_url" value="<?= h($_POST['sharepoint_url'] ?? '') ?>"></div>
       </div>
       <div class="form-group"><label class="form-label">Note about this version</label><input class="form-input" name="changelog" value="<?= h($_POST['changelog'] ?? '') ?>" placeholder="Initial version"></div>
+      <div class="form-group"><label class="form-label">Who can see it</label><select class="form-input" name="visibility">
+        <?php foreach (VISIBILITY as $k => $lab): ?><option value="<?= $k ?>" <?= ($_POST['visibility'] ?? 'everyone') === $k ? 'selected' : '' ?>><?= h($lab) ?></option><?php endforeach ?></select>
+        <p class="help">Private needs a department. Private and confidential are approved by the Superadmin.</p></div>
       <div class="form-group"><label><input type="checkbox" name="ack_required" value="1" <?= !empty($_POST['ack_required']) ? 'checked' : '' ?>> Ask everyone to confirm they have read this document</label></div>
     </details>
     <?php if (!is_admin($user)): ?><p class="help">An admin checks every new document before staff can see it.</p><?php endif ?>
@@ -93,21 +101,21 @@ $qs = fn(string $t) => base_url('policies?type=' . $t);
     const sync = () => document.querySelectorAll('.memo-only').forEach(el => el.hidden = sel.value !== 'memo');
     sel.addEventListener('change', sync); sync();
   </script>
-</details>
+</dialog>
 <?php endif ?>
 
 <div class="panel table-wrap tight"><table class="tbl" data-animate>
-  <tr><th>Title</th><th>Category</th><th>Version</th><th>Effective</th><th>Review due</th></tr>
+  <tr><th>Title</th><th>Department</th><th>Version</th><th>Review due</th></tr>
   <?php foreach ($docs as $d): $over = $d['review_due'] && $d['review_due'] < date('Y-m-d'); ?>
   <tr>
-    <td><a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a>
+    <td><a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a><?= vis_badge($d['visibility']) ?>
       <?php if ($d['status'] !== 'active'): ?> <span class="badge off"><?= h($d['status']) ?></span><?php endif ?>
       <?php if ($d['expires_on'] && $d['expires_on'] < date('Y-m-d')): ?> <span class="badge warn">expired <?= h($d['expires_on']) ?></span><?php endif ?>
       <?php if ($d['audience']): ?><div class="muted">For: <?= h($d['audience']) ?></div><?php endif ?></td>
-    <td><?= h($d['category'] ?: '—') ?></td><td><?= h($d['version_no'] ?? '—') ?></td><td><?= h($d['effective_date'] ?? '—') ?></td>
+    <td><?= h($d['dept'] ?? 'Company-wide') ?></td><td><?= h($d['version_no'] ?? '—') ?></td>
     <td><?= $d['review_due'] ? '<span class="badge ' . ($over ? 'warn' : '') . '">' . h($d['review_due']) . '</span>' : '—' ?></td>
   </tr>
-  <?php endforeach; if (!$docs): ?><tr><td colspan="5" class="muted">No <?= h(strtolower(DOC_TYPES[$type])) ?> found.</td></tr><?php endif ?>
+  <?php endforeach; if (!$docs): ?><tr><td colspan="4" class="muted">No <?= h(strtolower(DOC_TYPES[$type])) ?> found.</td></tr><?php endif ?>
 </table></div>
 <?php require __DIR__ . '/../components/pager.php'; ?>
 <?php require __DIR__ . '/../components/app_close.php';
