@@ -12,7 +12,9 @@ Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy P
 
 - 2026-11-21: UX round 2 (16 owner items, TODO.md): less text, colours, Back buttons, right side panels, flowchart first, department menu, departments first in search, simpler process editor. Migration 008 (documents.department_id) on both DBs; local mock `database/seed_mock_flows.php` loaded into ss_process_demo. 12 suites pass. Not committed.
 
-- 2026-11-23: week 2 data model review answered (Sir Bones via Ian, ROLE_MATRIX.md). Built private/confidential (migration 009) and comments with @mentions (migration 010) on both DBs; internal only (Workforce/sign-up dropped); mock CEO name replaced. 14 suites pass (new: visibility, comments). Not committed.
+- 2026-11-23: week 2 data model review answered (Sir Bones via Ian, ROLE_MATRIX.md). Built private/confidential (migration 009) and comments with @mentions (migration 010) on both DBs; internal only (Workforce/sign-up dropped); mock CEO name replaced. 14 suites pass. Committed 7a959da.
+
+- 2026-11-27: WEEK 2 DONE. Tue-Thu checks caught up today (tracker dates them 27 Nov): README.md (folders, run locally, switch DBs), .env.example notes, fresh install (18 tables, clean), six-role page check, phone-width CSS fix, docs/DATA_MODEL.md v1. 14 suites pass (282). Week 2 update drafted: deliverables/Week2_Update.txt (Ian sends). Next: week 3 per-role walkthroughs.
 
 ## Current State
 - Read PROGRESS.md first, then TODO.md.

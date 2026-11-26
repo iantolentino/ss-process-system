@@ -174,7 +174,8 @@ main:focus { outline: none; }
 
 /* ---- Small screens ---- */
 @media (max-width: 900px) {
-  .shell { grid-template-columns: 1fr; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  table.tbl { display: block; overflow-x: auto; }
   .mobilebar { display: flex; }
   .sidebar { position: fixed; z-index: 10; inset: 0 auto 0 0; width: 270px; transform: translateX(-100%); transition: transform .2s; }
   body.nav-open .sidebar { transform: none; box-shadow: 0 0 0 100vmax rgba(0,0,0,.35); }
@@ -307,7 +308,7 @@ dialog.sheet h2 { font-size: 1.1rem; margin-bottom: 14px; }
 .filter select { width: auto; min-width: 170px; }
 .toolbar .btn.sm { min-height: 36px; }
 
-@media (max-width: 1000px) { .with-side { grid-template-columns: 1fr; } .side-panel { position: static; order: -1; } }
+@media (max-width: 1000px) { .with-side { grid-template-columns: minmax(0, 1fr); } .side-panel { position: static; order: -1; } }
 @media print { .side-panel, .dept-nav, .back { display: none !important; } .with-side { display: block; } }
 .dept-nav svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .side-actions .btn, .side-actions .btn.inline { width: 100%; }

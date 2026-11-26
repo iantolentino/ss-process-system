@@ -9,8 +9,8 @@ Feature-complete v1 waiting for the owner's go-live inputs (domain, SMTP mailbox
 ## Active work
 
 - Feature/project: Strata Process & Policy System
-- Implementation state: verified locally (14 smoke suites pass, 2026-11-23); UX round 2, private/confidential and comments done, not committed
-- Relevant files/modules: `PROGRESS.md` (read first), `TODO.md`, `docs/GO_LIVE.md`
+- Implementation state: week 2 done 2026-11-27; 14 smoke suites pass (282 checks); fresh install verified; phone-width fix; docs/DATA_MODEL.md written
+- Relevant files/modules: `PROGRESS.md` (read first), `TODO.md`, `README.md`, `docs/DATA_MODEL.md`, `docs/GO_LIVE.md`
 
 ## Important facts
 
