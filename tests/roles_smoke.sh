@@ -11,7 +11,8 @@ login(){ curl -s -c "$1" -b "$1" -o /dev/null -d "csrf=$(tok "$1" login)&email=$
 code(){ curl -s -c "$T/$1" -b "$T/$1" -o /dev/null -w '%{http_code}' "$B/$2"; }
 post(){ curl -s -c "$T/$1" -b "$T/$1" -w '\n%{http_code} %{redirect_url}' --data-urlencode "csrf=$(tok "$T/$1" dashboard)" "${@:3}" "$B/$2"; }
 up(){ curl -s -c "$T/$1" -b "$T/$1" -w '\n%{http_code} %{redirect_url}' -F "csrf=$(tok "$T/$1" dashboard)" "${@:3}" "$B/$2"; }
-mk(){ post admin users -d "first_name=T" -d "last_name=$2" -d "email=$1" -d "role=$3" -d "password=$PW" -d "active=1"; }
+D=$(q "SELECT id FROM departments WHERE slug='client-success'")
+mk(){ post admin users -d "first_name=T" -d "last_name=$2" -d "email=$1" -d "role=$3" -d "department_id=${4-$D}" -d "password=$PW" -d "active=1"; }
 
 login "$T/admin" "$ADMIN" "$APW"
 # --- superadmin can only be given by a superadmin
@@ -21,6 +22,7 @@ check "superadmin not offered to an admin" "$(curl -s -b "$T/admin" "$B/users?ne
 
 for r in manager officer executive support; do mk "$r$S@example.test" "$r" "$r" >/dev/null; login "$T/$r" "$r$S@example.test" $PW; done
 check "all four roles stored" "$(q "SELECT COUNT(DISTINCT role) FROM users WHERE email LIKE '%$S@example.test'")" 4
+check "manager or officer needs a department" "$(mk "nd$S@example.test" NoDept officer "" | grep -c 'need a department')/$(q "SELECT COUNT(*) FROM users WHERE email='nd$S@example.test'")" "1/0"
 
 # --- managers and officers upload; only the owner (and admins) see a waiting document
 printf 'roles test' > "$T/a.txt"

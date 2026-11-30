@@ -14,8 +14,9 @@ printf 'v1 text' > "$T/a.txt"; printf 'v2 text' > "$T/b.txt"; printf 'MZ' > "$T/
 login "$T/admin" "$ADMIN" "$APW"
 
 # --- users
+DEPT=$(/c/xampp/mysql/bin/mysql.exe -uroot ss_process -N -e "SELECT id FROM departments WHERE slug='client-success'" | tr -d '')   # managers need a department
 for pair in "$EMP:support" "$OWN:manager"; do
-  curl -s -c "$T/admin" -b "$T/admin" -o /dev/null -d "csrf=$(tok "$T/admin" 'users?new=1')&first_name=T&last_name=User&email=${pair%%:*}&role=${pair##*:}&password=$PW&active=1" "$B/users"
+  curl -s -c "$T/admin" -b "$T/admin" -o /dev/null -d "csrf=$(tok "$T/admin" 'users?new=1')&first_name=T&last_name=User&email=${pair%%:*}&role=${pair##*:}&department_id=$DEPT&password=$PW&active=1" "$B/users"
 done
 check "new users listed" "$(curl -s -b "$T/admin" "$B/users?q=$EMP" | grep -c "<td>$EMP</td>")$(curl -s -b "$T/admin" "$B/users?q=$OWN" | grep -c "<td>$OWN</td>")" 11
 check "duplicate email rejected" "$(curl -s -c "$T/admin" -b "$T/admin" -d "csrf=$(tok "$T/admin" users)&first_name=T&last_name=U&email=$EMP&role=support&password=$PW" "$B/users" | grep -c 'already used')" 1

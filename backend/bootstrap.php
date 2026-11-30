@@ -10,13 +10,19 @@ function env(string $key, string $default = ''): string {
     return (string) ($vars[$key] ?? getenv($key) ?: $default);
 }
 
+// One clock for PHP and MySQL, whatever the server is set to (XAMPP defaults to Berlin, MySQL to the computer).
+date_default_timezone_set(env('APP_TIMEZONE', 'Asia/Manila'));
+
 function db(): PDO {
     static $pdo = null;
-    return $pdo ??= new PDO(
+    if ($pdo) return $pdo;
+    $pdo = new PDO(
         'mysql:host=' . env('DB_HOST', 'localhost') . ';dbname=' . env('DB_NAME') . ';charset=utf8mb4',
         env('DB_USER'), env('DB_PASS'),
         [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]
     );
+    $pdo->exec("SET time_zone = '" . date('P') . "'");   // e.g. +08:00; offsets need no time zone tables
+    return $pdo;
 }
 
 // One file per channel per day (logs/app-2026-11-09.log) = rotation for free. Never pass secrets in $ctx.

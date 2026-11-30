@@ -16,6 +16,7 @@ function user_save(array $actor, ?int $id, array $in): int {
     if ($first === '' || $last === '') throw new UserError('First and last name are required.');
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new UserError('Enter a valid email.');
     if (!in_array($role, ROLES, true)) throw new UserError('Pick a role.');
+    if ($dept === null && in_array($role, ['manager', 'officer'], true)) throw new UserError('Managers and officers need a department: they create and edit that department\'s items.');
     if ($id === null && $pw === '') throw new UserError('A starting password is required.');
     if ($pw !== '' && strlen($pw) < 8) throw new UserError('Password must be at least 8 characters.');
 

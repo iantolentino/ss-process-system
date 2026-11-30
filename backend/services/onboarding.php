@@ -95,7 +95,7 @@ function save_term(array $user, ?int $id, array $in): void {
             $pdo->prepare('UPDATE glossary SET term = ?, definition = ?, department_id = ? WHERE id = ?')->execute([$term, $def, $dept, $id]);
         }
     } catch (PDOException $e) {
-        if ($e->getCode() === '23000' && strpos($e->getMessage(), 'term') !== false) throw new UserError("“$term” is already in the glossary.");
+        if ($e->getCode() === '23000' && strpos($e->getMessage(), 'term') !== false) throw new UserError("“{$term}” is already in the glossary.");
         throw $e;
     }
     audit((int) $user['id'], $before ? 'update' : 'create', 'glossary', $id, $before, ['term' => $term, 'definition' => $def, 'department_id' => $dept]);

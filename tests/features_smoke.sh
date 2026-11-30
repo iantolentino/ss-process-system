@@ -54,7 +54,7 @@ check "deleting item removes its progress" "$($M "SELECT COUNT(*) FROM onboardin
 # --- glossary
 check "manager cannot add term (admin only)" "$(post "$T/po" glossary -d "term=Mgr$S" -d "definition=x" | status)" 403
 check "admin adds term" "$(post "$T/admin" glossary -d "term=SLA$S" -d "definition=Service level agreement" | status)" 302
-check "duplicate term rejected" "$(post "$T/admin" glossary -d "term=SLA$S" -d "definition=x" | grep -c 'already in the glossary')" 1
+check "duplicate term rejected, message names it" "$(post "$T/admin" glossary -d "term=SLA$S" -d "definition=x" | grep -c "“SLA$S” is already in the glossary")" 1
 check "employee cannot add term" "$(post "$T/ag" glossary -d "term=Nope$S" -d "definition=x" | status)" 403
 post "$T/admin" glossary -d "term=CSOnly$S" -d "definition=Client success only" -d "department_id=$D1" >/dev/null
 check "glossary search" "$(curl -s -b "$T/ag" "$B/glossary?q=SLA$S" | grep -c "Service level agreement")" 1

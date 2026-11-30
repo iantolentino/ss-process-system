@@ -15,4 +15,5 @@ check "dashboard after login" "$(curl -s -c "$J" -b "$J" -o /dev/null -w '%{http
 check "logout via GET ignored" "$(curl -s -c "$J" -b "$J" -o /dev/null "$B/logout"; curl -s -c "$J" -b "$J" -o /dev/null -w '%{http_code}' "$B/dashboard")" 200
 curl -s -c "$J" -b "$J" -o /dev/null -d "csrf=$(tok dashboard)" "$B/logout"
 check "dashboard after logout" "$(curl -s -c "$J" -b "$J" -o /dev/null -w '%{http_code}' "$B/dashboard")" 302
+check "app and database use the same clock (APP_TIMEZONE)" "$(cd "$(dirname "$0")/.." && /c/xampp/php/php.exe -r 'require "backend/bootstrap.php"; echo (int) (date("Y-m-d H:i") === substr(db()->query("SELECT NOW()")->fetchColumn(), 0, 16));')" 1
 rm -f "$J"; exit $fail

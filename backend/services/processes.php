@@ -253,7 +253,7 @@ function diff_snapshots(array $old, array $new): array {
     foreach (['trigger' => 'Starts when', 'frequency' => 'How often', 'duration' => 'How long', 'notes' => 'Tips for new hires', 'inputs' => 'What is needed to start', 'kpi' => 'How success is measured', 'exceptions' => 'What can go wrong', 'escalation' => 'Who to ask when stuck'] as $k => $label) {
         if (($old[$k] ?? '') !== ($new[$k] ?? '')) $out[] = "~ $label changed";
     }
-    $a = $old['docs'] ?? []; $b = $new['docs'] ?? [];
+    $a = array_map('intval', $old['docs'] ?? []); $b = array_map('intval', $new['docs'] ?? []);
     sort($a); sort($b);
     if ($a !== $b) $out[] = '~ Related documents changed';
 
@@ -264,7 +264,8 @@ function diff_snapshots(array $old, array $new): array {
     $labels = ['detail' => 'what they do', 'role' => 'who', 'person' => 'person', 'tools' => 'tools', 'output' => 'output', 'time' => 'time', 'decision' => 'decision', 'no_goto' => '"No" target', 'section' => 'chart part', 'mark' => 'colour', 'end' => 'stop', 'goto' => '"then go to"', 'yes_label' => '"Yes" label', 'no_label' => '"No" label'];
     foreach ($n as $t => $s) {
         if (!isset($o[$t])) continue;
-        $f = array_keys(array_filter($labels, fn($k) => ($o[$t][$k] ?? null) !== ($s[$k] ?? null), ARRAY_FILTER_USE_KEY));
+        $v = fn($x) => in_array($x, [null, '', 0, '0', false], true) ? '' : (string) $x;   // older versions left empty fields out
+        $f = array_keys(array_filter($labels, fn($k) => $v($o[$t][$k] ?? null) !== $v($s[$k] ?? null), ARRAY_FILTER_USE_KEY));
         if ($f) $out[] = "~ Step \"$t\": " . implode(', ', array_map(fn($k) => $labels[$k], $f)) . ' changed';
     }
     if (array_keys(array_intersect_key($o, $n)) !== array_keys(array_intersect_key($n, $o))) $out[] = '~ Step order changed';
