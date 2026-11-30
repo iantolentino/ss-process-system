@@ -37,6 +37,14 @@ check "owner notified of request" "$(grep -c "mail to po$S@example.test: Change 
 RID=$($M "SELECT id FROM change_requests WHERE title='Fix $S'")
 post "$T/admin" "process?id=$PID" -d "id=$PID" -d action=resolve -d "request_id=$RID" -d status=approved >/dev/null
 check "requester notified of result" "$(grep -c "mail to em$S@example.test: Your change request was approved" "$LOG")" 1
+check "owner asked to update after approval" "$(grep -c "mail to po$S@example.test: Please update" "$LOG")" 1
+post "$T/em" "process?id=$PID" -d "id=$PID" -d action=request -d "title=Nope $S" -d "details=x" >/dev/null
+R2=$($M "SELECT id FROM change_requests WHERE title='Nope $S'")
+check "rejecting needs a reply" "$(post "$T/admin" "process?id=$PID" -d "id=$PID" -d action=resolve -d "request_id=$R2" -d status=rejected | grep -c "Say why")/$($M "SELECT status FROM change_requests WHERE id=$R2")" "1/open"
+post "$T/admin" "process?id=$PID" -d "id=$PID" -d action=resolve -d "request_id=$R2" -d status=rejected -d "reply=Step 3 is already right $S" >/dev/null
+check "reply saved, shown and emailed" "$($M "SELECT reply FROM change_requests WHERE id=$R2")/$(curl -s -b "$T/em" "$B/process?id=$PID" | grep -c "Answer:</b> Step 3 is already right $S")/$(grep -c "Reply: Step 3 is already right $S" "$LOG")" "Step 3 is already right $S/1/1"
+P2=$($M "SELECT id FROM processes WHERE id <> $PID AND status='active' AND visibility='everyone' ORDER BY id LIMIT 1" | tr -d '')
+check "request from another process is refused" "$(post "$T/admin" "process?id=$P2" -d "id=$P2" -d action=resolve -d "request_id=$R2" -d status=done | grep -c "Request not found")" 1
 
 # review notices cron
 $M "INSERT INTO documents (type,title,status,review_due) VALUES ('policy','Due $S','active',CURDATE() - INTERVAL 1 DAY)"

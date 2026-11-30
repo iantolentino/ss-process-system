@@ -32,7 +32,7 @@ Sign in with your work email. Forgot your password? Use **Forgot password** on t
 ## Managers and officers (per department)
 
 - **Add a process**: Processes → department → *New process*. Start from a **template** (Daily, Weekly, Monthly, Quarterly, Yearly or As-needed layouts are ready) and change what does not fit, or start blank. Say **how often** it happens: the department page groups processes under Daily, Weekly, Monthly and so on, which is the view executives read.
-- **Fill in the details**: for each step say who does it, what they do, tools, result and how long. A yes/no decision can say "No → go to step N". The *Details that help readers* section (what is needed first, how we know it went well, what can go wrong, who to ask when stuck) fills the **Overview** tab, the first thing a reader sees.
+- **Fill in the details**: for each step say what happens and who does it (each different "who" becomes a lane). Tick **yes/no question** and pick, by name, where "Yes" and "No" go. Person, tools, time, colour and chart parts are under **More options**. Drag a step by its number (or use ↑ ↓) to move it; the arrows follow. Press **Preview flowchart** to see the chart before saving. The *Details that help readers* section (what is needed first, how we know it went well, what can go wrong, who to ask when stuck) fills the **Overview** tab, the first thing a reader sees.
 - **Edit** with *Edit this process*; every save is a new version.
 - **Remove** hides a process or template from staff. Nothing is deleted: it stays with all versions under *Removed* on the department page, and *Restore* brings it back.
 - **Make your own template**: save a process as *A reusable template*. It shows in the template gallery for every department and is not shown to staff as a live process.
@@ -42,7 +42,7 @@ Sign in with your work email. Forgot your password? Use **Forgot password** on t
 - **Confirm still correct** when you have checked a process is still correct.
 - **Use as template** copies any process into your department as a draft (people names cleared).
 - **Onboarding items**: add the checklist for your department, linked to the process or document the new hire should read.
-- Answer **change requests** (approve, reject, done).
+- Answer **change requests** (approve, reject, done). Write a short answer; it is needed to reject. The person who asked is emailed the answer, and approving asks the department to update the process.
 
 ## Admins
 

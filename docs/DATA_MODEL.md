@@ -1,7 +1,7 @@
 # Data model v1
 
 MySQL (InnoDB, utf8mb4). Built by `database/migrations/001` to `010`, run in order by `database/migrate.php`.
-Checked against a fresh install on 27 Nov 2026: 18 tables, all 10 updates applied, a second run changes nothing.
+Checked against a fresh install on 27 Nov 2026: 18 tables, all 10 updates applied (011 added 1 Dec: `change_requests.reply`), a second run changes nothing.
 
 ## The rules behind it (Sir Bones, 19 and 23 Nov 2026)
 
@@ -32,7 +32,7 @@ Checked against a fresh install on 27 Nov 2026: 18 tables, all 10 updates applie
 |---|---|---|
 | `processes` | Name, purpose, owner, how often (daily to yearly, or as needed), process or template, draft/active/archived, visibility, last reviewed | department; creator (`created_by`); current version |
 | `process_versions` | Every saved version: number, what changed, approval (pending/approved/rejected) and who decided. `snapshot` holds the whole process as JSON: trigger, inputs, KPI, exceptions, escalation, linked documents and the steps (title, role/swimlane, person, tools, output, time, yes/no decisions and where they go) | process; who saved it |
-| `change_requests` | Staff suggestions on a process: open, approved, rejected or done | process; who asked; who reviewed |
+| `change_requests` | Staff suggestions on a process: open, approved, rejected or done, and the admin's answer (`reply`, needed to reject) | process; who asked; who reviewed |
 
 ### Policies, forms and documents
 | Table | What it holds | Links |

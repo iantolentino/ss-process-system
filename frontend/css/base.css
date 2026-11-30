@@ -438,3 +438,10 @@ details:not(.panel)[open] > summary.muted { margin-bottom: 10px; }
 .pick-list { max-height: 220px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px; display: grid; gap: 2px; }
 .pick-list label { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: 14px; }
 .pick-list label[hidden] { display: none; }
+
+/* Process editor (1 Dec): yes/no box, drag handle */
+.decision-box { margin: 6px 0 10px; padding: 10px 12px; border: 2px dashed #d97706; border-radius: var(--radius); background: var(--warning-bg); }
+.decision-box .form-group { margin-bottom: 6px; }
+.inline-input { display: inline-block; width: 120px; margin-left: 6px; }
+.step .flow-num[draggable="true"] { cursor: grab; }
+.step.dragging { opacity: .5; }

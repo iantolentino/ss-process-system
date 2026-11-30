@@ -89,7 +89,7 @@ $title = $doc['title'];
 require __DIR__ . '/../components/app_open.php';
 ?>
 <?= back_link('policies?type=' . $doc['type'], DOC_TYPES[$doc['type']]) ?>
-<h1 class="title" data-animate><?= h($doc['title']) ?><?= $doc['status'] !== 'active' ? ' <span class="badge off">' . h($doc['status']) . '</span>' : '' ?><?= vis_badge($doc['visibility']) ?></h1>
+<h1 class="title" data-animate><?= h($doc['title']) ?><?= $doc['status'] !== 'active' ? ' <span class="badge off">' . h(STATUS_WORDS[$doc['status']] ?? $doc['status']) . '</span>' : '' ?><?= vis_badge($doc['visibility']) ?></h1>
 <p class="muted" style="margin-bottom:16px"><?= type_badge($doc['type']) ?> <?= $deptName ? h($deptName) . ' · ' : '' ?><?= h($doc['category'] ?: 'No category') ?> · owner <?= h($doc['owner'] ?? '—') ?>
   <?php if ($doc['review_due']): ?> · check again by <?= h($doc['review_due']) ?><?php endif ?>
   <?php if ($doc['memo_from']): ?> · from <?= h($doc['memo_from']) ?><?php endif ?>

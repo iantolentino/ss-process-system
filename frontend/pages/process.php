@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         elseif ($act === 'request') { add_change_request($user, $id, $_POST); flash('Change request sent to the process owner.'); }
         elseif ($canEdit && $act === 'review') { mark_reviewed($user, $id); flash('Marked as reviewed today.'); }
         elseif ($canEdit && in_array($act, ['archive', 'restore'], true)) { set_process_status($user, $id, $act === 'archive' ? 'archived' : 'active'); flash($act === 'archive' ? 'Removed from the library. It is kept and can be restored.' : (needs_approval($user, 'active', $proc['visibility']) ? 'Restored as a draft. Edit it and save it as active to send it for approval.' : 'Restored.')); }
-        elseif (is_admin($user) && $act === 'resolve') { resolve_change_request($user, (int) $_POST['request_id'], $_POST['status'] ?? ''); flash('Request updated.'); }
+        elseif (is_admin($user) && $act === 'resolve') { resolve_change_request($user, $id, (int) $_POST['request_id'], $_POST['status'] ?? '', (string) ($_POST['reply'] ?? '')); flash('Answer saved. The person who asked was told.'); redirect("process?id=$id#requests"); }
         else { error_page(403, 'You do not have access to this action.'); }
         redirect("process?id=$id");
     } catch (UserError $e) {
@@ -80,7 +80,7 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
 <?= back_link('process-library?dept=' . $proc['slug'], $proc['dept']) ?>
 <div class="page-head"><div>
   <h1 class="title" data-animate><?= h($proc['name']) ?>
-    <?= $proc['status'] !== 'active' ? '<span class="badge off">' . h($proc['status']) . '</span>' : '' ?><?= $proc['kind'] === 'template' ? ' <span class="badge off">template</span>' : '' ?><?= vis_badge($proc['visibility']) ?></h1>
+    <?= $proc['status'] !== 'active' ? '<span class="badge off">' . h(STATUS_WORDS[$proc['status']] ?? $proc['status']) . '</span>' : '' ?><?= $proc['kind'] === 'template' ? ' <span class="badge off">template</span>' : '' ?><?= vis_badge($proc['visibility']) ?></h1>
   <p class="lead"><?= nl2br(h($proc['purpose'])) ?></p>
 </div></div>
 <div class="with-side"><div>
@@ -173,11 +173,13 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
   <p class="help">See something wrong or out of date? Tell the process owner here.</p>
   <?php foreach ($requests as $r): ?>
   <div class="req">
-    <strong><?= h($r['title']) ?></strong> <span class="badge <?= $r['status'] === 'open' ? 'warn' : '' ?>"><?= h($r['status']) ?></span>
+    <strong><?= h($r['title']) ?></strong> <span class="badge <?= $r['status'] === 'open' ? 'warn' : ($r['status'] === 'rejected' ? 'off' : '') ?>"><?= h(REQUEST_WORDS[$r['status']] ?? $r['status']) ?></span>
     <div class="muted"><?= h($r['who']) ?> · <?= h($r['created_at']) ?></div><div><?= nl2br(h($r['details'])) ?></div>
+    <?php if ($r['reply'] ?? ''): ?><p class="req-reply"><b>Answer:</b> <?= h($r['reply']) ?></p><?php endif ?>
     <?php if (is_admin($user) && in_array($r['status'], ['open', 'approved'], true)): ?>
     <form method="post" class="actions" style="margin:8px 0 0"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="id" value="<?= $id ?>">
       <input type="hidden" name="action" value="resolve"><input type="hidden" name="request_id" value="<?= $r['id'] ?>">
+      <input class="form-input" name="reply" maxlength="500" placeholder="<?= $r['status'] === 'open' ? 'Answer (needed to reject)' : 'Note (optional)' ?>" aria-label="Answer to the person who asked">
       <?php if ($r['status'] === 'open'): ?><button class="btn ghost inline sm" name="status" value="approved">Approve</button><button class="btn ghost inline sm" name="status" value="rejected">Reject</button><?php endif ?><button class="btn ghost inline sm" name="status" value="done">Mark done</button></form>
     <?php endif ?>
   </div>

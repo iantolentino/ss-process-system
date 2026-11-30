@@ -21,7 +21,7 @@ GAL=$(curl -s -b "$T/admin" "$B/process-edit?dept=information-technology")
 check "gallery lists the six starter templates" "$(echo "$GAL" | grep -c 'Daily routine\|Weekly routine\|Monthly routine (month-end)\|Quarterly review\|Yearly cycle\|As-needed request')" 6
 TPL=$($M "SELECT id FROM processes WHERE kind='template' AND name='Weekly routine'" | tr -d '\r')
 FORM=$(curl -s -b "$T/admin" "$B/process-edit?dept=information-technology&copy=$TPL")
-check "template prefills steps and cadence" "$(echo "$FORM" | grep -c 'Send the weekly report\|<option value="weekly" selected>')" 2
+check "template prefills steps and cadence" "$(echo "$FORM" | grep -c 'value="Send the weekly report" data-title\|<option value="weekly" selected>')" 2   # the title field, not the "go to" lists
 check "copy starts as draft process" "$(echo "$FORM" | grep -c 'value="draft" selected')" 1
 
 # --- create a live process with the detailed fields

@@ -78,7 +78,7 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
       <?php foreach ($list as $r): ?>
       <tr>
         <td><a href="<?= base_url('process?id=' . $r['id']) ?>"><?= h($r['name']) ?></a><?= vis_badge($r['visibility']) ?>
-          <?php if ($r['status'] !== 'active'): ?><span class="badge off"><?= h($r['status']) ?></span><?php endif ?>
+          <?php if ($r['status'] !== 'active'): ?><span class="badge off"><?= h(STATUS_WORDS[$r['status']] ?? $r['status']) ?></span><?php endif ?>
           <?php if ($showCadence): ?> <span class="cad cad-<?= h($r['cadence']) ?>"><?= h(CADENCE[$r['cadence']]) ?></span><?php endif ?>
           <div class="muted"><?= h(mb_strimwidth($r['purpose'], 0, 90, '…')) ?></div></td>
         <td><?= h($r['owner_position'] ?: '—') ?></td><td><?= (int) $r['steps'] ?></td><td><?= $r['last_reviewed_at'] ? h(substr($r['last_reviewed_at'], 0, 10)) : '<span class="muted">not yet</span>' ?></td>

@@ -66,6 +66,9 @@ function is_admin(array $user): bool {
 
 // Who can see a document or process (Sir Bones, 19 Nov 2026). Creator = documents.owner_id / processes.created_by.
 const VISIBILITY = ['everyone' => 'Everyone', 'private' => 'Private: own department only', 'confidential' => 'Confidential: creator and Superadmin only'];
+// Words people see for stored statuses (the database keeps the short values).
+const STATUS_WORDS = ['draft' => 'Draft', 'active' => 'Published', 'archived' => 'Archived'];
+const REQUEST_WORDS = ['open' => 'Open', 'approved' => 'Approved: to be updated', 'rejected' => 'Not taken', 'done' => 'Done'];
 
 // SQL condition for table alias $a. Only integers from the signed-in user are put into the SQL.
 function secret_sql(array $user, string $a, string $creator): string {

@@ -39,7 +39,7 @@ if (mb_strlen($q) >= 2) {
 
 $title = 'Search';
 require __DIR__ . '/../components/app_open.php';
-$draft = fn(array $r) => $r['status'] === 'active' ? '' : ' <span class="badge off">' . h($r['status']) . '</span>';
+$draft = fn(array $r) => $r['status'] === 'active' ? '' : ' <span class="badge off">' . h(STATUS_WORDS[$r['status']] ?? $r['status']) . '</span>';
 ?>
 <div class="page-head"><div>
   <h1 class="title" data-animate>Search</h1>

@@ -236,14 +236,30 @@ function add_change_request(array $user, int $processId, array $in): void {
     }
 }
 
-function resolve_change_request(array $user, int $id, string $status): void {
+// Admin answers a staff suggestion. A reply is optional, but needed to reject. The person who asked is emailed the answer;
+// when approved, the department's process owners are asked to update the process. The request must belong to this process.
+function resolve_change_request(array $user, int $processId, int $id, string $status, string $reply = ''): void {
     if (!in_array($status, ['approved', 'rejected', 'done'], true)) throw new UserError('Invalid status.');
-    db()->prepare('UPDATE change_requests SET status = ?, reviewed_by = ?, resolved_at = NOW() WHERE id = ?')->execute([$status, $user['id'], $id]);
-    audit((int) $user['id'], "request_$status", 'change_request', $id);
+    $reply = mb_substr(trim($reply), 0, 500);
+    if ($status === 'rejected' && $reply === '') throw new UserError('Say why the suggestion is not taken, so the person understands.');
+    $r = db()->prepare('SELECT c.title, c.status, c.reply, c.requested_by, u.email, u.active, p.name, p.department_id FROM change_requests c JOIN users u ON u.id = c.requested_by JOIN processes p ON p.id = c.process_id WHERE c.id = ? AND c.process_id = ?');
+    $r->execute([$id, $processId]);
+    if (!($r = $r->fetch())) throw new UserError('Request not found.');
+    $keep = $reply !== '' ? $reply : $r['reply'];   // "Mark done" without a new note keeps the earlier reply
+    db()->prepare('UPDATE change_requests SET status = ?, reply = ?, reviewed_by = ?, resolved_at = NOW() WHERE id = ?')->execute([$status, $keep, $user['id'], $id]);
+    audit((int) $user['id'], "request_$status", 'change_request', $id, ['status' => $r['status'], 'reply' => $r['reply']], ['status' => $status, 'reply' => $keep]);
 
-    $r = db()->prepare('SELECT c.title, c.process_id, u.email, p.name FROM change_requests c JOIN users u ON u.id = c.requested_by JOIN processes p ON p.id = c.process_id WHERE c.id = ? AND u.active = 1');
-    $r->execute([$id]);
-    if ($r = $r->fetch()) notify($r['email'], "Your change request was $status", "Your request \"{$r['title']}\" for \"{$r['name']}\" is now: $status.\n\n" . app_url("process?id={$r['process_id']}"));
+    $link = app_url("process?id=$processId#requests");
+    $note = $reply !== '' ? "\n\nReply: $reply" : '';
+    $words = ['approved' => 'approved: the process will be updated', 'rejected' => 'not taken', 'done' => 'done: the process is updated'][$status];
+    if ($r['active']) notify($r['email'], "Your change request was $status", "Your request \"{$r['title']}\" for \"{$r['name']}\" is $words.$note\n\n$link");
+    if ($status === 'approved') {   // someone has to make the change
+        $o = db()->prepare("SELECT email FROM users WHERE role IN ('manager','officer') AND department_id = ? AND active = 1");
+        $o->execute([$r['department_id']]);
+        foreach ($o->fetchAll(PDO::FETCH_COLUMN) as $email) {
+            notify($email, "Please update: {$r['name']}", "An admin approved the suggestion \"{$r['title']}\" for \"{$r['name']}\". Please update the process; an admin then marks the suggestion done.$note\n\n$link");
+        }
+    }
 }
 
 // Plain-language list of what differs between two process snapshots, e.g. "+ Added step: Send offer".
