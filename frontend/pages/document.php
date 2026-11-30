@@ -200,7 +200,7 @@ require __DIR__ . '/../components/app_open.php';
       <div class="form-group"><label class="form-label">Expires</label><input class="form-input" type="date" name="expires_on" value="<?= h($doc['expires_on']) ?>"></div>
       <?php endif ?>
       <div class="form-group"><label class="form-label">Status</label>
-        <select class="form-input" name="status"><?php foreach (DOC_STATUS as $st): ?><option <?= $doc['status'] === $st ? 'selected' : '' ?>><?= h($st) ?></option><?php endforeach ?></select><p class="help">Archived documents are hidden from staff but never deleted.</p></div>
+        <select class="form-input" name="status"><?php foreach (DOC_STATUS as $st): ?><option value="<?= $st ?>" <?= $doc['status'] === $st ? 'selected' : '' ?>><?= h(['draft' => 'Draft: only editors', 'active' => 'Published', 'archived' => 'Archived: hidden'][$st] ?? $st) ?></option><?php endforeach ?></select><p class="help">Archived documents are hidden from staff but never deleted.</p></div>
       <?php if ($owners): ?>
       <div class="form-group"><label class="form-label">Owner</label>
         <select class="form-input" name="owner_id"><?php foreach ($owners as $o): ?><option value="<?= $o['id'] ?>" <?= $o['id'] == $doc['owner_id'] ? 'selected' : '' ?>><?= h($o['name']) ?></option><?php endforeach ?>

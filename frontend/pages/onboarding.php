@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         elseif ($manage && $act === 'add') { add_item($user, $deptId, $_POST); flash('Checklist item added.'); }
         elseif ($manage && $act === 'delete') { delete_item($user, $deptId, (int) $_POST['item_id']); flash('Checklist item deleted.'); }
         else { error_page(403, 'You do not have access to this action.'); }
-        redirect('onboarding?dept=' . $slug);
+        redirect('onboarding?dept=' . $slug . ($act === 'toggle' ? '' : '&edit=1#edit'));   // editors stay in the editor and see their change
     } catch (UserError $e) {
         $error = $e->getMessage();
     }
@@ -93,7 +93,7 @@ $weekLabel = fn($w) => $w === 0 ? 'Ongoing' : "Week $w";
   </table>
 </div>
 
-<details class="panel" <?= $error ? 'open' : '' ?>><summary>Edit the checklist for <?= h($dept['name']) ?></summary>
+<details class="panel" id="edit" <?= $error || isset($_GET['edit']) ? 'open' : '' ?>><summary>Edit the checklist for <?= h($dept['name']) ?></summary>
   <table class="tbl" style="margin:1rem 0">
     <tr><th>When</th><th>What</th><th>For</th><th></th></tr>
     <?php foreach ($allItems as $i): ?>

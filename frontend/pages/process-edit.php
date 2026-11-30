@@ -149,6 +149,7 @@ require __DIR__ . '/../components/app_open.php';
 
   <div class="panel">
     <h2><span class="flow-num">2</span> Steps <span class="muted" style="font-weight:400">· the flowchart is drawn from these</span></h2>
+    <p class="help">One row per step, in order. Each different “Who” becomes a lane in the flowchart. Moving or removing a step keeps the “go to step #” numbers right.</p>
     <div class="shape-key" aria-hidden="true"><span><i class="sk-box"></i>Step</span><span><i class="sk-dia"></i>Yes/no question</span><span><i class="sk-end"></i>Stops here</span></div>
     <datalist id="positions"><?php foreach ($positions as $p): ?><option value="<?= h($p['title']) ?>"><?= h($p['holder_name']) ?></option><?php endforeach ?></datalist>
     <div id="steps"><?php foreach ($steps as $i => $s) step_row((string) $i, $s); ?></div>
@@ -169,15 +170,15 @@ require __DIR__ . '/../components/app_open.php';
     <div class="form-group"><label class="form-label">What can go wrong</label><textarea class="form-input" name="exceptions" rows="2"><?= h($f['exceptions'] ?? '') ?></textarea></div>
     <div class="form-group"><label class="form-label">Tips for new hires</label><textarea class="form-input" name="notes" rows="2"><?= h($f['notes'] ?? '') ?></textarea></div>
     <div class="form-group"><label class="form-label">Related policies and forms</label>
-      <select class="form-input" name="docs[]" multiple size="6">
-        <?php foreach ($allDocs as $d): ?><option value="<?= $d['id'] ?>" <?= in_array((int) $d['id'], $picked, true) ? 'selected' : '' ?>><?= h(ucfirst($d['type']) . ': ' . $d['title']) ?></option><?php endforeach ?>
-      </select><p class="help">Ctrl + click to pick several.</p></div>
+      <input class="form-input" type="search" placeholder="Filter the list" aria-label="Filter policies and forms" data-filter-list="doc-picks" style="margin-bottom:6px">
+      <div class="pick-list" id="doc-picks"><?php foreach ($allDocs as $d): ?><label><input type="checkbox" name="docs[]" value="<?= $d['id'] ?>" <?= in_array((int) $d['id'], $picked, true) ? 'checked' : '' ?>> <?= type_badge($d['type']) ?> <?= h($d['title']) ?></label><?php endforeach ?></div>
+      <p class="help">Tick every policy or form a person needs for this process.</p></div>
   </details>
   </div>
 
   <aside class="side-panel">
     <div class="panel"><h2>Save</h2>
-      <div class="form-group"><label class="form-label">Who can see it</label>
+      <div class="form-group"><label class="form-label">Status</label>
         <select class="form-input" name="status"><?php foreach (['draft' => 'Draft: only editors', 'active' => is_admin($user) ? 'Published: everyone' : 'Published: everyone, after approval', 'archived' => 'Archived: hidden'] as $st => $lab): ?><option value="<?= $st ?>" <?= ($f['status'] ?? '') === $st ? 'selected' : '' ?>><?= h($lab) ?></option><?php endforeach ?></select></div>
       <div class="form-group"><label class="form-label">Who can see it</label>
         <?php $curVis = $f['visibility'] ?? ($proc['visibility'] ?? 'everyone'); if ($proc && $user['role'] !== 'superadmin'): ?>

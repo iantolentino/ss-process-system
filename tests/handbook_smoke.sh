@@ -35,7 +35,7 @@ post "$T/admin" "process-edit?dept=client-success" -d dept=client-success -d "na
 PID=$($M "SELECT id FROM processes WHERE name='Linked $S'")
 check "process page links the policy" "$(curl -s -b "$T/emp" "$B/process?id=$PID" | grep -c "document?id=$PDOC")" 1
 check "missing document id ignored" "$(curl -s -b "$T/emp" "$B/process?id=$PID" | grep -c 'document?id=999999')" 0
-check "edit form preselects link" "$(curl -s -b "$T/admin" "$B/process-edit?id=$PID" | grep -c "value=\"$PDOC\" selected")" 1
+check "edit form preselects link" "$(curl -s -b "$T/admin" "$B/process-edit?id=$PID" | grep -c "value=\"$PDOC\" checked")" 1
 curl -s -c "$T/admin" -b "$T/admin" -o /dev/null -d "csrf=$(tok "$T/admin" "document?id=$PDOC")&id=$PDOC&title=Pol+$S&status=archived" "$B/document"
 check "archived policy no longer linked" "$(curl -s -b "$T/emp" "$B/process?id=$PID" | grep -c "document?id=$PDOC")" 0
 

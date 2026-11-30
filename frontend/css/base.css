@@ -416,3 +416,25 @@ details:not(.panel)[open] > summary.muted { margin-bottom: 10px; }
 .avatar.sm { width: 24px; height: 24px; font-size: 10px; flex: none; }
 .mention { color: var(--primary); }
 [data-theme="dark"] .mention { color: #93b8fa; }
+
+/* ---- UX round 3 (1 Dec): approvals preview, "new" markers ---- */
+.badge.new { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+[data-theme="dark"] .badge.new { background: color-mix(in srgb, #3b82f6 22%, transparent); color: #93c5fd; border-color: #1e3a8a; }
+.req .change { margin: 6px 0 2px; }
+.req p { margin: 4px 0; }
+.diff-list { margin: 6px 0; padding: 8px 12px; background: var(--muted); border-radius: var(--radius); font-size: 13px; }
+.diff-list li { padding: 1px 0; }
+
+/* Phones and small tablets: actions first as a compact row, the About box after the content; one-line top bar */
+@media (max-width: 1000px) {
+  .with-side > .side-panel { display: contents; }
+  .with-side > .side-panel > .panel { order: 1; }
+  .with-side > .side-panel > .panel:first-child { order: -1; }
+  .side-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .side-actions .btn, .side-actions .btn.inline { width: auto; }
+}
+.mobilebar strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mobilebar #navbtn { flex: none; width: auto; }
+.pick-list { max-height: 220px; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 10px; display: grid; gap: 2px; }
+.pick-list label { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: 14px; }
+.pick-list label[hidden] { display: none; }

@@ -10,18 +10,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         $approve = ($_POST['decision'] ?? '') === 'approve';
         $decide = ($_POST['kind'] ?? '') === 'process' ? 'decide_process_version' : 'decide_document_version';
-        $decide($user, (int) ($_POST['vid'] ?? 0), $approve, (string) ($_POST['note'] ?? ''));
-        flash($approve ? 'Approved. Staff can see it now.' : 'Rejected. The person was told why.');
+        $vid = (int) ($_POST['vid'] ?? 0);
+        $vis = db()->prepare($decide === 'decide_process_version'
+            ? 'SELECT p.visibility FROM process_versions v JOIN processes p ON p.id = v.process_id WHERE v.id = ?'
+            : 'SELECT d.visibility FROM document_versions v JOIN documents d ON d.id = v.document_id WHERE v.id = ?');
+        $vis->execute([$vid]);
+        $decide($user, $vid, $approve, (string) ($_POST['note'] ?? ''));
+        $who = ['private' => 'Its department, the admins and you can see it now.', 'confidential' => 'Only the creator and you can see it.'][$vis->fetchColumn()] ?? 'Staff can see it now.';
+        flash($approve ? "Approved. $who" : 'Rejected. The person was told why.');
         redirect('approvals');
     } catch (UserError $e) {
         $error = $e->getMessage();
     }
 }
 
-$docs = db()->query("SELECT v.id, v.version_no, v.changelog, v.uploaded_at AS at, v.original_name, d.id AS doc_id, d.type, d.title, d.visibility, CONCAT(u.first_name, ' ', u.last_name) AS who
-                     FROM document_versions v JOIN documents d ON d.id = v.document_id JOIN users u ON u.id = v.uploaded_by WHERE v.approval = 'pending' AND " . ($user['role'] === 'superadmin' ? '1=1' : "d.visibility = 'everyone'") . " ORDER BY v.id")->fetchAll();
-$procs = db()->query("SELECT v.id, v.version_no, v.changelog, v.created_at AS at, p.id AS proc_id, p.name, p.visibility, dp.name AS dept, CONCAT(u.first_name, ' ', u.last_name) AS who
+$docs = db()->query("SELECT v.id, v.version_no, v.changelog, v.uploaded_at AS at, v.effective_date, v.original_name, d.id AS doc_id, d.type, d.title, d.visibility, CONCAT(u.first_name, ' ', u.last_name) AS who,
+                            cur.version_no AS cur_no, cur.effective_date AS cur_from
+                     FROM document_versions v JOIN documents d ON d.id = v.document_id JOIN users u ON u.id = v.uploaded_by
+                     LEFT JOIN document_versions cur ON cur.id = d.current_version_id AND cur.id <> v.id WHERE v.approval = 'pending' AND " . ($user['role'] === 'superadmin' ? '1=1' : "d.visibility = 'everyone'") . " ORDER BY v.id")->fetchAll();
+$procs = db()->query("SELECT v.id, v.version_no, v.changelog, v.created_at AS at, v.snapshot, cur.snapshot AS cur_snap, p.id AS proc_id, p.name, p.visibility, dp.name AS dept, CONCAT(u.first_name, ' ', u.last_name) AS who
                       FROM process_versions v JOIN processes p ON p.id = v.process_id JOIN departments dp ON dp.id = p.department_id JOIN users u ON u.id = v.created_by
+                      LEFT JOIN process_versions cur ON cur.id = p.current_version_id AND cur.id <> v.id
                       WHERE v.approval = 'pending' AND " . ($user['role'] === 'superadmin' ? '1=1' : "p.visibility = 'everyone'") . " ORDER BY v.id")->fetchAll();
 
 $title = 'Approvals';
@@ -48,8 +57,10 @@ $buttons = function (string $kind, int $vid) { ?>
   <?php foreach ($docs as $d): ?>
   <div class="req">
     <strong><a href="<?= base_url('document?id=' . $d['doc_id']) ?>"><?= h($d['title']) ?></a></strong> <span class="badge off"><?= h($d['type']) ?></span><?= vis_badge($d['visibility']) ?> <span class="badge warn">version <?= h($d['version_no']) ?></span>
-    <div class="muted"><?= h($d['who']) ?> · <?= h($d['at']) ?> · <a href="<?= base_url('download?v=' . $d['id']) ?>"><?= h($d['original_name']) ?></a></div>
-    <div><?= h($d['changelog']) ?></div>
+    <div class="muted"><?= h($d['who']) ?> · <?= h($d['at']) ?></div>
+    <p class="change"><b>What changed:</b> <?= h($d['changelog']) ?></p>
+    <p class="muted"><?= $d['cur_no'] !== null ? 'Replaces version ' . h($d['cur_no']) . ' (applies from ' . h($d['cur_from']) . ')' : 'First version: nothing is published yet' ?> · new one applies from <?= h($d['effective_date']) ?></p>
+    <p><a class="btn ghost inline sm" target="_blank" rel="noopener" href="<?= base_url('download?v=' . $d['id'] . (strtolower(pathinfo($d['original_name'], PATHINFO_EXTENSION)) === 'pdf' ? '&inline=1' : '')) ?>">Open the file: <?= h($d['original_name']) ?></a></p>
     <?php $buttons('document', (int) $d['id']) ?>
   </div>
   <?php endforeach; if (!$docs): ?><p class="muted">Nothing is waiting.</p><?php endif ?>
@@ -61,7 +72,12 @@ $buttons = function (string $kind, int $vid) { ?>
   <div class="req">
     <strong><a href="<?= base_url('process?id=' . $p['proc_id'] . '&v=' . $p['version_no'] . '&changes=1') ?>"><?= h($p['name']) ?></a></strong> <span class="badge off"><?= h($p['dept']) ?></span><?= vis_badge($p['visibility']) ?> <span class="badge warn">version <?= (int) $p['version_no'] ?></span>
     <div class="muted"><?= h($p['who']) ?> · <?= h($p['at']) ?></div>
-    <div><?= h($p['changelog']) ?></div>
+    <p class="change"><b>What changed:</b> <?= h($p['changelog']) ?></p>
+    <?php if ($p['cur_snap'] === null): ?><p class="muted">First version: nothing is published yet.</p>
+    <?php else: $diff = diff_snapshots(json_decode($p['cur_snap'], true) ?: ['steps' => []], json_decode($p['snapshot'], true) ?: ['steps' => []]); ?>
+    <ul class="plain diff-list"><?php foreach (array_slice($diff, 0, 8) as $c): ?><li><?= h($c) ?></li><?php endforeach ?><?php if (count($diff) > 8): ?><li class="muted">and <?= count($diff) - 8 ?> more</li><?php endif ?><?php if (!$diff): ?><li class="muted">No change to the steps or details.</li><?php endif ?></ul>
+    <?php endif ?>
+    <p><a class="btn ghost inline sm" href="<?= base_url('process?id=' . $p['proc_id'] . '&v=' . $p['version_no'] . '&changes=1') ?>">See the whole process</a></p>
     <?php $buttons('process', (int) $p['id']) ?>
   </div>
   <?php endforeach; if (!$procs): ?><p class="muted">Nothing is waiting.</p><?php endif ?>

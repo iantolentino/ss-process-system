@@ -67,10 +67,33 @@ function changes(?string $b, ?string $a): array {
     return $out;
 }
 
-// Link to the record where one exists.
-function entity_link(string $e, ?int $id): string {
+// Plain words for item types and actions (the stored values stay as they are).
+const ENTITY_WORDS = ['document' => 'Document', 'process' => 'Process', 'user' => 'Person', 'glossary' => 'Glossary term',
+    'onboarding_item' => 'Checklist item', 'position' => 'Position', 'change_request' => 'Staff suggestion'];
+const ACTION_WORDS = ['create' => 'added', 'update' => 'changed', 'delete' => 'deleted', 'new_version' => 'new version',
+    'approved' => 'approved', 'rejected' => 'rejected', 'login' => 'signed in', 'logout' => 'signed out',
+    'download' => 'downloaded', 'comment' => 'commented', 'comment_edit' => 'edited a comment', 'comment_remove' => 'removed a comment',
+    'request_approved' => 'approved a suggestion', 'request_rejected' => 'rejected a suggestion', 'request_done' => 'finished a suggestion',
+    'reviewed' => 'confirmed still correct', 'acknowledged' => 'confirmed reading', 'export' => 'exported',
+    'password_reset' => 'reset their password', 'reset_requested' => 'asked for a password reset', 'archive' => 'archived', 'restore' => 'restored',
+    'status_archived' => 'archived', 'import' => 'imported', 'view' => 'viewed'];
+$word = fn(array $m, string $k) => $m[$k] ?? str_replace('_', ' ', $k);
+
+// Current name of each item on this page, one query per type (deleted items keep only their number).
+$names = [];
+foreach (['document' => 'SELECT id, title FROM documents', 'process' => 'SELECT id, name FROM processes',
+          'user' => "SELECT id, CONCAT(first_name, ' ', last_name) FROM users", 'glossary' => 'SELECT id, term FROM glossary',
+          'onboarding_item' => 'SELECT id, title FROM onboarding_items', 'position' => 'SELECT id, title FROM positions',
+          'change_request' => 'SELECT id, title FROM change_requests'] as $e => $sql) {
+    $ids = array_values(array_unique(array_map('intval', array_column(array_filter($rows, fn($r) => $r['entity'] === $e && $r['entity_id']), 'entity_id'))));
+    if ($ids) $names[$e] = db()->query("$sql WHERE id IN (" . implode(',', $ids) . ")")->fetchAll(PDO::FETCH_KEY_PAIR);
+}
+
+// The item's type and name, linked to it where a page exists.
+function entity_link(string $e, ?int $id, array $names): string {
     $map = ['document' => 'document?id=', 'process' => 'process?id='];
-    $label = h($e) . ($id ? "#$id" : '');
+    $name = $id ? ($names[$e][$id] ?? null) : null;
+    $label = '<span class="muted">' . h(ENTITY_WORDS[$e] ?? $e) . '</span> ' . ($name !== null ? h($name) : ($id ? "#$id" : ''));
     return isset($map[$e]) && $id ? '<a href="' . h(base_url($map[$e] . $id)) . '">' . $label . '</a>' : $label;
 }
 
@@ -87,9 +110,9 @@ require __DIR__ . '/../components/app_open.php';
   <select class="form-input" name="user" aria-label="Person"><option value="">Anyone</option>
     <?php foreach ($users as $u): ?><option value="<?= $u['id'] ?>" <?= $f['user'] == $u['id'] ? 'selected' : '' ?>><?= h($u['n']) ?></option><?php endforeach ?></select>
   <select class="form-input" name="entity" aria-label="Type of item"><option value="">Any type of item</option>
-    <?php foreach ($entities as $e): ?><option <?= $f['entity'] === $e ? 'selected' : '' ?>><?= h($e) ?></option><?php endforeach ?></select>
+    <?php foreach ($entities as $e): ?><option value="<?= h($e) ?>" <?= $f['entity'] === $e ? 'selected' : '' ?>><?= h($word(ENTITY_WORDS, $e)) ?></option><?php endforeach ?></select>
   <select class="form-input" name="action" aria-label="What they did"><option value="">Any action</option>
-    <?php foreach ($actions as $a): ?><option <?= $f['action'] === $a ? 'selected' : '' ?>><?= h($a) ?></option><?php endforeach ?></select>
+    <?php foreach ($actions as $a): ?><option value="<?= h($a) ?>" <?= $f['action'] === $a ? 'selected' : '' ?>><?= h($word(ACTION_WORDS, $a)) ?></option><?php endforeach ?></select>
   <input class="form-input" type="number" name="id" min="1" placeholder="Item number" aria-label="Item number" style="max-width:110px" value="<?= $f['id'] ?: '' ?>">
   <input class="form-input" type="date" name="from" value="<?= h($f['from']) ?>" title="From" aria-label="From date">
   <input class="form-input" type="date" name="to" value="<?= h($f['to']) ?>" title="To" aria-label="To date">
@@ -102,8 +125,8 @@ require __DIR__ . '/../components/app_open.php';
   <?php foreach ($rows as $r): $ch = changes($r['before_json'], $r['after_json']); ?>
   <tr>
     <td style="white-space:nowrap"><?= h($r['at']) ?></td><td><?= h($r['who'] ?? 'system') ?><div class="muted"><?= h($r['ip']) ?></div></td>
-    <td><span class="badge off"><?= h(str_replace('_', ' ', $r['action'])) ?></span></td>
-    <td><?= entity_link($r['entity'], $r['entity_id'] ? (int) $r['entity_id'] : null) ?></td>
+    <td><span class="badge off"><?= h($word(ACTION_WORDS, $r['action'])) ?></span></td>
+    <td><?= entity_link($r['entity'], $r['entity_id'] ? (int) $r['entity_id'] : null, $names) ?></td>
     <td><?php foreach (array_slice($ch, 0, 4) as $c): ?><div class="muted"><?= h($c) ?></div><?php endforeach ?>
       <?php if (count($ch) > 4): ?><div class="muted">+<?= count($ch) - 4 ?> more</div><?php endif ?>
       <?php if ($r['before_json'] || $r['after_json']): ?><details><summary class="muted">Show details</summary>

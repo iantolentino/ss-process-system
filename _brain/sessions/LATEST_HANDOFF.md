@@ -16,6 +16,8 @@ Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy P
 
 - 2026-11-27: WEEK 2 DONE. Tue-Thu checks caught up today (tracker dates them 27 Nov): README.md (folders, run locally, switch DBs), .env.example notes, fresh install (18 tables, clean), six-role page check, phone-width CSS fix, docs/DATA_MODEL.md v1. 14 suites pass (282). Week 2 update drafted: deliverables/Week2_Update.txt (Ian sends). Next: week 3 per-role walkthroughs.
 
+- 2026-12-01: week 3 started. Walkthroughs: deliverables/WALKTHROUGHS.md; Superadmin + Admin done (P1-P10). `.env` DB_NAME=ss_process_walk for the week (restore ss_process_demo after). Next: Wed Manager + Officer, Thu Executive + Support, Fri fixes.
+
 ## Current State
 - Read PROGRESS.md first, then TODO.md.
 - Local env: `.env` DB_NAME = `ss_process_demo` (demo, for the owner to click through). Tests: switch DB_NAME to `ss_process`, run, switch back. Demo DB `ss_process_demo` also migrated to 007 (copy `.env.demo_active` over `.env` to use it).
@@ -37,7 +39,7 @@ Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy P
 
 ## Git Baseline
 
-- Base commit: dc0725a45516a615bb4fcebc6420fe486a7b8e86
+- Base commit: f055313019be3f8d4cace2f2e94e60bead965d49
 - Branch: main
-- Working tree at handoff: has uncommitted changes
-- Verification: 14 smoke suites pass on 2026-11-23 (after private/confidential and comments)
+- Working tree at handoff: clean
+- Verification: 14 smoke suites pass (282 checks) on 2026-11-27; fresh install and six-role page check done

@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $depts = db()->query('SELECT id, name FROM departments ORDER BY sort')->fetchAll();
-$positions = db()->query('SELECT id, title, department_id FROM positions ORDER BY title')->fetchAll();
+$positions = db()->query('SELECT p.id, p.title, p.holder_name, p.department_id FROM positions p JOIN departments d ON d.id = p.department_id ORDER BY d.sort, p.title')->fetchAll();
 const PER_PAGE = 50;
 $q = trim($_GET['q'] ?? '');
 $pg = max(1, (int) ($_GET['p'] ?? 1));
@@ -62,10 +62,10 @@ require __DIR__ . '/../components/app_open.php';
       <select class="form-input" name="role"><?php foreach (ROLES as $r): if ($r === 'superadmin' && $user['role'] !== 'superadmin' && ($e['role'] ?? '') !== 'superadmin') continue; ?><option value="<?= h($r) ?>" <?= ($e['role'] ?? '') === $r ? 'selected' : '' ?>><?= h(ROLE_LABELS[$r] ?? $r) ?></option><?php endforeach ?></select></div>
     <div class="form-group"><label class="form-label">Department</label>
       <select class="form-input" name="department_id"><option value="">—</option>
-        <?php foreach ($depts as $d): ?><option value="<?= $d['id'] ?>" <?= ($e['department_id'] ?? '') == $d['id'] ? 'selected' : '' ?>><?= h($d['name']) ?></option><?php endforeach ?></select></div>
+        <?php foreach ($depts as $d): ?><option value="<?= $d['id'] ?>" <?= ($e['department_id'] ?? '') == $d['id'] ? 'selected' : '' ?>><?= h($d['name']) ?></option><?php endforeach ?></select><p class="help">Required for managers and officers.</p></div>
     <div class="form-group"><label class="form-label">Position</label>
       <select class="form-input" name="position_id"><option value="">—</option>
-        <?php foreach ($positions as $p): ?><option value="<?= $p['id'] ?>" <?= ($e['position_id'] ?? '') == $p['id'] ? 'selected' : '' ?>><?= h($p['title']) ?> (<?= h(array_column($depts, 'name', 'id')[$p['department_id']] ?? '') ?>)</option><?php endforeach ?></select><p class="help">Optional. Must be in the person's department; used for their checklist.</p></div>
+        <?php $dn = array_column($depts, 'name', 'id'); foreach ($positions as $i => $p): if ($i === 0 || $positions[$i - 1]['department_id'] !== $p['department_id']): ?><?= $i ? '</optgroup>' : '' ?><optgroup label="<?= h($dn[$p['department_id']] ?? '') ?>"><?php endif ?><option value="<?= $p['id'] ?>" <?= ($e['position_id'] ?? '') == $p['id'] ? 'selected' : '' ?>><?= h($p['title']) ?><?= $p['holder_name'] ? ' — ' . h($p['holder_name']) : '' ?></option><?php endforeach; if ($positions): ?></optgroup><?php endif ?></select><p class="help">Optional. Must be in the person's department; used for their checklist.</p></div>
     <div class="form-group"><label class="form-label"><?= !empty($e['id']) ? 'New password' : 'Starting password' ?></label>
       <input class="form-input" type="password" name="password" autocomplete="new-password"><p class="help"><?= !empty($e['id']) ? 'Leave blank to keep the current one.' : 'At least 8 characters. They can change it with "Forgot password".' ?></p></div>
     <div class="form-group"><label class="form-label">Account</label>

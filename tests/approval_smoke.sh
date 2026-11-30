@@ -17,7 +17,7 @@ decide(){ post "$1" approvals -d "kind=$2" -d "vid=$3" -d "decision=$4" -d "note
 D1=$(q "SELECT id FROM departments WHERE slug='client-success'")
 login "$T/admin" "$ADMIN" "$APW"
 mk(){ post admin users -d "first_name=T" -d "last_name=$2" -d "email=$1" -d "role=$3" -d "department_id=$4" -d "password=$PW" -d "active=1" >/dev/null; }
-mk "pol$S@example.test" Policy manager ""; mk "po$S@example.test" Owner manager "$D1"; mk "em$S@example.test" Emp support ""
+mk "pol$S@example.test" Policy manager "$(q "SELECT id FROM departments WHERE slug='hr-people-culture'")"; mk "po$S@example.test" Owner manager "$D1"; mk "em$S@example.test" Emp support ""
 login "$T/pol" "pol$S@example.test" $PW; login "$T/po" "po$S@example.test" $PW; login "$T/em" "em$S@example.test" $PW
 printf '%%PDF-1.4\n%%%%EOF\n' > "$T/a.pdf"; printf 'v2 text' > "$T/b.txt"
 
@@ -48,10 +48,11 @@ check "rejected: version 1 stays current" "$(q "SELECT CONCAT(d.current_version_
 check "both decisions are in the audit trail" "$(q "SELECT COUNT(*) FROM audit_log WHERE entity='document' AND entity_id=$DOC AND action IN ('approved','rejected')")" 2
 
 # --- read and confirm
-check "employee is asked on Home" "$(curl -s -b "$T/em" "$B/dashboard" | grep -c "Appr Policy $S")" 1
+readlist(){ curl -s -b "$T/em" "$B/dashboard" | sed -n '\#id="read"#,\#</ul>#p'; }   # only the "Please read and confirm" box (New this week lists it too)
+check "employee is asked on Home" "$(readlist | grep -c "Appr Policy $S")" 1
 post em "document?id=$DOC" -d "id=$DOC" -d action=ack >/dev/null; post em "document?id=$DOC" -d "id=$DOC" -d action=ack >/dev/null
 check "confirmation stored once and audited once" "$(q "SELECT CONCAT((SELECT COUNT(*) FROM acknowledgements WHERE version_id=$V1),'/',(SELECT COUNT(*) FROM audit_log WHERE entity='document' AND entity_id=$DOC AND action='acknowledged'))")" "1/1"
-check "no longer asked on Home" "$(curl -s -b "$T/em" "$B/dashboard" | grep -c "Appr Policy $S")" 0
+check "no longer asked on Home" "$(readlist | grep -c "Appr Policy $S")" 0
 check "editor sees who has confirmed" "$(curl -s -b "$T/pol" "$B/document?id=$DOC" | grep -c 'people have confirmed')" 1
 check "employee does not see that list" "$(curl -s -b "$T/em" "$B/document?id=$DOC" | grep -c 'people have confirmed')" 0
 

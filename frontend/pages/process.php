@@ -175,10 +175,10 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
   <div class="req">
     <strong><?= h($r['title']) ?></strong> <span class="badge <?= $r['status'] === 'open' ? 'warn' : '' ?>"><?= h($r['status']) ?></span>
     <div class="muted"><?= h($r['who']) ?> · <?= h($r['created_at']) ?></div><div><?= nl2br(h($r['details'])) ?></div>
-    <?php if (is_admin($user) && $r['status'] === 'open'): ?>
+    <?php if (is_admin($user) && in_array($r['status'], ['open', 'approved'], true)): ?>
     <form method="post" class="actions" style="margin:8px 0 0"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="id" value="<?= $id ?>">
       <input type="hidden" name="action" value="resolve"><input type="hidden" name="request_id" value="<?= $r['id'] ?>">
-      <button class="btn ghost inline sm" name="status" value="approved">Approve</button><button class="btn ghost inline sm" name="status" value="rejected">Reject</button><button class="btn ghost inline sm" name="status" value="done">Mark done</button></form>
+      <?php if ($r['status'] === 'open'): ?><button class="btn ghost inline sm" name="status" value="approved">Approve</button><button class="btn ghost inline sm" name="status" value="rejected">Reject</button><?php endif ?><button class="btn ghost inline sm" name="status" value="done">Mark done</button></form>
     <?php endif ?>
   </div>
   <?php endforeach; if (!$requests): ?><p class="muted">No requests yet.</p><?php endif ?>

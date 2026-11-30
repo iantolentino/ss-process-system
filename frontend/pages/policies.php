@@ -25,6 +25,11 @@ $sql = "SELECT d.id, d.title, d.category, dp.name AS dept, d.status, d.visibilit
         FROM documents d LEFT JOIN document_versions v ON v.id = d.current_version_id LEFT JOIN departments dp ON dp.id = d.department_id
         WHERE d.type = ? AND $vis";
 $args = [$type, ...$visArgs];
+// Per tab: how many there are, and how many were published in the last 7 days (so a new memo is not missed).
+$tabCount = db()->prepare("SELECT d.type, COUNT(*) AS n, SUM(COALESCE(v.decided_at, v.uploaded_at) > NOW() - INTERVAL 7 DAY AND d.status = 'active') AS fresh
+    FROM documents d LEFT JOIN document_versions v ON v.id = d.current_version_id WHERE $vis GROUP BY d.type");
+$tabCount->execute($visArgs);
+$tabCount = array_column($tabCount->fetchAll(), null, 'type');
 if ($q !== '') { $sql .= ' AND (d.title LIKE ? OR d.category LIKE ?)'; array_push($args, "%$q%", "%$q%"); }
 if ($cat !== '') { $sql .= ' AND d.category = ?'; $args[] = $cat; }
 if ($deptF) { $sql .= ' AND d.department_id = ?'; $args[] = $deptF; }
@@ -47,7 +52,7 @@ $qs = fn(string $t) => base_url('policies?type=' . $t);
 <div class="page-head"><h1 class="title" data-animate>Policies &amp; forms</h1>
   <?php if ($canEdit): ?><button class="btn inline" type="button" data-open="sheet-add"><?= icon('plus') ?>Add a document</button><?php endif ?></div>
 <nav class="tabs" aria-label="Document type"><?php foreach (DOC_TYPES as $k => $label): ?>
-  <a href="<?= $qs($k) ?>" class="<?= $k === $type ? 'active' : '' ?>"><?= type_badge($k) ?> <?= h($label) ?></a><?php endforeach ?></nav>
+  <a href="<?= $qs($k) ?>" class="<?= $k === $type ? 'active' : '' ?>"><?= type_badge($k) ?> <?= h($label) ?> <span class="muted"><?= (int) ($tabCount[$k]['n'] ?? 0) ?></span><?php if (!empty($tabCount[$k]['fresh'])): ?> <span class="badge new"><?= (int) $tabCount[$k]['fresh'] ?> new</span><?php endif ?></a><?php endforeach ?></nav>
 
 <form class="toolbar" method="get">
   <input type="hidden" name="type" value="<?= h($type) ?>">

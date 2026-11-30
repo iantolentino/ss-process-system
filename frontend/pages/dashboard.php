@@ -21,6 +21,16 @@ $mentions = $pdo->prepare("SELECT c.entity, c.entity_id, c.created_at, CONCAT(u.
 $mentions->execute([$user['id']]);
 $mentions = $mentions->fetchAll();
 $isDocEditor = can_edit_docs($user);
+// Published in the last 7 days (new or a new version), only what this person may see. Newest first.
+$fresh = $pdo->query("SELECT * FROM (
+    SELECT 'document' AS kind, d.id, d.type, d.title, (SELECT COUNT(*) FROM document_versions x WHERE x.document_id = d.id AND x.approval = 'approved') = 1 AS is_new, COALESCE(v.decided_at, v.uploaded_at) AS at
+      FROM documents d JOIN document_versions v ON v.id = d.current_version_id
+      WHERE d.status = 'active' AND " . secret_sql($user, 'd', 'owner_id') . " AND COALESCE(v.decided_at, v.uploaded_at) > NOW() - INTERVAL 7 DAY
+    UNION ALL
+    SELECT 'process', p.id, NULL, p.name, (SELECT COUNT(*) FROM process_versions x WHERE x.process_id = p.id AND x.approval = 'approved') = 1, COALESCE(v.decided_at, v.created_at)
+      FROM processes p JOIN process_versions v ON v.id = p.current_version_id
+      WHERE p.status = 'active' AND p.kind = 'process' AND " . secret_sql($user, 'p', 'created_by') . " AND COALESCE(v.decided_at, v.created_at) > NOW() - INTERVAL 7 DAY
+  ) x ORDER BY at DESC LIMIT 8")->fetchAll();
 
 // One plain sentence per role: what you can do here.
 $roleText = [
@@ -43,13 +53,19 @@ require __DIR__ . '/../components/app_open.php';
   <p><span class="badge"><?= h($roleText[0]) ?></span> <?= h($roleText[1]) ?></p>
 </div>
 
+<?php if (!empty($waitingCount)): ?>
+<div class="panel c-rose" data-animate>
+  <p><b><?= $waitingCount ?> <?= $waitingCount === 1 ? 'change waits' : 'changes wait' ?> for your approval.</b> <a class="btn inline sm" href="<?= base_url('approvals') ?>">Open approvals</a></p>
+</div>
+<?php endif ?>
+
 <?php if ($mentions): ?>
 <div class="panel c-blue" data-animate>
   <h2>You were mentioned</h2>
   <ul class="plain" data-results="mentions"><?php foreach ($mentions as $m): ?><li><b><?= h($m['who']) ?></b> mentioned you on <a href="<?= base_url($m['entity'] . '?id=' . $m['entity_id'] . '#comments') ?>"><?= h($m['title']) ?></a> <span class="muted">· <?= h(substr($m['created_at'], 0, 16)) ?></span></li><?php endforeach ?></ul>
 </div>
 <?php endif ?>
-<?php if (!$toRead && !$mentions && !($isDocEditor && $due)): ?>
+<?php if (!$toRead && !$mentions && !$fresh && empty($waitingCount) && !($isDocEditor && $due)): ?>
 <div class="empty" data-animate>You are all caught up. Use the menu on the left to find a process, policy or form.</div>
 <?php endif ?>
 <?php if ($toRead): ?>
@@ -57,6 +73,13 @@ require __DIR__ . '/../components/app_open.php';
   <h2>Please read and confirm</h2>
   <p class="help">Open each document, read it, then press “I have read and understood this”.</p>
   <ul class="plain"><?php foreach ($toRead as $d): ?><li><?= type_badge($d['type']) ?> <a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a></li><?php endforeach ?></ul>
+</div>
+<?php endif ?>
+
+<?php if ($fresh): ?>
+<div class="panel" id="new" data-animate>
+  <h2>New this week</h2>
+  <ul class="plain" data-results="fresh"><?php foreach ($fresh as $n): ?><li><?= $n['kind'] === 'document' ? type_badge($n['type']) : '<span class="badge">Process</span>' ?> <a href="<?= base_url($n['kind'] . '?id=' . $n['id']) ?>"><?= h($n['title']) ?></a> <span class="muted">· <?= $n['is_new'] ? 'new' : 'updated' ?> <?= h(substr($n['at'], 0, 10)) ?></span></li><?php endforeach ?></ul>
 </div>
 <?php endif ?>
 
