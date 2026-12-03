@@ -2,7 +2,6 @@
   <div class="panel-left">
     <div>
       <h1 class="hero-title">Process &amp; Policy<br>Library System</h1>
-      <p class="hero-desc">How we work, in one place.</p>
     </div>
   </div>
   <div class="panel-right"><div class="auth-box" data-animate>

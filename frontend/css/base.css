@@ -483,7 +483,6 @@ details:not(.panel)[open] > summary.muted { margin-bottom: 10px; }
 .panel-left { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 48px 56px; color: #fff;
   background: repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 1px, transparent 1px 14px), linear-gradient(160deg, #0d1b33, #0a2f3a); }
 .hero-title { font-size: 2.3rem; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; margin: 0; }
-.hero-desc { font-size: 15px; opacity: .8; margin: 0; }
 .panel-left > div { margin: auto 0; }   /* title stays in the middle */
 .panel-right { display: flex; align-items: center; justify-content: center; padding: 48px 32px; }
 .auth-box { max-width: 360px; background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
@@ -507,5 +506,4 @@ details:not(.panel)[open] > summary.muted { margin-bottom: 10px; }
 .panel-left { background: linear-gradient(160deg, rgba(13,27,51,.88), rgba(10,47,58,.72)), url('../assets/login-bg.jpg') center bottom / cover no-repeat; }
 /* Sign-in left text: readable over the photo, and fits narrow windows */
 .panel-left { min-width: 0; padding: clamp(24px, 4vw, 56px); background: linear-gradient(160deg, rgba(9,18,36,.92), rgba(8,32,42,.86)), url('../assets/login-bg.jpg') center bottom / cover no-repeat; }
-.hero-title { font-size: clamp(1.6rem, 3vw, 2.6rem); font-weight: 700; margin: 0 0 16px; text-shadow: 0 2px 12px rgba(0,0,0,.55); }
-.hero-desc { font-size: clamp(15px, 1.4vw, 18px); font-weight: 500; opacity: 1; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.6); }
+.hero-title { font-size: clamp(1.6rem, 3vw, 2.6rem); font-weight: 700; margin: 0; text-shadow: 0 2px 12px rgba(0,0,0,.55); }
