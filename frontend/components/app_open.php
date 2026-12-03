@@ -30,6 +30,14 @@ $icons = [
     'copy' => '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
 ];
 function icon(string $name): string { global $icons; return '<svg viewBox="0 0 24 24" aria-hidden="true">' . ($icons[$name] ?? '') . '</svg>'; }
+// Friendly box for "nothing here", with one thing to do next.
+function empty_state(string $text, string $href = '', string $label = ''): string {
+    return '<div class="empty">' . icon('list') . '<p>' . h($text) . '</p>' . ($href !== '' ? '<a class="btn ghost inline sm" href="' . h($href) . '">' . h($label) . '</a>' : '') . '</div>';
+}
+// Initials circle beside a person's name.
+function avatar(string $name): string {
+    return '<span class="avatar sm" aria-hidden="true">' . h(mb_strtoupper(implode('', array_map(fn($w) => mb_substr($w, 0, 1), array_slice(preg_split('/\s+/', trim($name)), 0, 2))))) . '</span>';
+}
 // One colour per part of the site, so people know where they are without reading: used by the menu, the page top bar and cards.
 const SECTION_COLOR = ['dashboard' => 'slate', 'handbook' => 'teal', 'onboarding' => 'teal', 'process-library' => 'blue', 'policies' => 'green',
     'overview' => 'violet', 'glossary' => 'amber', 'search' => 'slate', 'help' => 'slate', 'approvals' => 'rose', 'users' => 'rose', 'audit' => 'rose'];

@@ -47,26 +47,26 @@ require __DIR__ . '/../components/app_open.php';
 ?>
 <div class="page-head"><div>
   <h1 class="title" data-animate>Welcome, <?= h($user['first_name']) ?></h1>
+  <p class="lead" data-animate><span class="badge"><?= h($roleText[0]) ?></span> <?= h($roleText[1]) ?></p>
 </div></div>
 
-<div class="panel role-box" data-animate>
-  <p><span class="badge"><?= h($roleText[0]) ?></span> <?= h($roleText[1]) ?></p>
+<?php // One tile per thing that may need this person: [show?, number, words, link, colour, icon].
+$tiles = [
+    [is_admin($user), (int) ($waitingCount ?? 0), 'to approve', base_url('approvals'), 'rose', 'check'],
+    [true, count($toRead), 'to read', '#read', 'blue', 'eye'],
+    [(bool) $mentions, count($mentions), 'mentions', '#mentions', 'violet', 'users'],
+    [true, count($fresh), 'new this week', '#new', 'green', 'copy'],
+    [$isDocEditor, count($due), 'to review', '#review', 'amber', 'clock'],
+]; ?>
+<div class="stats" data-animate><?php foreach ($tiles as [$show, $n, $words, $href, $col, $ic]): if (!$show) continue; ?>
+  <a class="stat c-<?= $col ?><?= $n ? '' : ' zero' ?>" href="<?= h($href) ?>"><span class="stat-ico"><?= icon($ic) ?></span><b><?= $n ?></b><span><?= h($words) ?></span></a><?php endforeach ?>
 </div>
 
-<?php if (!empty($waitingCount)): ?>
-<div class="panel c-rose" data-animate>
-  <p><b><?= $waitingCount ?> <?= $waitingCount === 1 ? 'change waits' : 'changes wait' ?> for your approval.</b> <a class="btn inline sm" href="<?= base_url('approvals') ?>">Open approvals</a></p>
-</div>
-<?php endif ?>
-
-<?php if ($mentions): ?>
-<div class="panel c-blue" data-animate>
+<div class="home-grid">
+<?php if ($mentions): ?><div class="panel c-blue" id="mentions" data-animate>
   <h2>You were mentioned</h2>
   <ul class="plain" data-results="mentions"><?php foreach ($mentions as $m): ?><li><b><?= h($m['who']) ?></b> mentioned you on <a href="<?= base_url($m['entity'] . '?id=' . $m['entity_id'] . '#comments') ?>"><?= h($m['title']) ?></a> <span class="muted">· <?= h(substr($m['created_at'], 0, 16)) ?></span></li><?php endforeach ?></ul>
 </div>
-<?php endif ?>
-<?php if (!$toRead && !$mentions && !$fresh && empty($waitingCount) && !($isDocEditor && $due)): ?>
-<div class="empty" data-animate>You are all caught up. Use the menu on the left to find a process, policy or form.</div>
 <?php endif ?>
 <?php if ($toRead): ?>
 <div class="panel" id="read" data-animate>
@@ -95,5 +95,8 @@ require __DIR__ . '/../components/app_open.php';
   </table></div>
 </div>
 <?php endif ?>
+
+</div>
+<?php if (!$toRead && !$mentions && !$fresh && !($isDocEditor && $due)) echo empty_state('You are all caught up.', base_url('process-library'), 'Browse processes'); ?>
 
 <?php require __DIR__ . '/../components/app_close.php';

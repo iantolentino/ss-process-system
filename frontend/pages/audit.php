@@ -124,7 +124,7 @@ require __DIR__ . '/../components/app_open.php';
   <tr><th>When</th><th>Who</th><th>Did what</th><th>Item</th><th>What changed</th></tr>
   <?php foreach ($rows as $r): $ch = changes($r['before_json'], $r['after_json']); ?>
   <tr>
-    <td style="white-space:nowrap"><?= h($r['at']) ?></td><td><?= h($r['who'] ?? 'system') ?><div class="muted"><?= h($r['ip']) ?></div></td>
+    <td class="when" style="white-space:nowrap"><b><?= h(date('j M Y', strtotime($r['at']))) ?></b><span class="muted"><?= h(date('H:i', strtotime($r['at']))) ?></span></td><td><span class="person" title="From <?= h($r['ip']) ?>"><?= avatar($r['who'] ?? 'System') ?><?= h($r['who'] ?? 'System') ?></span></td>
     <td><span class="badge off"><?= h($word(ACTION_WORDS, $r['action'])) ?></span></td>
     <td><?= entity_link($r['entity'], $r['entity_id'] ? (int) $r['entity_id'] : null, $names) ?></td>
     <td><?php foreach (array_slice($ch, 0, 4) as $c): ?><div class="muted"><?= h($c) ?></div><?php endforeach ?>

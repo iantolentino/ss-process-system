@@ -9,7 +9,7 @@ Feature-complete v1 waiting for the owner's go-live inputs (domain, SMTP mailbox
 ## Active work
 
 - Feature/project: Strata Process & Policy System
-- Implementation state: week 2 done 2026-11-27; week 3 walkthroughs in progress (Superadmin + Admin done 2026-12-01, 10 problems in deliverables/WALKTHROUGHS.md). LOCAL `.env` DB_NAME=ss_process_walk this week
+- Implementation state: 2026-12-04 showcase polish done, 14 suites pass; LOCAL `.env` DB_NAME=ss_process_showcase (tests need ss_process). Walkthroughs for Manager, Officer, Executive, Support not recorded. MVP demo Fri 11 Dec.
 - Relevant files/modules: `PROGRESS.md` (read first), `TODO.md`, `README.md`, `docs/DATA_MODEL.md`, `docs/GO_LIVE.md`
 
 ## Important facts

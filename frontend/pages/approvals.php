@@ -63,7 +63,7 @@ $buttons = function (string $kind, int $vid) { ?>
     <p><a class="btn ghost inline sm" target="_blank" rel="noopener" href="<?= base_url('download?v=' . $d['id'] . (strtolower(pathinfo($d['original_name'], PATHINFO_EXTENSION)) === 'pdf' ? '&inline=1' : '')) ?>">Open the file: <?= h($d['original_name']) ?></a></p>
     <?php $buttons('document', (int) $d['id']) ?>
   </div>
-  <?php endforeach; if (!$docs): ?><p class="muted">Nothing is waiting.</p><?php endif ?>
+  <?php endforeach; if (!$docs): ?><?= empty_state('Nothing is waiting.') ?><?php endif ?>
 </div>
 
 <div class="panel" data-animate>
@@ -80,6 +80,6 @@ $buttons = function (string $kind, int $vid) { ?>
     <p><a class="btn ghost inline sm" href="<?= base_url('process?id=' . $p['proc_id'] . '&v=' . $p['version_no'] . '&changes=1') ?>">See the whole process</a></p>
     <?php $buttons('process', (int) $p['id']) ?>
   </div>
-  <?php endforeach; if (!$procs): ?><p class="muted">Nothing is waiting.</p><?php endif ?>
+  <?php endforeach; if (!$procs): ?><?= empty_state('Nothing is waiting.') ?><?php endif ?>
 </div>
 <?php require __DIR__ . '/../components/app_close.php';

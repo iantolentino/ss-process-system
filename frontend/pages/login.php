@@ -23,10 +23,9 @@ require __DIR__ . '/../components/auth_open.php';
   <button class="btn" type="submit">Sign in</button>
 </form>
 <a class="link" href="<?= base_url('forgot') ?>">Forgot password?</a>
-<?php if (env('APP_ENV') === 'local'): require ROOT . '/authentication/local_accounts.php'; ?>
-<div class="panel" style="margin-top:20px">
-  <p class="help" style="margin-top:0"><strong>Local testing only.</strong> Click a role to fill in its account, then press Sign in.
-    (Create the accounts once with <code>php database/seed_local_accounts.php</code>.)</p>
+<?php if (env('APP_ENV') === 'local' && env('QUICK_LOGIN', '1') !== '0'): require ROOT . '/authentication/local_accounts.php'; ?>   <?php /* local only; QUICK_LOGIN=0 hides it for a demo */ ?>
+<div class="quick-login">
+  <p class="help">Test accounts (this computer only)</p>
   <div style="display:flex;flex-wrap:wrap;gap:8px">
     <?php foreach (LOCAL_ACCOUNTS as $role => $email): ?>
     <button type="button" class="btn ghost inline" data-local="<?= h($email) ?>"><?= h(ucfirst($role)) ?></button>

@@ -18,6 +18,8 @@ Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy P
 
 - 2026-12-01: week 3 started. Walkthroughs: deliverables/WALKTHROUGHS.md; Superadmin + Admin done (P1-P10). `.env` DB_NAME=ss_process_walk for the week (restore ss_process_demo after). Next: Wed Manager + Officer, Thu Executive + Support, Fri fixes.
 
+- 2026-12-04: showcase polish committed; `.env` -> ss_process_showcase (bash database/make_showcase.sh rebuilds it). Next: walkthroughs for the other four roles, demo script for 11 Dec.
+
 ## Current State
 - Read PROGRESS.md first, then TODO.md.
 - Local env: `.env` DB_NAME = `ss_process_demo` (demo, for the owner to click through). Tests: switch DB_NAME to `ss_process`, run, switch back. Demo DB `ss_process_demo` also migrated to 007 (copy `.env.demo_active` over `.env` to use it).

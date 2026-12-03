@@ -27,6 +27,10 @@ Each folder has its own README with more detail. The data model is in `docs/DATA
 3. Add sample data (local only), in this order: `seed_demo.php`, `seed_hwa.php`, `seed_local_accounts.php`, `seed_mock.php`, `seed_mock_flows.php` (each with `php database/<name>`).
 4. Open http://localhost/process. With `APP_ENV=local` the sign-in page shows one quick sign-in button per role. They never show on the live site.
 
+## Showing it to people (local)
+
+`bash database/make_showcase.sh` copies the demo data to `ss_process_showcase` with realistic fictional names and points `.env` at it. Set `QUICK_LOGIN=0` in `.env` to hide the test sign-in buttons.
+
 ## Switching databases (local)
 
 Only `DB_NAME` in `.env` changes:

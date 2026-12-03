@@ -50,7 +50,7 @@ require __DIR__ . '/../components/app_open.php';
 <div class="panel">
   <h2>Contents</h2>
   <ol><?php foreach ($procs as $p): ?><li><a href="#p<?= $p['id'] ?>"><?= h($p['name']) ?></a></li><?php endforeach ?></ol>
-  <?php if (!$procs): ?><p class="muted">No processes have been written down for this department yet.</p><?php endif ?>
+  <?php if (!$procs): ?><?= empty_state('No processes have been written down for this department yet.', base_url('process-library'), 'Browse processes') ?><?php endif ?>
 </div>
 
 <?php foreach ($procs as $p):

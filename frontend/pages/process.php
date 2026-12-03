@@ -183,7 +183,7 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
       <?php if ($r['status'] === 'open'): ?><button class="btn ghost inline sm" name="status" value="approved">Approve</button><button class="btn ghost inline sm" name="status" value="rejected">Reject</button><?php endif ?><button class="btn ghost inline sm" name="status" value="done">Mark done</button></form>
     <?php endif ?>
   </div>
-  <?php endforeach; if (!$requests): ?><p class="muted">No requests yet.</p><?php endif ?>
+  <?php endforeach; if (!$requests): ?><?= empty_state('No requests yet.') ?><?php endif ?>
   <details style="margin-top:16px"><summary>Suggest a change to this process</summary>
     <form method="post" style="margin-top:12px"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="request">
       <div class="form-group"><label class="form-label">Short title</label><input class="form-input" name="title" required placeholder="e.g. Step 3 names the old tool"></div>

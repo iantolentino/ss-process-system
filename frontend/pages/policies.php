@@ -71,21 +71,26 @@ $qs = fn(string $t) => base_url('policies?type=' . $t);
   <button class="btn ghost sm inline sheet-close" type="button" data-close>Close</button><h2 id="sa-h">Add a document</h2>
   <form method="post" enctype="multipart/form-data">
     <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
-    <div class="grid2">
-      <div class="form-group"><label class="form-label">Type</label>
+    <fieldset class="form-section"><legend>The document</legend>
+      <div class="grid2">
+        <div class="form-group"><label class="form-label">File</label><input class="form-input" type="file" name="file" required><p class="help"><?= h(implode(', ', DOC_EXT)) ?> · up to 20 MB</p></div>
+        <div class="form-group"><label class="form-label">Title</label><input class="form-input" name="title" required value="<?= h($_POST['title'] ?? '') ?>"></div>
+        <div class="form-group"><label class="form-label">Type</label>
         <select class="form-input" name="type"><?php foreach (DOC_TYPES as $k => $label): ?><option value="<?= $k ?>" <?= $k === $type ? 'selected' : '' ?>><?= h(ucfirst($k)) ?></option><?php endforeach ?></select></div>
-      <div class="form-group"><label class="form-label">Title</label><input class="form-input" name="title" required value="<?= h($_POST['title'] ?? '') ?>"></div>
-      <div class="form-group"><label class="form-label">Category</label><input class="form-input" name="category" list="cats" value="<?= h($_POST['category'] ?? '') ?>">
-        <datalist id="cats"><?php foreach ($cats as $c): ?><option value="<?= h($c) ?>"><?php endforeach ?></datalist></div>
-      <div class="form-group"><label class="form-label">Department</label><select class="form-input" name="department_id"><option value="">Company-wide</option>
+        <div class="form-group"><label class="form-label">Starts to apply on</label><input class="form-input" type="date" name="effective_date" required value="<?= h($_POST['effective_date'] ?? date('Y-m-d')) ?>"></div>
+      </div>
+    </fieldset>
+    <fieldset class="form-section"><legend>Where it belongs</legend>
+      <div class="grid2">
+        <div class="form-group"><label class="form-label">Department</label><select class="form-input" name="department_id"><option value="">Company-wide</option>
         <?php $pick = (int) ($_POST['department_id'] ?? $deptF); foreach ($depts as $d): ?><option value="<?= $d['id'] ?>" <?= $d['id'] == $pick ? 'selected' : '' ?>><?= h($d['name']) ?></option><?php endforeach ?></select></div>
-      <div class="form-group"><label class="form-label">Version</label><input class="form-input" name="version_no" required value="<?= h($_POST['version_no'] ?? '1.0') ?>"><p class="help">Your own numbering, e.g. 1.0 or 2024-03.</p></div>
-      <div class="form-group"><label class="form-label">Starts to apply on</label><input class="form-input" type="date" name="effective_date" required value="<?= h($_POST['effective_date'] ?? date('Y-m-d')) ?>"></div>
-      <div class="form-group memo-only" hidden><label class="form-label">Memo from</label><input class="form-input" name="memo_from" value="<?= h($_POST['memo_from'] ?? '') ?>"></div>
-      <div class="form-group memo-only" hidden><label class="form-label">Memo is for (audience)</label><input class="form-input" name="audience" placeholder="e.g. All staff, Finance team" value="<?= h($_POST['audience'] ?? '') ?>"></div>
-      <div class="form-group memo-only" hidden><label class="form-label">Memo expires (optional)</label><input class="form-input" type="date" name="expires_on" value="<?= h($_POST['expires_on'] ?? '') ?>"></div>
-      <div class="form-group"><label class="form-label">File</label><input class="form-input" type="file" name="file" required><p class="help"><?= h(implode(', ', DOC_EXT)) ?> · up to 20 MB</p></div>
-    </div>
+        <div class="form-group"><label class="form-label">Category</label><input class="form-input" name="category" list="cats" value="<?= h($_POST['category'] ?? '') ?>">
+        <datalist id="cats"><?php foreach ($cats as $c): ?><option value="<?= h($c) ?>"><?php endforeach ?></datalist></div>
+        <div class="form-group memo-only" hidden><label class="form-label">Memo from</label><input class="form-input" name="memo_from" value="<?= h($_POST['memo_from'] ?? '') ?>"></div>
+        <div class="form-group memo-only" hidden><label class="form-label">Memo is for (audience)</label><input class="form-input" name="audience" placeholder="e.g. All staff, Finance team" value="<?= h($_POST['audience'] ?? '') ?>"></div>
+        <div class="form-group memo-only" hidden><label class="form-label">Memo expires (optional)</label><input class="form-input" type="date" name="expires_on" value="<?= h($_POST['expires_on'] ?? '') ?>"></div>
+      </div>
+    </fieldset>
     <details class="step-more" style="margin-bottom:16px"><summary class="muted">More options (review date, SharePoint link, note)</summary>
       <div class="grid2" style="margin-top:12px">
         <div class="form-group"><label class="form-label">Check again on</label><input class="form-input" type="date" name="review_due" value="<?= h($_POST['review_due'] ?? '') ?>"><p class="help">Shows on Home when it is due.</p></div>

@@ -78,13 +78,13 @@ require __DIR__ . '/../components/app_open.php';
 
 <form class="toolbar" method="get"><input class="form-input" name="q" placeholder="Search by name or email" value="<?= h($q) ?>"><button class="btn inline" type="submit">Search</button></form>
 <div class="panel table-wrap tight"><table class="tbl" data-animate>
-  <tr><th>Name</th><th>Email</th><th>Can do</th><th>Department</th><th>Last sign-in</th><th>Account</th><th></th></tr>
+  <tr><th>Name</th><th>Can do</th><th>Department</th><th>Last sign-in</th><th>Account</th><th></th></tr>
   <?php foreach ($users as $u): ?>
   <tr>
-    <td><?= h($u['first_name'] . ' ' . $u['last_name']) ?></td><td><?= h($u['email']) ?></td><td><?= h(strtok(ROLE_LABELS[$u['role']] ?? $u['role'], ':')) ?></td>
-    <td><?= h($u['dept'] ?? '—') ?></td><td><?= h($u['last_login_at'] ?? 'never') ?></td>
+    <td><span class="person"><?= avatar($u['first_name'] . ' ' . $u['last_name']) ?><span><b><?= h($u['first_name'] . ' ' . $u['last_name']) ?></b><span class="muted"><?= h($u['email']) ?></span></span></span></td><td><?= h(strtok(ROLE_LABELS[$u['role']] ?? $u['role'], ':')) ?></td>
+    <td><?= h($u['dept'] ?? '—') ?></td><td class="muted"><?= h($u['last_login_at'] ? date('j M, H:i', strtotime($u['last_login_at'])) : 'never') ?></td>
     <td><span class="badge <?= $u['active'] ? '' : 'off' ?>"><?= $u['active'] ? 'active' : 'turned off' ?></span></td>
-    <td><a href="<?= base_url('users?edit=' . $u['id']) ?>">Edit</a></td>
+    <td><a class="btn ghost inline sm" href="<?= base_url('users?edit=' . $u['id']) ?>">Edit</a></td>
   </tr>
   <?php endforeach ?>
 </table></div>

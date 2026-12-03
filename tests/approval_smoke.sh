@@ -33,7 +33,7 @@ check "owner cannot make it active without approval" "$(post pol "document?id=$D
 check "owner is kept out of the approvals page" "$(code pol approvals)" 403
 check "owner cannot approve" "$(decide pol document "$V1" approve '' | tail -1 | cut -d' ' -f1)" 403
 check "admin sees it on the approvals page" "$(curl -s -b "$T/admin" "$B/approvals" | grep -c "Appr Policy $S")" 1
-check "admin was emailed (local: logged)" "$(grep -c 'Waiting for your approval: document version 1.0' "logs/app-$(/c/xampp/php/php.exe -r 'echo date("Y-m-d");').log" | sed 's/^[1-9][0-9]*$/yes/')" yes
+check "admin was emailed (local: logged)" "$(grep -c 'Waiting for your approval: document version 1.0' "logs/app-$(/c/xampp/php/php.exe -r 'require "backend/bootstrap.php"; echo date("Y-m-d");').log" | sed 's/^[1-9][0-9]*$/yes/')" yes
 check "reject needs a reason" "$(decide admin document "$V1" reject '' | grep -c 'Say why it is rejected')" 1
 decide admin document "$V1" approve '' >/dev/null
 check "approved: active and visible to staff" "$(st)/$(code em "document?id=$DOC")" "active/approved/200"

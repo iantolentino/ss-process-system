@@ -109,7 +109,7 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
   <div class="panel tight" data-animate><table class="tbl">
     <?php foreach ($deptDocs as $d): ?><tr><td style="width:90px"><?= type_badge($d['type']) ?></td><td><a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a><?= $d['status'] !== 'active' ? ' <span class="badge off">' . h($d['status']) . '</span>' : '' ?></td></tr><?php endforeach ?>
   </table></div>
-  <?php else: ?><div class="empty">No policies or forms for this department yet.</div><?php endif ?>
+  <?php else: ?><?= empty_state('No policies or forms for this department yet.', base_url('policies'), 'All policies & forms') ?><?php endif ?>
   </section>
 
   <section data-tabpanel="people">

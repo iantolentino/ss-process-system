@@ -14,7 +14,7 @@ login "$T/emp" "f$S@example.test" "$PW"
 
 check "employee blocked" "$(curl -s -b "$T/emp" -o /dev/null -w '%{http_code}' "$B/audit")" 403
 check "admin sees page" "$(curl -s -b "$T/admin" -o /dev/null -w '%{http_code}' "$B/audit")" 200
-check "entity filter works" "$(curl -s -b "$T/admin" "$B/audit?entity=user&action=login" | grep -c "<td>=EVIL$S Formula")" 1
+check "entity filter works" "$(curl -s -b "$T/admin" "$B/audit?entity=user&action=login" | grep -c "</span>=EVIL$S Formula")" 1
 check "filter excludes others" "$(curl -s -b "$T/admin" "$B/audit?entity=process&user=$($M "SELECT id FROM users WHERE email='f$S@example.test'")" | grep -c 'No entries match')" 1
 check "shows field changes" "$(curl -s -b "$T/admin" "$B/audit?entity=user&action=create" | grep -c 'role: support' | awk '{print ($1>0)}')" 1
 check "future date range empty" "$(curl -s -b "$T/admin" "$B/audit?from=2999-01-01" | grep -c 'No entries match')" 1

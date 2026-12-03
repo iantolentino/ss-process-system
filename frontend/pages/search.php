@@ -50,9 +50,9 @@ $draft = fn(array $r) => $r['status'] === 'active' ? '' : ' <span class="badge o
 </form>
 
 <?php if (mb_strlen($q) < 2): ?>
-  <div class="empty">Type at least two letters to search.</div>
+  <?= empty_state('Type at least two letters to search.') ?>
 <?php elseif (!$depts && !$docs && !$procs && !$terms): ?>
-  <div class="empty">Nothing matched “<?= h($q) ?>”. Try a shorter or different word.</div>
+  <?= empty_state("Nothing matched “{$q}”. Try a shorter or different word.", base_url('overview'), 'All departments') ?>
 <?php else: ?>
   <?php if ($depts): ?><p class="section-title">Departments</p><div class="cards" data-results="departments">
     <?php foreach ($depts as $d): ?><a class="card c-<?= dept_color((int) $d['id']) ?>" href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><h2><span class="dot"></span><?= h($d['name']) ?></h2>

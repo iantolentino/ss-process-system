@@ -64,3 +64,23 @@ document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
     });
   });
 })();
+
+// Flowcharts: zoom out / in and "Fit to screen", so a wide chart can be seen whole. Without JS it scrolls sideways as before.
+document.querySelectorAll('.swim-wrap').forEach(wrap => {
+  const svg = wrap.querySelector('svg.swim');
+  if (!svg) return;
+  const full = +svg.getAttribute('width');
+  let zoom = 1;
+  const set = z => { zoom = Math.min(1.5, Math.max(0.2, z)); svg.style.width = full * zoom + 'px'; svg.style.height = 'auto'; };
+  const bar = document.createElement('div');
+  bar.className = 'swim-tools';
+  [['−', 'Zoom out', () => set(zoom - 0.15)], ['+', 'Zoom in', () => set(zoom + 0.15)], ['Fit to screen', '', () => set(wrap.clientWidth / full)], ['Actual size', '', () => set(1)]]
+    .forEach(([text, name, act]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn ghost inline sm'; b.textContent = text;
+      if (name) b.setAttribute('aria-label', name);
+      b.addEventListener('click', act);
+      bar.append(b);
+    });
+  wrap.before(bar);
+});
