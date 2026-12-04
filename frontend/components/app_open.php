@@ -17,6 +17,7 @@ $icons = [
     'plus' => '<path d="M12 5v14M5 12h14"/>',
     'edit' => '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
     'upload' => '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/>',
+    'download' => '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 16v4h16v-4"/>',
     'archive' => '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',
     'print' => '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
     'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
@@ -56,8 +57,8 @@ function vis_badge(?string $v): string {
     return $v === 'private' || $v === 'confidential' ? ' <span class="badge vis-' . $v . '" title="' . h(VISIBILITY[$v]) . '">' . ($v === 'private' ? 'Private' : 'Confidential') . '</span>' : '';
 }
 // Right-column box in the "Library at a glance" style: [label, value] rows. Labels and values are plain text unless $html is true.
-function glance(string $title, string $icon, string $color, array $rows, bool $html = false): string {
-    $out = '<div class="panel"><h2 class="ico c-' . h($color) . '">' . icon($icon) . h($title) . '</h2><ul class="about">';
+function glance(string $title, array $rows, bool $html = false): string {
+    $out = '<div class="panel"><h2>' . h($title) . '</h2><ul class="about">';
     foreach ($rows as [$label, $value]) $out .= '<li><small>' . ($html ? $label : h($label)) . '</small>' . ($html ? $value : h($value)) . '</li>';
     return $out . '</ul></div>';
 }

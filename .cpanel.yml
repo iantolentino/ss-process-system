@@ -5,3 +5,4 @@ deployment:
     - export DEPLOYPATH=/home/USER/process.yourcompany.com/
     - /bin/rsync -a --exclude='.git' --exclude='.env' --exclude='files/uploads' --exclude='logs' --exclude='database/backups' --exclude='_brain' ./ $DEPLOYPATH
     - /usr/local/bin/php $DEPLOYPATH/database/migrate.php
+    - /usr/local/bin/php $DEPLOYPATH/database/backfill_text.php

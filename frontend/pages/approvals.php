@@ -98,11 +98,11 @@ $waitDays = $oldest ? max(0, (int) floor((time() - strtotime($oldest)) / 86400))
 $sug = db()->query("SELECT status, COUNT(*) FROM change_requests GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
 ?>
 <aside class="side-panel" aria-label="About approvals">
-  <?= glance('Approvals', 'check', 'rose', [
+  <?= glance('Approvals', [
       ['Waiting', (count($docs) + count($procs)) ? status_label((string) (count($docs) + count($procs)), 'warn') : '0'],
       ['Approved this month', (string) (int) $dec[0]], ['Rejected this month', (string) (int) $dec[1]],
       ['Oldest waiting', $waitDays === null ? 'Nothing waiting' : ($waitDays === 0 ? 'Today' : "$waitDays day" . ($waitDays === 1 ? '' : 's'))]], true) ?>
-  <?= glance('Staff suggestions', 'help', 'violet', [['Open', (int) ($sug['open'] ?? 0)], ['Approved, to be updated', (int) ($sug['approved'] ?? 0)], ['Done', (int) ($sug['done'] ?? 0)], ['Not taken', (int) ($sug['rejected'] ?? 0)]]) ?>
+  <?= glance('Staff suggestions', [['Open', (int) ($sug['open'] ?? 0)], ['Approved, to be updated', (int) ($sug['approved'] ?? 0)], ['Done', (int) ($sug['done'] ?? 0)], ['Not taken', (int) ($sug['rejected'] ?? 0)]]) ?>
 </aside>
 </div>
 <?php require __DIR__ . '/../components/app_close.php';

@@ -168,7 +168,12 @@ if ($doc['sharepoint_url']) $props[] = ['copy', 'SharePoint', '<a href="' . h($d
 </div>
 <aside class="side-panel noprint" aria-label="Actions">
   <div class="panel"><h2>Actions</h2><div class="side-actions">
+<?php if ($cur && strtolower(pathinfo($cur['original_name'], PATHINFO_EXTENSION)) === 'pdf'): ?>
+    <a class="btn inline" href="<?= base_url('download?v=' . $cur['id'] . '&inline=1') ?>" target="_blank" rel="noopener"><?= icon('eye') ?>Open PDF</a>
+    <a class="btn ghost inline" href="<?= base_url('download?v=' . $doc['current_version_id']) ?>"><?= icon('download') ?>Download</a>
+    <?php else: ?>
     <a class="btn inline" href="<?= base_url('download?v=' . $doc['current_version_id']) ?>"><?= icon('file') ?>Download current</a>
+    <?php endif ?>
     <button class="btn ghost inline" type="button" data-open="sheet-version"><?= icon('upload') ?>Upload a new version</button>
     <button class="btn ghost inline" type="button" data-open="sheet-edit"><?= icon('edit') ?>Edit details or archive</button>
     <button class="btn ghost inline" type="button" onclick="print()"><?= icon('print') ?>Print</button>
@@ -231,7 +236,12 @@ if ($doc['sharepoint_url']) $props[] = ['copy', 'SharePoint', '<a href="' . h($d
 </div>
 <aside class="side-panel noprint" aria-label="Actions">
   <div class="panel"><h2>Actions</h2><div class="side-actions">
+<?php if ($cur && strtolower(pathinfo($cur['original_name'], PATHINFO_EXTENSION)) === 'pdf'): ?>
+    <a class="btn inline" href="<?= base_url('download?v=' . $cur['id'] . '&inline=1') ?>" target="_blank" rel="noopener"><?= icon('eye') ?>Open PDF</a>
+    <a class="btn ghost inline" href="<?= base_url('download?v=' . $doc['current_version_id']) ?>"><?= icon('download') ?>Download</a>
+    <?php else: ?>
     <a class="btn inline" href="<?= base_url('download?v=' . $doc['current_version_id']) ?>"><?= icon('file') ?>Download</a>
+    <?php endif ?>
   </div></div>
 </aside>
 </div>

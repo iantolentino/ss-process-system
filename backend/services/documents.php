@@ -2,6 +2,7 @@
 // Policy Portal: documents (policy, memo, manual, form) and their immutable versions.
 // Every create / new version / metadata change / status change is written to audit_log with the date.
 require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__ . '/doctext.php';
 
 const DOC_TYPES = ['policy' => 'Policies', 'memo' => 'Memos', 'manual' => 'Manuals', 'form' => 'Forms'];
 const DOC_STATUS = ['draft', 'active', 'archived'];
@@ -99,12 +100,13 @@ function add_version(array $user, int $docId, array $in, array $file): int {
     $vis = (string) $pdo->query('SELECT visibility FROM documents WHERE id = ' . $docId)->fetchColumn();
     $approved = can_approve($user, $vis);
     $up = store_upload($file, $docId);
+    $text = doc_text(ROOT . '/' . $up['file_path']);   // for search inside documents
     try {
         $pdo->beginTransaction();
-        $pdo->prepare('INSERT INTO document_versions (document_id, version_no, file_path, original_name, sha256, size_bytes, changelog, effective_date, uploaded_by, approval, decided_by, decided_at)
-                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
+        $pdo->prepare('INSERT INTO document_versions (document_id, version_no, file_path, original_name, sha256, size_bytes, changelog, effective_date, uploaded_by, approval, decided_by, decided_at, content_text)
+                       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
             ->execute([$docId, $versionNo, $up['file_path'], $up['original_name'], $up['sha256'], $up['size_bytes'], $changelog, $effective, $user['id'],
-                $approved ? 'approved' : 'pending', $approved ? $user['id'] : null, $approved ? date('Y-m-d H:i:s') : null]);
+                $approved ? 'approved' : 'pending', $approved ? $user['id'] : null, $approved ? date('Y-m-d H:i:s') : null, $text]);
         $vid = (int) $pdo->lastInsertId();
         // A waiting version only becomes current when the document has none yet (a brand-new document, still a draft).
         $pdo->prepare('UPDATE documents SET current_version_id = IF(? OR current_version_id IS NULL, ?, current_version_id), review_due = ? WHERE id = ?')

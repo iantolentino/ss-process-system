@@ -149,8 +149,8 @@ $mon = db()->query("SELECT SUM(entity = 'document' AND action NOT IN ('download'
                     FROM audit_log WHERE at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')")->fetch(PDO::FETCH_NUM);
 ?>
 <aside class="side-panel" aria-label="Activity summary">
-  <?= glance('Today', 'clock', 'violet', [['Sign-ins', (int) $today[0]], ['Downloads and views', (int) $today[1]], ['Changes', (int) $today[2]], ['Approvals', (int) $today[3]]]) ?>
-  <?= glance('This month', 'cal', 'blue', [['Documents changed', (int) $mon[0]], ['Processes changed', (int) $mon[1]], ['People added', (int) $mon[2]], ['Exports', (int) $mon[3]]]) ?>
+  <?= glance('Today', [['Sign-ins', (int) $today[0]], ['Downloads and views', (int) $today[1]], ['Changes', (int) $today[2]], ['Approvals', (int) $today[3]]]) ?>
+  <?= glance('This month', [['Documents changed', (int) $mon[0]], ['Processes changed', (int) $mon[1]], ['People added', (int) $mon[2]], ['Exports', (int) $mon[3]]]) ?>
 </aside>
 </div>
 <?php require __DIR__ . '/../components/app_close.php';

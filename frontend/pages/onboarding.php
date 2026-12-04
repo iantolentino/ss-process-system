@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../backend/services/onboarding.php';
+require_once __DIR__ . '/../../backend/services/documents.php';   // doc_visibility_sql() for the right column
 $user = require_login();
 
 $slug = trim($_GET['dept'] ?? '');
@@ -66,7 +67,7 @@ $weekLabel = fn($w) => $w === 0 ? 'Ongoing' : "Week $w";
     <div class="bar" role="progressbar" aria-label="Checklist progress" aria-valuenow="<?= $pct ?>" aria-valuemin="0" aria-valuemax="100"><span style="width:<?= $pct ?>%"></span></div>
     <?php foreach ($weeks as $w => $list): $wDone = count(array_filter($list, fn($i) => $i['done_at'])); ?>
     <section class="ck-group">
-      <div class="ck-head"><h2 class="ico <?= $w === 0 ? 'c-violet' : ($w === 1 ? 'c-blue' : 'c-green') ?>"><?= icon($w === 0 ? 'clock' : 'cal') ?><?= $weekLabel($w) ?></h2><span class="muted"><?= $wDone ?> of <?= count($list) ?> done</span></div>
+      <div class="ck-head"><h2><?= $weekLabel($w) ?></h2><span class="muted"><?= $wDone ?> of <?= count($list) ?> done</span></div>
       <?php foreach ($list as $i): ?>
       <form method="post" class="check">
         <input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="action" value="toggle"><input type="hidden" name="item_id" value="<?= $i['id'] ?>">
@@ -140,8 +141,8 @@ $progRows[] = ['Items in this checklist', $manage ? count($allItems) : count($it
 if ($manage) { $progRows[] = ['Team members', count($team)]; $progRows[] = ['Team members finished', count(array_filter($team, fn($m) => $m['total'] && $m['done'] >= $m['total']))]; }
 ?>
 <aside class="side-panel" aria-label="About this checklist">
-  <?= glance('Checklist progress', 'check', 'green', $progRows) ?>
-  <?= glance('Your department', 'book', 'blue', [['Department', $dept['name']], ['Published processes', $deptProcs], ['Documents', (int) $dd->fetchColumn()], ['Positions', $deptPos]]) ?>
+  <?= glance('Checklist progress', $progRows) ?>
+  <?= glance('Your department', [['Department', $dept['name']], ['Published processes', $deptProcs], ['Documents', (int) $dd->fetchColumn()], ['Positions', $deptPos]]) ?>
 </aside>
 </div>
 <?php require __DIR__ . '/../components/app_close.php';

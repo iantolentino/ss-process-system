@@ -146,7 +146,7 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
     </div></div>
     <?php $lastUpd = db()->prepare("SELECT MAX(v.created_at) FROM processes p JOIN process_versions v ON v.id = p.current_version_id WHERE p.department_id = ? AND p.status = 'active'");
           $lastUpd->execute([$dept['id']]); $lastUpd = $lastUpd->fetchColumn(); ?>
-    <?= glance('Department at a glance', 'grid', 'green', [['Published processes', count(array_filter($rows, fn($r) => $r['status'] === 'active'))],
+    <?= glance('Department at a glance', [['Published processes', count(array_filter($rows, fn($r) => $r['status'] === 'active'))],
         ['Policies & forms', count($deptDocs)], ['Positions', count($positions)], ['Last process update', $lastUpd ? date('j M Y', strtotime($lastUpd)) : 'None yet']]) ?>
   </aside>
   </div></div>
@@ -159,7 +159,7 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
   <div class="with-side"><div>
   <div class="cards">
     <?php foreach ($depts as $d): ?>
-    <a class="card c-<?= dept_color((int) $d['id']) ?>" data-animate href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><h2><?= h($d['name']) ?></h2><div class="big"><?= (int) $d['n'] ?></div><p>process<?= $d['n'] == 1 ? '' : 'es' ?></p></a>
+    <a class="card" data-animate href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><h2><?= h($d['name']) ?></h2><div class="big"><?= (int) $d['n'] ?></div><p>process<?= $d['n'] == 1 ? '' : 'es' ?></p></a>
     <?php endforeach ?>
   </div>
   </div>
@@ -171,8 +171,8 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
     $drafts = is_admin($user) ? (int) db()->query("SELECT COUNT(*) FROM processes p WHERE p.status = 'draft' AND p.kind = 'process' AND $sv")->fetchColumn() : null;
   ?>
   <aside class="side-panel" aria-label="About the processes">
-    <?= glance('Processes by how often', 'flow', 'pink', array_map(fn($k) => ['<span class="cad cad-' . $k . '">' . h(CADENCE[$k]) . '</span>', (int) ($byCad[$k] ?? 0)], array_keys(CADENCE)), true) ?>
-    <?= glance('Process check-ups', 'check', 'amber', array_merge([['Checked in the last 6 months', (string) (int) $chk[0]],
+    <?= glance('Processes by how often', array_map(fn($k) => ['<span class="cad cad-' . $k . '">' . h(CADENCE[$k]) . '</span>', (int) ($byCad[$k] ?? 0)], array_keys(CADENCE)), true) ?>
+    <?= glance('Process check-ups', array_merge([['Checked in the last 6 months', (string) (int) $chk[0]],
         ['Not checked for 6+ months', (int) $chk[1] ? status_label((string) (int) $chk[1], 'warn') : '0'], ['Never checked', (int) $chk[2] ? status_label((string) (int) $chk[2], 'bad') : '0']],
         $drafts === null ? [] : [['Drafts', (string) $drafts]]), true) ?>
   </aside>

@@ -165,8 +165,6 @@ details.step-more > summary, details.more > summary { cursor: pointer; font-size
 .panel { padding: 18px 20px; margin: 0 0 16px; }
 .panel.tight { padding: 2px 16px; }
 .panel h2 { font-size: var(--t-lg); font-weight: 600; margin-bottom: 10px; }
-.panel h2.ico { display: flex; align-items: center; gap: 8px; }
-.panel h2 svg { width: 18px; height: 18px; fill: none; stroke: var(--c, var(--muted)); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 details.panel > summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 6px; }
 details.panel > summary::-webkit-details-marker { display: none; }
 details.panel > summary::before { content: "▸"; color: var(--muted); transition: transform .12s; }
@@ -177,7 +175,6 @@ details.panel > summary svg { width: 16px; height: 16px; stroke: currentColor; f
 .card { display: block; padding: 16px; text-decoration: none; color: var(--ink); }
 a.card:hover { background: var(--hover); }
 .card h2 { font-size: var(--t-md); font-weight: 600; margin: 6px 0 2px; display: flex; align-items: center; gap: 8px; }
-a.card[class*="c-"] h2::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
 .card .big { font-size: var(--t-2xl); font-weight: 700; line-height: 1.2; margin-top: 6px; }
 .card p { font-size: var(--t-xs); color: var(--muted); }
 ul.plain { list-style: none; display: grid; gap: 8px; }
@@ -191,7 +188,6 @@ ul.rows li:last-child, .home-grid .plain li:last-child { border-bottom: 0; }
 .dept-links a { display: flex; align-items: center; gap: 8px; padding: 7px 6px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); font-size: var(--t-sm); border-radius: 4px; }
 .dept-links a:hover { background: var(--hover); }
 .dept-links b { margin-left: auto; color: var(--muted); font-weight: 400; }
-.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--gray-dot)); flex: none; }
 
 /* Home: one row of counts, each with a coloured chip */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 20px; overflow: hidden; }
@@ -214,6 +210,18 @@ ul.rows li:last-child, .home-grid .plain li:last-child { border-bottom: 0; }
 .tabs .muted, .dept-nav .n { font-size: var(--t-xs); color: var(--muted); font-weight: 400; }
 .dept-nav svg, .tabs svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 [data-tabs][hidden] { display: none; }
+
+/* active filters and result count (document list) */
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -4px 0 14px; font-size: var(--t-sm); }
+.chip { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 10px; border-radius: 14px; background: var(--blue-bg); color: var(--blue-tx); text-decoration: none; font-size: var(--t-xs); font-weight: 500; }
+.chip:hover { filter: brightness(.96); }
+.chip span { opacity: .75; }
+.count-line { margin: 0 0 8px; font-size: var(--t-xs); }
+.snippet { flex-basis: 100%; font-size: var(--t-xs); color: var(--muted); margin-top: 2px; }
+.snippet mark { background: var(--yellow-bg); color: var(--yellow-tx); border-radius: 2px; padding: 0 2px; }
+.tbl th a.sort { color: inherit; font-weight: 500; text-decoration: none; }
+.tbl th a.sort:hover { color: var(--ink); text-decoration: underline; }
+.tbl th[aria-sort] a.sort { color: var(--ink); font-weight: 600; }
 
 /* ---------- 10. Tables ---------- */
 .table-wrap { overflow-x: auto; }
@@ -260,7 +268,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
 .about { list-style: none; display: grid; }
 .about li { display: grid; gap: 1px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: var(--t-sm); }
 .about li:last-child { border-bottom: 0; }
-.about li > span:last-child { display: grid; justify-items: start; }
+.about li > span:last-child:not([class]) { display: grid; justify-items: start; }
 .about .ai { display: none; }
 .about small { font-size: var(--t-xs); color: var(--muted); }
 .about b { font-weight: 400; }

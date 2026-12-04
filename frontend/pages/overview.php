@@ -42,7 +42,7 @@ require __DIR__ . '/../components/app_open.php';
   <div class="table-wrap"><table class="tbl matrix">
     <tr><th>Department</th><?php foreach (CADENCE as $k => $label): ?><th><a href="<?= base_url('overview?c=' . $k) ?>"><span class="cad cad-<?= $k ?>"><?= h($label) ?></span></a></th><?php endforeach ?></tr>
     <?php foreach ($depts as $did => $d): ?>
-    <tr><td><a class="c-<?= dept_color((int) $did) ?>" href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><span class="dot"></span><?= h($d['name']) ?></a></td>
+    <tr><td><a href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><?= h($d['name']) ?></a></td>
       <?php foreach (CADENCE as $k => $label): $n = $d['n'][$k] ?? 0; ?><td><?= $n ? '<span class="count">' . $n . '</span>' : '<span class="muted">·</span>' ?></td><?php endforeach ?></tr>
     <?php endforeach; if (!$depts): ?><tr><td colspan="7" class="muted">No processes have been written down yet.</td></tr><?php endif ?>
     <?php if ($depts): ?><tr class="total"><td>All departments</td><?php foreach ($totals as $n): ?><td><b><?= $n ?></b></td><?php endforeach ?></tr><?php endif ?>
@@ -52,7 +52,7 @@ require __DIR__ . '/../components/app_open.php';
 
 <?php $shown = 0; foreach ($depts as $d): if (!$d['rows']) continue; $shown++; ?>
 <div class="panel" data-animate>
-  <?php $did = array_search($d, $depts, true); ?><h2><a class="c-<?= dept_color((int) $did) ?>" href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><span class="dot"></span><?= h($d['name']) ?></a> <span class="muted">· <?= count($d['rows']) ?></span></h2>
+  <?php $did = array_search($d, $depts, true); ?><h2><a href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><?= h($d['name']) ?></a> <span class="muted">· <?= count($d['rows']) ?></span></h2>
   <div class="table-wrap"><table class="tbl">
     <tr><th>Process</th><th>How often</th><th>Owner</th><th>Takes</th><th>Steps</th><th>Last checked</th></tr>
     <?php foreach ($d['rows'] as $r): ?>
@@ -71,9 +71,9 @@ $chk = db()->query("SELECT SUM(p.last_reviewed_at >= NOW() - INTERVAL 6 MONTH), 
                     FROM processes p WHERE p.status = 'active' AND p.kind = 'process' AND " . secret_sql($user, 'p', 'created_by'))->fetch(PDO::FETCH_NUM);
 ?>
 <aside class="side-panel" aria-label="About the departments">
-  <?= glance('Departments', 'grid', 'orange', [['Departments', (int) db()->query('SELECT COUNT(*) FROM departments')->fetchColumn()], ['With published processes', count($withProcs)],
+  <?= glance('Departments', [['Departments', (int) db()->query('SELECT COUNT(*) FROM departments')->fetchColumn()], ['With published processes', count($withProcs)],
       ['Most processes', $most ? $most['name'] . ' (' . array_sum($most['n']) . ')' : '—'], ['Fewest processes', $least ? $least['name'] . ' (' . array_sum($least['n']) . ')' : '—']]) ?>
-  <?= glance('Process check-ups', 'check', 'amber', [['Checked in the last 6 months', (string) (int) $chk[0]],
+  <?= glance('Process check-ups', [['Checked in the last 6 months', (string) (int) $chk[0]],
       ['Not checked for 6+ months', (int) $chk[1] ? status_label((string) (int) $chk[1], 'warn') : '0'], ['Never checked', (int) $chk[2] ? status_label((string) (int) $chk[2], 'bad') : '0']], true) ?>
 </aside>
 </div>

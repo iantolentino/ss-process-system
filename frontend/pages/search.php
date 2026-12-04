@@ -21,9 +21,11 @@ if (mb_strlen($q) >= 2) {
     }
     $depts = $depts ?: $inside;
     [$vis, $visArgs] = doc_visibility_sql($user);
-    $st = db()->prepare("SELECT d.id, d.type, d.title, d.category, d.status FROM documents d WHERE $vis
-                         AND (d.title LIKE ? OR d.category LIKE ?) ORDER BY d.title LIMIT 30");
-    $st->execute([...$visArgs, $like, $like]);
+    // Title and category, and the words inside the current file (document_versions.content_text, migration 012). Title matches first.
+    $st = db()->prepare("SELECT d.id, d.type, d.title, d.category, d.status, (d.title LIKE ? OR d.category LIKE ?) AS in_title, v.content_text
+                         FROM documents d LEFT JOIN document_versions v ON v.id = d.current_version_id WHERE $vis
+                         AND (d.title LIKE ? OR d.category LIKE ? OR v.content_text LIKE ?) ORDER BY in_title DESC, d.title LIMIT 30");
+    $st->execute([$like, $like, ...$visArgs, $like, $like, $like]);
     $docs = $st->fetchAll();
     // Same rule as the Processes page: drafts are shown to admins only, templates are never search results.
     $st = db()->prepare("SELECT p.id, p.name, p.purpose, p.status, d.name AS dept FROM processes p JOIN departments d ON d.id = p.department_id
@@ -56,11 +58,13 @@ $draft = fn(array $r) => $r['status'] === 'active' ? '' : ' <span class="badge o
   <?= empty_state("Nothing matched “{$q}”. Try a shorter or different word.", base_url('overview'), 'All departments') ?>
 <?php else: ?>
   <?php if ($depts): ?><p class="section-title">Departments</p><div class="cards" data-results="departments">
-    <?php foreach ($depts as $d): ?><a class="card c-<?= dept_color((int) $d['id']) ?>" href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><h2><span class="dot"></span><?= h($d['name']) ?></h2>
+    <?php foreach ($depts as $d): ?><a class="card" href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><h2><?= h($d['name']) ?></h2>
       <p><?= (int) $d['n'] ?> process<?= $d['n'] == 1 ? '' : 'es' ?></p></a><?php endforeach ?></div><?php endif ?>
   <?php if ($docs): ?><div class="panel" data-animate><h2>Policies and forms <span class="muted">· <?= count($docs) ?></span></h2>
     <ul class="plain" data-results="documents"><?php foreach ($docs as $d): ?><li><?= type_badge($d['type']) ?> <a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a>
-      <?= $d['category'] !== '' ? '<span class="muted">' . h($d['category']) . '</span>' : '' ?><?= $draft($d) ?></li><?php endforeach ?></ul></div><?php endif ?>
+      <?= $d['category'] !== '' ? '<span class="muted">' . h($d['category']) . '</span>' : '' ?><?= $draft($d) ?>
+      <?php if (!$d['in_title'] && ($at = mb_stripos((string) $d['content_text'], $q)) !== false): $from = max(0, $at - 70); ?>
+      <div class="snippet">…<?= h(mb_substr($d['content_text'], $from, $at - $from)) ?><mark><?= h(mb_substr($d['content_text'], $at, mb_strlen($q))) ?></mark><?= h(mb_substr($d['content_text'], $at + mb_strlen($q), 110)) ?>…</div><?php endif ?></li><?php endforeach ?></ul></div><?php endif ?>
   <?php if ($procs): ?><div class="panel" data-animate><h2>Processes <span class="muted">· <?= count($procs) ?></span></h2>
     <ul class="plain" data-results="processes"><?php foreach ($procs as $p): ?><li><a href="<?= base_url('process?id=' . $p['id']) ?>"><?= h($p['name']) ?></a>
       <span class="muted">(<?= h($p['dept']) ?>)</span><?= $draft($p) ?><div class="muted"><?= h(mb_strimwidth($p['purpose'], 0, 140, '…')) ?></div></li><?php endforeach ?></ul></div><?php endif ?>
@@ -75,8 +79,8 @@ $tc->execute($ta);
 $byType = $tc->fetchAll(PDO::FETCH_KEY_PAIR);
 ?>
 <aside class="side-panel" aria-label="About this search">
-  <?php if (mb_strlen($q) >= 2): ?><?= glance('Results for “' . $q . '”', 'search', 'blue', [['Documents', count($docs)], ['Processes', count($procs)], ['Glossary terms', count($terms)], ['Departments', count($depts)]]) ?><?php endif ?>
-  <?= glance('Documents by type', 'file', 'blue', array_map(fn($k) => [type_badge($k), (int) ($byType[$k] ?? 0)], array_keys(DOC_TYPES)), true) ?>
+  <?php if (mb_strlen($q) >= 2): ?><?= glance('Results for “' . $q . '”', [['Documents', count($docs)], ['Processes', count($procs)], ['Glossary terms', count($terms)], ['Departments', count($depts)]]) ?><?php endif ?>
+  <?= glance('Documents by type', array_map(fn($k) => [type_badge($k), (int) ($byType[$k] ?? 0)], array_keys(DOC_TYPES)), true) ?>
 </aside>
 </div>
 <?php require __DIR__ . '/../components/app_close.php';

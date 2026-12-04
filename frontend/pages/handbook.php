@@ -87,10 +87,10 @@ require __DIR__ . '/../components/app_open.php';
 <?php endif ?>
 </div>
 <aside class="side-panel noprint" aria-label="Contents">
-  <div class="panel"><h2 class="ico c-blue"><?= icon('list') ?>Contents</h2>
+  <div class="panel"><h2>Contents</h2>
     <?php if ($procs): ?><ol class="toc"><?php foreach ($procs as $p): ?><li><a href="#p<?= $p['id'] ?>"><?= h($p['name']) ?></a></li><?php endforeach ?><?php if ($terms): ?><li><a href="#glossary">Glossary</a></li><?php endif ?></ol>
     <?php else: ?><?= empty_state('No processes have been written down for this department yet.', base_url('process-library'), 'Browse processes') ?><?php endif ?></div>
-  <?= glance('This department', 'book', 'green', [['Department', $dept['name']], ['Published processes', count($procs)], ['Positions', count($positions)], ['Glossary terms', count($terms)]]) ?>
+  <?= glance('This department', [['Department', $dept['name']], ['Published processes', count($procs)], ['Positions', count($positions)], ['Glossary terms', count($terms)]]) ?>
 </aside>
 </div>
 <?php require __DIR__ . '/../components/app_close.php';

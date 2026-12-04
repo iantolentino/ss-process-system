@@ -67,7 +67,7 @@ function term_form(array $depts, array $t = []): void { ?>
 $gs = db()->query("SELECT COUNT(*), SUM(department_id IS NULL), SUM(department_id IS NOT NULL), SUM(updated_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')) FROM glossary")->fetch(PDO::FETCH_NUM);
 ?>
 <aside class="side-panel" aria-label="About the glossary">
-  <?= glance('Glossary', 'tagi', 'amber', [['Terms', (int) $gs[0]], ['Company-wide', (int) $gs[1]], ['Department terms', (int) $gs[2]], ['Added or changed this month', (int) $gs[3]]]) ?>
+  <?= glance('Glossary', [['Terms', (int) $gs[0]], ['Company-wide', (int) $gs[1]], ['Department terms', (int) $gs[2]], ['Added or changed this month', (int) $gs[3]]]) ?>
 </aside>
 </div>
 <?php require __DIR__ . '/../components/app_close.php';

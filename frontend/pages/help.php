@@ -84,7 +84,7 @@ $acct->execute([$user['id']]);
 $acct = $acct->fetch();
 ?>
 <aside class="side-panel" aria-label="Your account">
-  <?= glance('Your account', 'user', 'blue', [['Name', $user['first_name'] . ' ' . $user['last_name']], ['Role', $user['role'] === 'support' ? 'Staff' : ucfirst($user['role'])],
+  <?= glance('Your account', [['Name', $user['first_name'] . ' ' . $user['last_name']], ['Role', $user['role'] === 'support' ? 'Staff' : ucfirst($user['role'])],
       ['Department', $acct['dept'] ?? 'None'], ['Last sign-in', $acct['last_login_at'] ? date('j M Y, H:i', strtotime($acct['last_login_at'])) : 'Never']]) ?>
 </aside>
 </div>

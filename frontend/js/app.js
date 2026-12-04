@@ -38,6 +38,9 @@ document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click'
 document.querySelectorAll('dialog [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog[data-autoopen]').forEach(d => d.showModal());
 
+// Filter bars marked data-autosubmit apply a drop-down or tick box as soon as it changes (text still applies on Enter).
+document.querySelectorAll('form[data-autosubmit]').forEach(f => f.addEventListener('change', e => { if (e.target.matches('select, input[type=checkbox]')) f.requestSubmit(); }));
+
 // Dark / light mode: remembered in this browser (head.php applies it before the page draws).
 document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';

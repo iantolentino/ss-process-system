@@ -57,27 +57,27 @@ $tiles = [
 
 <div class="home-grid">
 <?php if ($mentions): ?><div class="panel" id="mentions" data-animate>
-  <h2 class="ico c-violet"><?= icon('at') ?>You were mentioned</h2>
+  <h2>You were mentioned</h2>
   <ul class="plain" data-results="mentions"><?php foreach ($mentions as $m): ?><li><b><?= h($m['who']) ?></b> mentioned you on <a href="<?= base_url($m['entity'] . '?id=' . $m['entity_id'] . '#comments') ?>"><?= h($m['title']) ?></a> <span class="muted">· <?= h(substr($m['created_at'], 0, 16)) ?></span></li><?php endforeach ?></ul>
 </div>
 <?php endif ?>
 <?php if ($toRead): ?>
 <div class="panel" id="read" data-animate>
-  <h2 class="ico c-blue"><?= icon('eye') ?>Please read and confirm</h2>
+  <h2>Please read and confirm</h2>
   <ul class="plain rows"><?php foreach ($toRead as $d): ?><li><?= type_badge($d['type']) ?> <a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a></li><?php endforeach ?></ul>
 </div>
 <?php endif ?>
 
 <?php if ($fresh): ?>
 <div class="panel" id="new" data-animate>
-  <h2 class="ico c-green"><?= icon('spark') ?>New this week</h2>
+  <h2>New this week</h2>
   <ul class="plain rows" data-results="fresh"><?php foreach ($fresh as $n): ?><li><?= $n['kind'] === 'document' ? type_badge($n['type']) : '<span class="badge">Process</span>' ?> <a href="<?= base_url($n['kind'] . '?id=' . $n['id']) ?>"><?= h($n['title']) ?></a> <span class="muted meta"><?= $n['is_new'] ? 'new' : 'updated' ?> <?= h(date('j M', strtotime($n['at']))) ?></span></li><?php endforeach ?></ul>
 </div>
 <?php endif ?>
 
 <?php if ($isDocEditor && $due): ?>
 <div class="panel" id="review" data-animate>
-  <h2 class="ico c-amber"><?= icon('clock') ?>Documents to review</h2>
+  <h2>Documents to review</h2>
   <ul class="plain rows"><?php foreach ($due as $d): ?><li><?= type_badge($d['type']) ?> <a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a> <span class="badge meta <?= $d['overdue'] ? 'warn' : 'off' ?>"><?= $d['overdue'] ? 'Overdue ' : 'Due ' ?><?= h(date('j M', strtotime($d['review_due']))) ?></span></li><?php endforeach ?></ul>
 </div>
 <?php endif ?>
@@ -86,9 +86,9 @@ $tiles = [
 <?php if (!$toRead && !$mentions && !$fresh && !($isDocEditor && $due)) echo empty_state('You are all caught up.'); ?>
 
 <div class="panel" data-animate>
-  <h2 class="ico c-orange"><?= icon('grid') ?>Departments</h2>
+  <h2>Departments</h2>
   <div class="dept-links"><?php foreach ($depts as $d): ?>
-    <a class="c-<?= dept_color((int) $d['id']) ?>" href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><span class="dot"></span><span><?= h($d['name']) ?></span><b title="Processes"><?= (int) $d['n'] ?></b></a><?php endforeach ?>
+    <a href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><span><?= h($d['name']) ?></span><b title="Processes"><?= (int) $d['n'] ?></b></a><?php endforeach ?>
   </div>
 </div>
 </div>
@@ -107,7 +107,7 @@ if (!is_admin($user) && is_creator($user)) {   // managers and officers: their o
 }
 ?>
 <aside class="side-panel" aria-label="Library at a glance">
-  <div class="panel"><h2 class="ico c-violet"><?= icon('layers') ?>Library at a glance</h2><ul class="about">
+  <div class="panel"><h2>Library at a glance</h2><ul class="about">
     <li><small>Published documents</small><?= $libDocs ?></li>
     <li><small>Published processes</small><?= $libProcs ?></li>
     <?php if (is_admin($user)): ?><li><small>Waiting for approval</small><?= (int) $waitingCount ?></li>

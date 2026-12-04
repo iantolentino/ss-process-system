@@ -33,6 +33,7 @@ Stack: PHP 8 + MySQL, no build step. Recommended home: a **subdomain** (e.g. `pr
        - export DEPLOYPATH=/home/USER/process.yourcompany.com/
        - /bin/rsync -a --exclude='.git' --exclude='.env' --exclude='files/uploads' --exclude='logs' --exclude='database/backups' ./ $DEPLOYPATH
        - /usr/local/bin/php $DEPLOYPATH/database/migrate.php
+       - /usr/local/bin/php $DEPLOYPATH/database/backfill_text.php
    ```
 
    Replace `USER` and the folder. The PHP path differs per host (`/usr/local/bin/php`, or `/opt/cpanel/ea-php82/root/usr/bin/php`); run `which php` in Terminal to find it.
@@ -79,6 +80,7 @@ In *Terminal*, from the deployed folder:
 
 ```bash
 php database/migrate.php                      # creates all tables (safe to re-run)
+php database/backfill_text.php                # reads the text of uploaded files for search (safe to re-run)
 php database/seed.php admin@yourcompany.com 'A-long-password-here'   # 12 departments + first admin
 ```
 

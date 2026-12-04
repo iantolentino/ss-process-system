@@ -10,7 +10,7 @@ tok(){ curl -s -c "$1" -b "$1" "$B/$2" | grep -o 'name="csrf" value="[a-f0-9]*"'
 login(){ curl -s -c "$1" -b "$1" -o /dev/null -d "csrf=$(tok "$1" login)&email=$2&password=$3" "$B/login"; }
 code(){ curl -s -c "$1" -b "$1" -o /dev/null -w '%{http_code}' "${@:3}" "$B/$2"; }
 
-printf 'v1 text' > "$T/a.txt"; printf 'v2 text' > "$T/b.txt"; printf 'MZ' > "$T/bad.exe"; printf '<html><script>alert(1)</script></html>' > "$T/fake.pdf"
+printf 'v1 text' > "$T/a.txt"; printf 'v2 text\nquokka%s' "$S" > "$T/b.txt"; printf 'MZ' > "$T/bad.exe"; printf '<html><script>alert(1)</script></html>' > "$T/fake.pdf"
 login "$T/admin" "$ADMIN" "$APW"
 
 # --- users
@@ -46,7 +46,8 @@ V=$(echo "$PAGE" | grep -o 'download?v=[0-9]*' | head -1 | cut -d= -f2)
 CMP=$(curl -s -b "$T/emp" "$B/document?id=$DOC&compare=$V")
 check "compare shows removed+added lines" "$(echo "$CMP" | grep -o "dadd\">+ v2 text\|ddel\">- v1 text" | wc -l | tr -d " ")" 2
 check "no compare for oldest version" "$(curl -s -b "$T/emp" "$B/document?id=$DOC&compare=0" | grep -c "id=.compare.")" 0
-check "download works" "$(curl -s -b "$T/emp" "$B/download?v=$V")" "v2 text"
+check "download works" "$(curl -s -b "$T/emp" "$B/download?v=$V" | head -1)" "v2 text"
+check "search finds a word inside the file" "$(curl -s -b "$T/emp" "$B/search?q=quokka$S" | grep -c "Smoke Policy $S</a>")" 1
 check "uploads folder not web-readable" "$(curl -s -o /dev/null -w '%{http_code}' "$B/files/uploads/$DOC/x.txt")" 403
 check "employee cannot edit" "$(curl -s -c "$T/emp" -b "$T/emp" -o /dev/null -w '%{http_code}' -d "csrf=$(tok "$T/emp" "document?id=$DOC")&id=$DOC&title=Hacked&status=active" "$B/document")" 403
 curl -s -c "$T/own" -b "$T/own" -o /dev/null -d "csrf=$(tok "$T/own" "document?id=$DOC")&id=$DOC&title=Smoke+Policy+$S&status=archived" "$B/document"

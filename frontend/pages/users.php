@@ -95,9 +95,9 @@ $acc = db()->query("SELECT SUM(active = 1), SUM(active = 0), SUM(active = 1 AND 
 $byRole = db()->query("SELECT role, COUNT(*) FROM users WHERE active = 1 GROUP BY role")->fetchAll(PDO::FETCH_KEY_PAIR);
 ?>
 <aside class="side-panel" aria-label="About accounts">
-  <?= glance('Accounts', 'users', 'brown', [['Active', (string) (int) $acc[0]], ['Turned off', (string) (int) $acc[1]], ['Signed in this week', (string) (int) $acc[2]],
+  <?= glance('Accounts', [['Active', (string) (int) $acc[0]], ['Turned off', (string) (int) $acc[1]], ['Signed in this week', (string) (int) $acc[2]],
       ['Never signed in', (int) $acc[3] ? status_label((int) $acc[3] . ' ' . ((int) $acc[3] === 1 ? 'person' : 'people'), 'warn') : '0']], true) ?>
-  <?= glance('People by role', 'shield', 'blue', array_map(fn($r) => [$r === 'support' ? 'Staff' : ucfirst($r), (int) ($byRole[$r] ?? 0)], ROLES)) ?>
+  <?= glance('People by role', array_map(fn($r) => [$r === 'support' ? 'Staff' : ucfirst($r), (int) ($byRole[$r] ?? 0)], ROLES)) ?>
 </aside>
 </div>
 <?php require __DIR__ . '/../components/app_close.php';

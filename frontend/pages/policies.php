@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../../backend/services/documents.php';
 $user = require_login();
 $canEdit = can_edit_docs($user);
-$type = isset(DOC_TYPES[$_GET['type'] ?? '']) ? $_GET['type'] : 'policy';
+$type = isset(DOC_TYPES[$_GET['type'] ?? '']) ? $_GET['type'] : '';   // '' = all types
 
 $error = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -21,43 +21,63 @@ $q = trim($_GET['q'] ?? '');
 $cat = trim($_GET['category'] ?? '');
 $deptF = (int) ($_GET['dept'] ?? 0);
 [$vis, $visArgs] = doc_visibility_sql($user, isset($_GET['archived']));
-$sql = "SELECT d.id, d.title, d.category, dp.name AS dept, d.status, d.visibility, d.review_due, d.expires_on, d.audience, v.version_no, v.effective_date, v.uploaded_at
-        FROM documents d LEFT JOIN document_versions v ON v.id = d.current_version_id LEFT JOIN departments dp ON dp.id = d.department_id
-        WHERE d.type = ? AND $vis";
-$args = [$type, ...$visArgs];
+$from = "FROM documents d LEFT JOIN document_versions v ON v.id = d.current_version_id LEFT JOIN departments dp ON dp.id = d.department_id WHERE $vis";
+$args = $visArgs;
+if ($type !== '') { $from .= ' AND d.type = ?'; $args[] = $type; }
 // Per tab: how many there are, and how many were published in the last 7 days (so a new memo is not missed).
 $tabCount = db()->prepare("SELECT d.type, COUNT(*) AS n, SUM(COALESCE(v.decided_at, v.uploaded_at) > NOW() - INTERVAL 7 DAY AND d.status = 'active') AS fresh
     FROM documents d LEFT JOIN document_versions v ON v.id = d.current_version_id WHERE $vis GROUP BY d.type");
 $tabCount->execute($visArgs);
 $tabCount = array_column($tabCount->fetchAll(), null, 'type');
-if ($q !== '') { $sql .= ' AND (d.title LIKE ? OR d.category LIKE ?)'; array_push($args, "%$q%", "%$q%"); }
-if ($cat !== '') { $sql .= ' AND d.category = ?'; $args[] = $cat; }
-if ($deptF) { $sql .= ' AND d.department_id = ?'; $args[] = $deptF; }
+if ($q !== '') { $from .= ' AND (d.title LIKE ? OR d.category LIKE ? OR v.content_text LIKE ?)'; array_push($args, "%$q%", "%$q%", "%$q%"); }
+if ($cat !== '') { $from .= ' AND d.category = ?'; $args[] = $cat; }
+if ($deptF) { $from .= ' AND d.department_id = ?'; $args[] = $deptF; }
+// Sortable columns (whitelisted). Dates sort newest first unless asked otherwise.
+const SORTS = ['title' => 'd.title', 'type' => 'd.type', 'dept' => 'dp.name', 'effective' => 'v.effective_date', 'updated' => 'updated'];
+$sort = isset(SORTS[$_GET['sort'] ?? '']) ? $_GET['sort'] : 'title';
+$dir = ($_GET['dir'] ?? (in_array($sort, ['effective', 'updated'], true) ? 'desc' : 'asc')) === 'desc' ? 'desc' : 'asc';
+$cnt = db()->prepare("SELECT COUNT(*) $from");
+$cnt->execute($args);
+$pgTotal = (int) $cnt->fetchColumn();
 const PER_PAGE = 50;
 $pg = max(1, (int) ($_GET['p'] ?? 1));
-$st = db()->prepare($sql . ' ORDER BY d.title LIMIT ' . (PER_PAGE + 1) . ' OFFSET ' . ($pg - 1) * PER_PAGE);
+$st = db()->prepare("SELECT d.id, d.type, d.title, d.category, dp.name AS dept, d.status, d.visibility, d.review_due, d.expires_on, d.audience, v.version_no, v.effective_date,
+                            COALESCE(v.decided_at, v.uploaded_at) AS updated $from ORDER BY " . SORTS[$sort] . " $dir, d.title LIMIT " . (PER_PAGE + 1) . ' OFFSET ' . ($pg - 1) * PER_PAGE);
 $st->execute($args);
 $docs = $st->fetchAll();
 $pgMore = count($docs) > PER_PAGE;
 $docs = array_slice($docs, 0, PER_PAGE);
 $pgPath = 'policies';
-$pgParams = array_filter(['type' => $type, 'q' => $q, 'category' => $cat, 'dept' => $deptF ?: '', 'archived' => isset($_GET['archived']) ? 1 : '']);
+$filters = array_filter(['type' => $type, 'q' => $q, 'category' => $cat, 'dept' => $deptF ?: '', 'archived' => isset($_GET['archived']) ? 1 : '']);
+$pgParams = $filters + array_filter(['sort' => $sort === 'title' ? '' : $sort, 'dir' => $_GET['dir'] ?? '']);
 $depts = db()->query('SELECT id, name FROM departments ORDER BY sort')->fetchAll();
 $cats = db()->query("SELECT DISTINCT category FROM documents WHERE category <> '' ORDER BY category")->fetchAll(PDO::FETCH_COLUMN);
 
 $title = 'Policies & forms';
 require __DIR__ . '/../components/app_open.php';
-$qs = fn(string $t) => base_url('policies?type=' . $t);
+$url = fn(array $over) => base_url('policies' . (($p = http_build_query(array_filter(array_merge($pgParams, $over), fn($v) => $v !== '' && $v !== null))) ? "?$p" : ''));
+$allN = array_sum(array_map(fn($c) => (int) $c['n'], $tabCount));
+$allNew = array_sum(array_map(fn($c) => (int) $c['fresh'], $tabCount));
+// Column header that sorts by $key; a second click reverses the order.
+$th = function (string $key, string $label) use ($sort, $dir, $url) {
+    $on = $sort === $key; $next = $on ? ($dir === 'asc' ? 'desc' : 'asc') : (in_array($key, ['effective', 'updated'], true) ? 'desc' : 'asc');
+    return '<th' . ($on ? ' aria-sort="' . ($dir === 'asc' ? 'ascending' : 'descending') . '"' : '') . '><a class="sort" href="' . h($url(['sort' => $key, 'dir' => $next, 'p' => ''])) . '">'
+        . h($label) . ($on ? ($dir === 'asc' ? ' ↑' : ' ↓') : '') . '</a></th>';
+};
+$chip = fn(string $label, string $value, string $key) => '<a class="chip" href="' . h($url([$key => '', 'p' => ''])) . '" aria-label="Remove filter ' . h($label) . '"><span>' . h($label) . ':</span> “' . h($value) . '” ×</a>';
 ?>
 <div class="page-head"><h1 class="title" data-animate>Policies &amp; forms</h1>
   <?php if ($canEdit): ?><button class="btn inline" type="button" data-open="sheet-add"><?= icon('plus') ?>Add a document</button><?php endif ?></div>
 <div class="with-side"><div>
-<nav class="tabs" aria-label="Document type"><?php foreach (DOC_TYPES as $k => $label): ?>
-  <a href="<?= $qs($k) ?>" class="<?= $k === $type ? 'active' : '' ?>"><?= type_badge($k) ?> <?= h($label) ?> <span class="muted"><?= (int) ($tabCount[$k]['n'] ?? 0) ?></span><?php if (!empty($tabCount[$k]['fresh'])): ?> <span class="badge new"><?= (int) $tabCount[$k]['fresh'] ?> new</span><?php endif ?></a><?php endforeach ?></nav>
+<nav class="tabs" aria-label="Document type">
+  <a href="<?= h($url(['type' => '', 'p' => ''])) ?>" class="<?= $type === '' ? 'active' : '' ?>">All types <span class="muted"><?= $allN ?></span><?php if ($allNew): ?> <span class="badge new"><?= $allNew ?> new</span><?php endif ?></a>
+  <?php foreach (DOC_TYPES as $k => $label): ?>
+  <a href="<?= h($url(['type' => $k, 'p' => ''])) ?>" class="<?= $k === $type ? 'active' : '' ?>"><?= h($label) ?> <span class="muted"><?= (int) ($tabCount[$k]['n'] ?? 0) ?></span><?php if (!empty($tabCount[$k]['fresh'])): ?> <span class="badge new"><?= (int) $tabCount[$k]['fresh'] ?> new</span><?php endif ?></a><?php endforeach ?></nav>
 
-<form class="toolbar" method="get">
-  <input type="hidden" name="type" value="<?= h($type) ?>">
-  <input class="form-input" name="q" placeholder="Search title or category" value="<?= h($q) ?>">
+<form class="toolbar" method="get" data-autosubmit>
+  <?php if ($type !== ''): ?><input type="hidden" name="type" value="<?= h($type) ?>"><?php endif ?>
+  <?php if ($sort !== 'title'): ?><input type="hidden" name="sort" value="<?= h($sort) ?>"><input type="hidden" name="dir" value="<?= h($dir) ?>"><?php endif ?>
+  <input class="form-input" type="search" name="q" placeholder="Search title, category or words in the document" aria-label="Search title, category or words in the document" value="<?= h($q) ?>">
   <select class="form-input" name="dept" aria-label="Department"><option value="">All departments</option>
     <?php foreach ($depts as $d): ?><option value="<?= $d['id'] ?>" <?= $d['id'] == $deptF ? 'selected' : '' ?>><?= h($d['name']) ?></option><?php endforeach ?></select>
   <select class="form-input" name="category" aria-label="Category"><option value="">All categories</option>
@@ -65,6 +85,13 @@ $qs = fn(string $t) => base_url('policies?type=' . $t);
   <?php if ($canEdit): ?><label class="muted" style="align-self:center"><input type="checkbox" name="archived" value="1" <?= isset($_GET['archived']) ? 'checked' : '' ?>> show archived</label><?php endif ?>
   <button class="btn inline" type="submit">Search</button>
 </form>
+<?php if ($filters !== ($type !== '' ? ['type' => $type] : [])): ?>
+<div class="chips" aria-label="Active filters">
+  <?= $q !== '' ? $chip('Search', $q, 'q') : '' ?><?= $deptF ? $chip('Department', array_column($depts, 'name', 'id')[$deptF] ?? '?', 'dept') : '' ?>
+  <?= $cat !== '' ? $chip('Category', $cat, 'category') : '' ?><?= isset($_GET['archived']) ? $chip('Showing', 'archived too', 'archived') : '' ?>
+  <a class="linkbtn" href="<?= h(base_url('policies' . ($type !== '' ? '?type=' . $type : ''))) ?>">Clear all</a>
+</div>
+<?php endif ?>
 
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 <?php if ($canEdit): ?>
@@ -113,18 +140,21 @@ $qs = fn(string $t) => base_url('policies?type=' . $t);
 </dialog>
 <?php endif ?>
 
+<p class="muted count-line"><?= $pgTotal ? 'Showing ' . (($pg - 1) * PER_PAGE + 1) . '–' . min($pg * PER_PAGE, $pgTotal) . ' of ' . $pgTotal : 'No documents' ?></p>
 <div class="panel table-wrap tight"><table class="tbl" data-animate>
-  <tr><th>Title</th><th>Department</th><th>Version</th><th>Review due</th></tr>
+  <tr><?= $th('title', 'Title') ?><?php if ($type === ''): ?><?= $th('type', 'Type') ?><?php endif ?><?= $th('dept', 'Department') ?><th>Version</th><?= $th('effective', 'Effective') ?><?= $th('updated', 'Last updated') ?><th>Review due</th></tr>
   <?php foreach ($docs as $d): $over = $d['review_due'] && $d['review_due'] < date('Y-m-d'); ?>
   <tr>
     <td><a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a><?= vis_badge($d['visibility']) ?>
       <?php if ($d['status'] !== 'active'): ?> <span class="badge off"><?= h(STATUS_WORDS[$d['status']] ?? $d['status']) ?></span><?php endif ?>
       <?php if ($d['expires_on'] && $d['expires_on'] < date('Y-m-d')): ?> <span class="badge warn">expired <?= h($d['expires_on']) ?></span><?php endif ?>
       <?php if ($d['audience']): ?><div class="muted">For: <?= h($d['audience']) ?></div><?php endif ?></td>
+    <?php if ($type === ''): ?><td><?= type_badge($d['type']) ?></td><?php endif ?>
     <td><?= h($d['dept'] ?? 'Company-wide') ?></td><td><?= h($d['version_no'] ?? '—') ?></td>
+    <td class="num"><?= $d['effective_date'] ? h(date('j M Y', strtotime($d['effective_date']))) : '—' ?></td><td class="num"><?= $d['updated'] ? h(date('j M Y', strtotime($d['updated']))) : '—' ?></td>
     <td><?= $d['review_due'] ? '<span class="badge ' . ($over ? 'warn' : '') . '">' . h($d['review_due']) . '</span>' : '—' ?></td>
   </tr>
-  <?php endforeach; if (!$docs): ?><tr><td colspan="4" class="muted">No <?= h(strtolower(DOC_TYPES[$type])) ?> found.</td></tr><?php endif ?>
+  <?php endforeach; if (!$docs): ?><tr><td colspan="7" class="muted">No <?= h(strtolower($type !== '' ? DOC_TYPES[$type] : 'documents')) ?> match<?= $filters !== ($type !== '' ? ['type' => $type] : []) ? ' these filters. Remove a filter above, or search for one shorter word.' : ' yet.' ?></td></tr><?php endif ?>
 </table></div>
 <?php require __DIR__ . '/../components/pager.php'; ?>
 </div>
@@ -144,8 +174,8 @@ $statusRows = [['Published', (int) ($byStatus['active'] ?? 0)]];
 if ($canEdit) array_push($statusRows, ['Draft', (int) ($byStatus['draft'] ?? 0)], ['Archived', (int) ($byStatus['archived'] ?? 0)], ['Waiting for approval', (int) $pc->fetchColumn()]);
 ?>
 <aside class="side-panel" aria-label="About these documents">
-  <?= glance('Documents by status', 'shield', 'green', $statusRows) ?>
-  <?= glance('Review dates', 'clock', 'amber', [
+  <?= glance('Documents by status', $statusRows) ?>
+  <?= glance('Review dates', [
       ['Overdue', $over ? status_label("$over document" . ($over === 1 ? '' : 's'), 'bad') : '0'],
       ['Due in the next 30 days', $soon ? status_label("$soon document" . ($soon === 1 ? '' : 's'), 'warn') : '0'],
       ['No review date set', (string) $noDate]], true) ?>
