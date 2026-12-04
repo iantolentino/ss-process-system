@@ -22,7 +22,7 @@ check "memo created with fields" "$(mcode -F type=memo -F "title=Memo $S" -F ver
 MID=$($M "SELECT id FROM documents WHERE title='Memo $S'")
 check "memo fields stored" "$($M "SELECT CONCAT(memo_from,'|',audience,'|',expires_on) FROM documents WHERE id=$MID")" "CEO|All staff|2026-02-01"
 check "memo shows expired + audience in list" "$(curl -s -b "$T/emp" "$B/policies?type=memo&q=Memo+$S" | grep -c 'expired 2026-02-01')" 1
-check "memo page shows from/for" "$(curl -s -b "$T/emp" "$B/document?id=$MID" | grep -c 'from CEO')" 1
+check "memo page shows from/for" "$(curl -s -b "$T/emp" "$B/document?id=$MID" | grep -c 'Memo from</dt><dd>CEO')" 1
 check "bad expiry rejected" "$(mcode -F type=memo -F "title=Bad $S" -F version_no=1 -F effective_date=2026-01-01 -F expires_on=nope -F "file=@$T/m.txt")" 200
 check "no half-made document after bad expiry" "$($M "SELECT COUNT(*) FROM documents WHERE title='Bad $S'")" 0
 mcode -F type=policy -F "title=Pol $S" -F version_no=1 -F effective_date=2026-01-01 -F "memo_from=ignored" -F "file=@$T/p.txt" >/dev/null

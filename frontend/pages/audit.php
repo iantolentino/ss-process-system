@@ -103,8 +103,8 @@ require __DIR__ . '/../components/app_open.php';
 ?>
 <div class="page-head"><div>
   <h1 class="title" data-animate>Activity log</h1>
-  <p class="lead">A record of who did what and when: sign-ins, uploads, new versions, edits and downloads. Entries can never be changed or deleted. <?= number_format($total) ?> entries match your filters.</p>
 </div></div>
+<div class="with-side"><div>
 
 <form class="toolbar" method="get">
   <select class="form-input" name="user" aria-label="Person"><option value="">Anyone</option>
@@ -140,4 +140,17 @@ require __DIR__ . '/../components/app_open.php';
   <?php if ($page > 1): ?> · <a href="<?= base_url('audit?' . $qs(['p' => $page - 1])) ?>">← Newer</a><?php endif ?>
   <?php if ($page < $pages): ?> · <a href="<?= base_url('audit?' . $qs(['p' => $page + 1])) ?>">Older →</a><?php endif ?></p>
 <?php endif ?>
+</div>
+<?php
+// Right column: what happened today and this month (all activity; confidential items are counted, never named).
+$kinds = "SUM(action = 'login'), SUM(action IN ('download','view')), SUM(action NOT IN ('login','logout','download','view','export')), SUM(action = 'approved')";
+$today = db()->query("SELECT $kinds FROM audit_log WHERE at >= CURDATE()")->fetch(PDO::FETCH_NUM);
+$mon = db()->query("SELECT SUM(entity = 'document' AND action NOT IN ('download','view')), SUM(entity = 'process'), SUM(entity = 'user' AND action = 'create'), SUM(action = 'export')
+                    FROM audit_log WHERE at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')")->fetch(PDO::FETCH_NUM);
+?>
+<aside class="side-panel" aria-label="Activity summary">
+  <?= glance('Today', 'clock', 'violet', [['Sign-ins', (int) $today[0]], ['Downloads and views', (int) $today[1]], ['Changes', (int) $today[2]], ['Approvals', (int) $today[3]]]) ?>
+  <?= glance('This month', 'cal', 'blue', [['Documents changed', (int) $mon[0]], ['Processes changed', (int) $mon[1]], ['People added', (int) $mon[2]], ['Exports', (int) $mon[3]]]) ?>
+</aside>
+</div>
 <?php require __DIR__ . '/../components/app_close.php';

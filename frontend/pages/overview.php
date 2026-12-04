@@ -35,6 +35,7 @@ require __DIR__ . '/../components/app_open.php';
   </form>
   <button class="btn ghost inline" type="button" onclick="print()"><?= icon('print') ?>Print</button>
 </div></div>
+<div class="with-side"><div>
 
 <div class="panel" data-animate>
   <h2>Processes per department</h2>
@@ -61,4 +62,19 @@ require __DIR__ . '/../components/app_open.php';
   </table></div>
 </div>
 <?php endforeach; if (!$shown && $depts): ?><div class="empty">No <?= h(strtolower(CADENCE[$c] ?? '')) ?> processes have been written down yet.</div><?php endif ?>
+</div>
+<?php
+$withProcs = array_filter($depts, fn($d) => array_sum($d['n']) > 0);
+uasort($withProcs, fn($a, $b) => array_sum($b['n']) <=> array_sum($a['n']));
+$most = $withProcs ? reset($withProcs) : null; $least = $withProcs ? end($withProcs) : null;
+$chk = db()->query("SELECT SUM(p.last_reviewed_at >= NOW() - INTERVAL 6 MONTH), SUM(p.last_reviewed_at < NOW() - INTERVAL 6 MONTH), SUM(p.last_reviewed_at IS NULL)
+                    FROM processes p WHERE p.status = 'active' AND p.kind = 'process' AND " . secret_sql($user, 'p', 'created_by'))->fetch(PDO::FETCH_NUM);
+?>
+<aside class="side-panel" aria-label="About the departments">
+  <?= glance('Departments', 'grid', 'orange', [['Departments', (int) db()->query('SELECT COUNT(*) FROM departments')->fetchColumn()], ['With published processes', count($withProcs)],
+      ['Most processes', $most ? $most['name'] . ' (' . array_sum($most['n']) . ')' : '—'], ['Fewest processes', $least ? $least['name'] . ' (' . array_sum($least['n']) . ')' : '—']]) ?>
+  <?= glance('Process check-ups', 'check', 'amber', [['Checked in the last 6 months', (string) (int) $chk[0]],
+      ['Not checked for 6+ months', (int) $chk[1] ? status_label((string) (int) $chk[1], 'warn') : '0'], ['Never checked', (int) $chk[2] ? status_label((string) (int) $chk[2], 'bad') : '0']], true) ?>
+</aside>
+</div>
 <?php require __DIR__ . '/../components/app_close.php';

@@ -16,7 +16,7 @@ $show = fn(string $b) => $names === '' ? nl2br(h($b)) : preg_replace("/@($names)
 ?>
 <div class="panel comments" id="comments" data-animate>
   <h2>Comments <span class="muted">· <?= array_sum(array_map('count', $threads)) ?></span></h2>
-  <p class="help">Seen by you, the owner, the admins and anyone you @mention. Type @ and a full name, or pick a name below.</p>
+  <p class="help">Visible to you, the owner, admins and anyone you @mention.</p>
   <?php foreach ($threads as $root => $t): ?>
   <div class="thread">
     <?php foreach ($t as $c): ?>

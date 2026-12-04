@@ -95,11 +95,10 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
   <?php endif ?>
   <?php if ($canEdit && $tpl): ?>
   <div class="panel noprint"><h2>Templates of this department <span class="muted">· <?= count($tpl) ?></span></h2>
-    <p class="help">Reusable starting points. They are not shown to staff as processes.</p><?php $procTable($tpl, true) ?></div>
+<?php $procTable($tpl, true) ?></div>
   <?php endif ?>
   <?php if ($canEdit && $arch): ?>
-  <details class="panel noprint"><summary>Removed (<?= count($arch) ?>)</summary>
-    <p class="help">Hidden from staff but kept with every version. Open one and press Restore to bring it back.</p><?php $procTable($arch, true) ?></details>
+  <details class="panel noprint"><summary>Removed (<?= count($arch) ?>)</summary><?php $procTable($arch, true) ?></details>
   <?php endif ?>
 
   </section>
@@ -145,6 +144,10 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
       <?php if (can_edit_docs($user)): ?><a class="btn ghost inline" href="<?= base_url('policies?add=1&dept=' . $dept['id']) ?>"><?= icon('upload') ?>Add a policy or form</a><?php endif ?>
       <a class="btn ghost inline" href="<?= base_url('handbook?dept=' . $dept['slug']) ?>"><?= icon('print') ?>Print handbook</a>
     </div></div>
+    <?php $lastUpd = db()->prepare("SELECT MAX(v.created_at) FROM processes p JOIN process_versions v ON v.id = p.current_version_id WHERE p.department_id = ? AND p.status = 'active'");
+          $lastUpd->execute([$dept['id']]); $lastUpd = $lastUpd->fetchColumn(); ?>
+    <?= glance('Department at a glance', 'grid', 'green', [['Published processes', count(array_filter($rows, fn($r) => $r['status'] === 'active'))],
+        ['Policies & forms', count($deptDocs)], ['Positions', count($positions)], ['Last process update', $lastUpd ? date('j M Y', strtotime($lastUpd)) : 'None yet']]) ?>
   </aside>
   </div></div>
 
@@ -153,10 +156,26 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
     $depts = db()->query("SELECT d.*, (SELECT COUNT(*) FROM processes p WHERE p.department_id = d.id AND p.status = 'active' AND p.kind = 'process' AND " . secret_sql($user, 'p', 'created_by') . ") AS n FROM departments d ORDER BY d.sort")->fetchAll();
   ?>
   <div class="page-head"><h1 class="title" data-animate>Processes</h1></div>
+  <div class="with-side"><div>
   <div class="cards">
     <?php foreach ($depts as $d): ?>
     <a class="card c-<?= dept_color((int) $d['id']) ?>" data-animate href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><h2><?= h($d['name']) ?></h2><div class="big"><?= (int) $d['n'] ?></div><p>process<?= $d['n'] == 1 ? '' : 'es' ?></p></a>
     <?php endforeach ?>
+  </div>
+  </div>
+  <?php
+    $sv = secret_sql($user, 'p', 'created_by');
+    $byCad = db()->query("SELECT p.cadence, COUNT(*) FROM processes p WHERE p.status = 'active' AND p.kind = 'process' AND $sv GROUP BY p.cadence")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $chk = db()->query("SELECT SUM(p.last_reviewed_at >= NOW() - INTERVAL 6 MONTH), SUM(p.last_reviewed_at < NOW() - INTERVAL 6 MONTH), SUM(p.last_reviewed_at IS NULL)
+                        FROM processes p WHERE p.status = 'active' AND p.kind = 'process' AND $sv")->fetch(PDO::FETCH_NUM);
+    $drafts = is_admin($user) ? (int) db()->query("SELECT COUNT(*) FROM processes p WHERE p.status = 'draft' AND p.kind = 'process' AND $sv")->fetchColumn() : null;
+  ?>
+  <aside class="side-panel" aria-label="About the processes">
+    <?= glance('Processes by how often', 'flow', 'pink', array_map(fn($k) => ['<span class="cad cad-' . $k . '">' . h(CADENCE[$k]) . '</span>', (int) ($byCad[$k] ?? 0)], array_keys(CADENCE)), true) ?>
+    <?= glance('Process check-ups', 'check', 'amber', array_merge([['Checked in the last 6 months', (string) (int) $chk[0]],
+        ['Not checked for 6+ months', (int) $chk[1] ? status_label((string) (int) $chk[1], 'warn') : '0'], ['Never checked', (int) $chk[2] ? status_label((string) (int) $chk[2], 'bad') : '0']],
+        $drafts === null ? [] : [['Drafts', (string) $drafts]]), true) ?>
+  </aside>
   </div>
 <?php endif ?>
 <?php require __DIR__ . '/../components/app_close.php';

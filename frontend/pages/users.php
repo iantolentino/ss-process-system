@@ -44,8 +44,8 @@ require __DIR__ . '/../components/app_open.php';
 ?>
 <div class="page-head"><div>
   <h1 class="title" data-animate>People &amp; roles</h1>
-  <p class="lead">Everyone who can sign in, and what each person is allowed to do. People are turned off, never deleted, so their history stays attached to their name.</p>
 </div><div class="actions"><a class="btn inline" href="<?= base_url('users?new=1') ?>">Add a person</a></div></div>
+<div class="with-side"><div>
 
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 <?php if ($showForm): $e = $editing ?? ['active' => 1, 'role' => 'support']; ?>
@@ -62,14 +62,14 @@ require __DIR__ . '/../components/app_open.php';
       <select class="form-input" name="role"><?php foreach (ROLES as $r): if ($r === 'superadmin' && $user['role'] !== 'superadmin' && ($e['role'] ?? '') !== 'superadmin') continue; ?><option value="<?= h($r) ?>" <?= ($e['role'] ?? '') === $r ? 'selected' : '' ?>><?= h(ROLE_LABELS[$r] ?? $r) ?></option><?php endforeach ?></select></div>
     <div class="form-group"><label class="form-label">Department</label>
       <select class="form-input" name="department_id"><option value="">—</option>
-        <?php foreach ($depts as $d): ?><option value="<?= $d['id'] ?>" <?= ($e['department_id'] ?? '') == $d['id'] ? 'selected' : '' ?>><?= h($d['name']) ?></option><?php endforeach ?></select><p class="help">Required for managers and officers.</p></div>
+        <?php foreach ($depts as $d): ?><option value="<?= $d['id'] ?>" <?= ($e['department_id'] ?? '') == $d['id'] ? 'selected' : '' ?>><?= h($d['name']) ?></option><?php endforeach ?></select></div>
     <div class="form-group"><label class="form-label">Position</label>
       <select class="form-input" name="position_id"><option value="">—</option>
         <?php $dn = array_column($depts, 'name', 'id'); foreach ($positions as $i => $p): if ($i === 0 || $positions[$i - 1]['department_id'] !== $p['department_id']): ?><?= $i ? '</optgroup>' : '' ?><optgroup label="<?= h($dn[$p['department_id']] ?? '') ?>"><?php endif ?><option value="<?= $p['id'] ?>" <?= ($e['position_id'] ?? '') == $p['id'] ? 'selected' : '' ?>><?= h($p['title']) ?><?= $p['holder_name'] ? ' — ' . h($p['holder_name']) : '' ?></option><?php endforeach; if ($positions): ?></optgroup><?php endif ?></select><p class="help">Optional. Must be in the person's department; used for their checklist.</p></div>
     <div class="form-group"><label class="form-label"><?= !empty($e['id']) ? 'New password' : 'Starting password' ?></label>
       <input class="form-input" type="password" name="password" autocomplete="new-password"><p class="help"><?= !empty($e['id']) ? 'Leave blank to keep the current one.' : 'At least 8 characters. They can change it with "Forgot password".' ?></p></div>
     <div class="form-group"><label class="form-label">Account</label>
-      <label><input type="checkbox" name="active" value="1" <?= !empty($e['active']) ? 'checked' : '' ?>> Can sign in</label><p class="help">Untick to turn the account off.</p></div>
+      <label><input type="checkbox" name="active" value="1" <?= !empty($e['active']) ? 'checked' : '' ?>> Can sign in</label></div>
   </div>
   <button class="btn inline" type="submit">Save</button>
   <a class="btn ghost inline" href="<?= base_url('users') ?>">Cancel</a>
@@ -89,4 +89,15 @@ require __DIR__ . '/../components/app_open.php';
   <?php endforeach ?>
 </table></div>
 <?php require __DIR__ . '/../components/pager.php'; ?>
+</div>
+<?php
+$acc = db()->query("SELECT SUM(active = 1), SUM(active = 0), SUM(active = 1 AND last_login_at >= NOW() - INTERVAL 7 DAY), SUM(active = 1 AND last_login_at IS NULL) FROM users")->fetch(PDO::FETCH_NUM);
+$byRole = db()->query("SELECT role, COUNT(*) FROM users WHERE active = 1 GROUP BY role")->fetchAll(PDO::FETCH_KEY_PAIR);
+?>
+<aside class="side-panel" aria-label="About accounts">
+  <?= glance('Accounts', 'users', 'brown', [['Active', (string) (int) $acc[0]], ['Turned off', (string) (int) $acc[1]], ['Signed in this week', (string) (int) $acc[2]],
+      ['Never signed in', (int) $acc[3] ? status_label((int) $acc[3] . ' ' . ((int) $acc[3] === 1 ? 'person' : 'people'), 'warn') : '0']], true) ?>
+  <?= glance('People by role', 'shield', 'blue', array_map(fn($r) => [$r === 'support' ? 'Staff' : ucfirst($r), (int) ($byRole[$r] ?? 0)], ROLES)) ?>
+</aside>
+</div>
 <?php require __DIR__ . '/../components/app_close.php';

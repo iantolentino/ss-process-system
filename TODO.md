@@ -16,7 +16,7 @@ Legend: `[-]` deferred on purpose · `[ ]` todo · `[~]` in progress · `[x]` do
 11. [x] No new data is coming: users are added in the app (People & roles); `database/import_legacy_users.php` is optional. Employee data is never pushed to GitHub
 12. [x] Public repo, code only
 13. [x] Domain: owner will use a different domain than stratastaff.com (set `APP_URL`; nothing is hard-coded)
-14. [x] Brand: redesigned to a shadcn-style look (tokens at the top of `frontend/css/base.css`)
+14. [x] Brand: approved design 4 Dec 2026: old layout + Strata logo + Notion-style type and colours (`docs/REDESIGN.md`, preview `docs/mockups/merged.html`)
 
 ## Phase 0 — Setup
 - [x] Decide stack: PHP 8 + MySQL; ponytail = DietrichGebert/ponytail

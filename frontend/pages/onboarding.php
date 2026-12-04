@@ -54,42 +54,46 @@ require __DIR__ . '/../components/app_open.php';
 $weekLabel = fn($w) => $w === 0 ? 'Ongoing' : "Week $w";
 ?>
 <div class="page-head"><div>
-  <h1 class="title" data-animate>Onboarding checklist <span class="muted">· <?= h($dept['name']) ?></span></h1>
-  <p class="lead"><?= $mine ? 'Things to do in your first weeks. Tick each one when you are done; your progress is saved.' : 'The checklist new people in this department work through.' ?></p>
+  <h1 class="title" data-animate>Onboarding checklist</h1>
 </div></div>
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 
+<div class="with-side"><div>
 <?php if ($mine): ?>
   <?php if ($items): $pct = (int) round($done / count($items) * 100); ?>
-  <p class="muted"><strong><?= $done ?> of <?= count($items) ?> done</strong> (<?= $pct ?>%)</p>
-  <div class="bar" role="progressbar" aria-valuenow="<?= $pct ?>" aria-valuemin="0" aria-valuemax="100"><span style="width:<?= $pct ?>%"></span></div>
-  <?php foreach ($weeks as $w => $list): ?>
-  <div class="panel" data-animate><h2><?= $weekLabel($w) ?></h2>
-    <?php foreach ($list as $i): ?>
-    <form method="post" class="check">
-      <input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="action" value="toggle"><input type="hidden" name="item_id" value="<?= $i['id'] ?>">
-      <label><input type="checkbox" name="done" value="1" <?= $i['done_at'] ? 'checked' : '' ?> onchange="this.form.submit()">
-        <span class="<?= $i['done_at'] ? 'done' : '' ?>"><strong><?= h($i['title']) ?></strong></span></label>
-      <?php if ($i['position']): ?><span class="badge off"><?= h($i['position']) ?></span><?php endif ?>
-      <?php if ($i['detail']): ?><div class="muted"><?= nl2br(h($i['detail'])) ?></div><?php endif ?>
-      <div class="muted">
-        <?php if ($i['process_name']): ?>Process: <a href="<?= base_url('process?id=' . $i['process_id']) ?>"><?= h($i['process_name']) ?></a> <?php endif ?>
-        <?php if ($i['doc_title']): ?>Read: <a href="<?= base_url('document?id=' . $i['document_id']) ?>"><?= h($i['doc_title']) ?></a><?php endif ?></div>
-    </form>
+  <div class="panel">
+    <div class="ck-progress"><b><?= $done ?> of <?= count($items) ?> done</b><span class="muted"><?= $pct ?>%</span></div>
+    <div class="bar" role="progressbar" aria-label="Checklist progress" aria-valuenow="<?= $pct ?>" aria-valuemin="0" aria-valuemax="100"><span style="width:<?= $pct ?>%"></span></div>
+    <?php foreach ($weeks as $w => $list): $wDone = count(array_filter($list, fn($i) => $i['done_at'])); ?>
+    <section class="ck-group">
+      <div class="ck-head"><h2 class="ico <?= $w === 0 ? 'c-violet' : ($w === 1 ? 'c-blue' : 'c-green') ?>"><?= icon($w === 0 ? 'clock' : 'cal') ?><?= $weekLabel($w) ?></h2><span class="muted"><?= $wDone ?> of <?= count($list) ?> done</span></div>
+      <?php foreach ($list as $i): ?>
+      <form method="post" class="check">
+        <input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="action" value="toggle"><input type="hidden" name="item_id" value="<?= $i['id'] ?>">
+        <label><input type="checkbox" name="done" value="1" <?= $i['done_at'] ? 'checked' : '' ?> onchange="this.form.submit()">
+          <span class="<?= $i['done_at'] ? 'done' : '' ?>"><?= h($i['title']) ?></span></label>
+        <?php if ($i['position'] || $i['detail'] || $i['process_name'] || $i['doc_title']): ?>
+        <div class="ck-meta">
+          <?php if ($i['position']): ?><span class="badge off">For: <?= h($i['position']) ?></span><?php endif ?>
+          <?php if ($i['detail']): ?><span><?= nl2br(h($i['detail'])) ?></span><?php endif ?>
+          <?php if ($i['process_name']): ?><span>Process: <a href="<?= base_url('process?id=' . $i['process_id']) ?>"><?= h($i['process_name']) ?></a></span><?php endif ?>
+          <?php if ($i['doc_title']): ?><span>Read: <a href="<?= base_url('document?id=' . $i['document_id']) ?>"><?= h($i['doc_title']) ?></a></span><?php endif ?>
+        </div><?php endif ?>
+        <noscript><button class="btn ghost inline sm" type="submit">Save</button></noscript>
+      </form>
+      <?php endforeach ?>
+    </section>
     <?php endforeach ?>
   </div>
-  <?php endforeach ?>
-  <p class="muted">Need background? Open the <a href="<?= base_url('handbook?dept=' . $slug) ?>">department handbook</a> or the <a href="<?= base_url('glossary') ?>">glossary</a>.</p>
-  <?php else: ?><div class="empty">No checklist has been set up for your department yet. Ask your manager, or open <a href="<?= base_url('handbook?dept=' . $slug) ?>">Start here</a> to read how the team works.</div><?php endif ?>
+  <?php else: ?><?= empty_state('No checklist has been set up for your department yet. Ask your manager, or read the department handbook to see how the team works.', base_url('handbook?dept=' . $slug), 'Open the handbook') ?><?php endif ?>
 <?php endif ?>
 
 <?php if ($manage): ?>
 <div class="panel" data-animate>
   <h2>Team progress</h2>
-  <p class="help">How far each person in the department has got.</p>
-  <table class="tbl"><tr><th>Person</th><th>Position</th><th>Done</th></tr>
-    <?php foreach ($team as $m): ?><tr><td><?= h($m['name']) ?></td><td><?= h($m['position'] ?? '—') ?></td><td><?= (int) $m['done'] ?> / <?= (int) $m['total'] ?></td></tr>
-    <?php endforeach; if (!$team): ?><tr><td colspan="3" class="muted">No one is assigned to this department yet (set their department under People &amp; roles).</td></tr><?php endif ?>
+  <table class="tbl"><tr><th>Person</th><th>Position</th><th>Progress</th><th>Done</th></tr>
+    <?php foreach ($team as $m): ?><tr><td><?= h($m['name']) ?></td><td><?= h($m['position'] ?? '—') ?></td><td><span class="mini-bar"><span style="width:<?= $m['total'] ? (int) round($m['done'] / $m['total'] * 100) : 0 ?>%"></span></span></td><td><?= (int) $m['done'] ?> / <?= (int) $m['total'] ?></td></tr>
+    <?php endforeach; if (!$team): ?><tr><td colspan="4" class="muted">No one is assigned to this department yet (set their department under People &amp; roles).</td></tr><?php endif ?>
   </table>
 </div>
 
@@ -106,7 +110,7 @@ $weekLabel = fn($w) => $w === 0 ? 'Ongoing' : "Week $w";
     <input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="action" value="add">
     <div class="grid2">
       <div class="form-group"><label class="form-label">What should they do?</label><input class="form-input" name="title" required placeholder="e.g. Shadow a support call"></div>
-      <div class="form-group"><label class="form-label">In which week?</label><input class="form-input" type="number" name="week_no" min="0" max="12" value="1"><p class="help">Use 0 for something they keep doing, like a yearly review.</p></div>
+      <div class="form-group"><label class="form-label">In which week?</label><input class="form-input" type="number" name="week_no" min="0" max="12" value="1"></div>
       <div class="form-group"><label class="form-label">For whom?</label>
         <select class="form-input" name="position_id"><option value="">Everyone in the department</option>
           <?php foreach ($positions as $p): ?><option value="<?= $p['id'] ?>"><?= h($p['title']) ?></option><?php endforeach ?></select></div>
@@ -123,4 +127,21 @@ $weekLabel = fn($w) => $w === 0 ? 'Ongoing' : "Week $w";
 </details>
 <?php endif ?>
 <?php if (!$mine && !$manage): ?><p class="muted">This checklist belongs to another department.</p><?php endif ?>
+</div>
+<?php
+$deptProcs = (int) db()->query("SELECT COUNT(*) FROM processes p WHERE p.department_id = $deptId AND p.status = 'active' AND p.kind = 'process' AND " . secret_sql($user, 'p', 'created_by'))->fetchColumn();
+[$ov, $oa] = doc_visibility_sql($user);
+$dd = db()->prepare("SELECT COUNT(*) FROM documents d WHERE d.department_id = ? AND d.status = 'active' AND $ov");
+$dd->execute([$deptId, ...$oa]);
+$deptPos = (int) db()->query("SELECT COUNT(*) FROM positions WHERE department_id = $deptId")->fetchColumn();
+$progRows = [];
+if ($mine && $items) $progRows[] = ['Your progress', "$done of " . count($items) . " done ($pct%)"];
+$progRows[] = ['Items in this checklist', $manage ? count($allItems) : count($items)];
+if ($manage) { $progRows[] = ['Team members', count($team)]; $progRows[] = ['Team members finished', count(array_filter($team, fn($m) => $m['total'] && $m['done'] >= $m['total']))]; }
+?>
+<aside class="side-panel" aria-label="About this checklist">
+  <?= glance('Checklist progress', 'check', 'green', $progRows) ?>
+  <?= glance('Your department', 'book', 'blue', [['Department', $dept['name']], ['Published processes', $deptProcs], ['Documents', (int) $dd->fetchColumn()], ['Positions', $deptPos]]) ?>
+</aside>
+</div>
 <?php require __DIR__ . '/../components/app_close.php';

@@ -20,6 +20,7 @@ Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy P
 
 - 2026-12-04: showcase polish committed; `.env` -> ss_process_showcase (bash database/make_showcase.sh rebuilds it). Next: walkthroughs for the other four roles, demo script for 11 Dec.
 
+- 2026-12-04 (later): approved design applied (docs/REDESIGN.md, preview docs/mockups/merged.html): old layout + Strata logo + Notion-style type/colours, right-column boxes from DB data on every page. 14 suites pass. Not committed; upload zip not rebuilt.
 ## Current State
 - Read PROGRESS.md first, then TODO.md.
 - Local env: `.env` DB_NAME = `ss_process_demo` (demo, for the owner to click through). Tests: switch DB_NAME to `ss_process`, run, switch back. Demo DB `ss_process_demo` also migrated to 007 (copy `.env.demo_active` over `.env` to use it).
@@ -35,13 +36,14 @@ Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy P
 - cPanel access, domain, SMTP mailbox (owner, by Fri 18 Dec).
 
 ## Next
+- Owner checks the new look on the real app; then commit (frontend, tests/portal+handbook, docs/REDESIGN.md, docs/mockups/merged.html) and rebuild the upload zip.
 0. Owner rechecks the site locally, then approves committing everything uncommitted (swimlane, mock data, UX round 2, logo, dark mode, private/confidential, comments, migrations 008-010).
 1. Open: internal sign-up page with admin approval, only if the owner wants it (default: admins add people).
 2. Later: email for comments and mentions. Await hosting decision by Fri 18 Dec.
 
 ## Git Baseline
 
-- Base commit: f055313019be3f8d4cace2f2e94e60bead965d49
+- Base commit: c329c80be67272a9850eef9c3240a74975aff1d9
 - Branch: main
-- Working tree at handoff: clean
-- Verification: 14 smoke suites pass (282 checks) on 2026-11-27; fresh install and six-role page check done
+- Working tree at handoff: has uncommitted changes
+- Verification: all 14 smoke suites pass on 2026-12-04 after the approved design; every page checked for PHP errors as 5 roles; phone width checked

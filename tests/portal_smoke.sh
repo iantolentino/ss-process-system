@@ -14,7 +14,8 @@ printf 'v1 text' > "$T/a.txt"; printf 'v2 text' > "$T/b.txt"; printf 'MZ' > "$T/
 login "$T/admin" "$ADMIN" "$APW"
 
 # --- users
-DEPT=$(/c/xampp/mysql/bin/mysql.exe -uroot ss_process -N -e "SELECT id FROM departments WHERE slug='client-success'" | tr -d '')   # managers need a department
+DEPT=$(/c/xampp/mysql/bin/mysql.exe -uroot ss_process -N -e "SELECT id FROM departments WHERE slug='client-success'" | tr -d '
+')   # managers need a department
 for pair in "$EMP:support" "$OWN:manager"; do
   curl -s -c "$T/admin" -b "$T/admin" -o /dev/null -d "csrf=$(tok "$T/admin" 'users?new=1')&first_name=T&last_name=User&email=${pair%%:*}&role=${pair##*:}&department_id=$DEPT&password=$PW&active=1" "$B/users"
 done
@@ -39,7 +40,7 @@ check "new version" "$(curl -s -c "$T/own" -b "$T/own" -o /dev/null -w '%{http_c
 approve
 check "duplicate version rejected" "$(curl -s -c "$T/own" -b "$T/own" -F "csrf=$(tok "$T/own" "document?id=$DOC")" -F id=$DOC -F action=version -F version_no=2.0 -F effective_date=2026-06-01 -F changelog=x -F "file=@$T/b.txt" "$B/document" | grep -c 'already exists')" 1
 PAGE=$(curl -s -b "$T/emp" "$B/document?id=$DOC")
-check "employee sees both versions" "$(echo "$PAGE" | grep -c 'Updated scope\|Initial version')" 2
+check "employee sees both versions" "$(echo "$PAGE" | grep -c 'Updated scope\|Initial version')" 3   # version rows + "What changed" box
 check "employee sees no edit forms" "$(echo "$PAGE" | grep -c 'Upload a new version')" 0
 V=$(echo "$PAGE" | grep -o 'download?v=[0-9]*' | head -1 | cut -d= -f2)
 CMP=$(curl -s -b "$T/emp" "$B/document?id=$DOC&compare=$V")

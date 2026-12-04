@@ -48,10 +48,11 @@ $buttons = function (string $kind, int $vid) { ?>
 ?>
 <div class="page-head"><div>
   <h1 class="title" data-animate>Approvals</h1>
-  <p class="lead">Changes sent by managers and officers. Staff only see a change after you approve it. Look at it first, then approve or reject.</p>
 </div></div>
+<div class="with-side"><div>
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 
+<div class="home-grid">
 <div class="panel" data-animate>
   <h2>Policies, memos, manuals and forms <span class="muted">· <?= count($docs) ?></span></h2>
   <?php foreach ($docs as $d): ?>
@@ -81,5 +82,27 @@ $buttons = function (string $kind, int $vid) { ?>
     <?php $buttons('process', (int) $p['id']) ?>
   </div>
   <?php endforeach; if (!$procs): ?><?= empty_state('Nothing is waiting.') ?><?php endif ?>
+</div>
+</div>
+</div>
+<?php
+// Right column: decisions this month and staff suggestions (the admin sees everything they may approve).
+$scope = $user['role'] === 'superadmin' ? '1=1' : "x.visibility = 'everyone'";
+$month = "DATE_FORMAT(CURDATE(), '%Y-%m-01')";
+$dec = db()->query("SELECT SUM(a = 'approved'), SUM(a = 'rejected') FROM (
+    SELECT v.approval a FROM document_versions v JOIN documents x ON x.id = v.document_id WHERE v.decided_at >= $month AND $scope
+    UNION ALL SELECT v.approval FROM process_versions v JOIN processes x ON x.id = v.process_id WHERE v.decided_at >= $month AND $scope) t")->fetch(PDO::FETCH_NUM);
+$oldest = db()->query("SELECT MIN(t) FROM (SELECT MIN(v.uploaded_at) t FROM document_versions v JOIN documents x ON x.id = v.document_id WHERE v.approval = 'pending' AND $scope
+    UNION ALL SELECT MIN(v.created_at) FROM process_versions v JOIN processes x ON x.id = v.process_id WHERE v.approval = 'pending' AND $scope) m")->fetchColumn();
+$waitDays = $oldest ? max(0, (int) floor((time() - strtotime($oldest)) / 86400)) : null;
+$sug = db()->query("SELECT status, COUNT(*) FROM change_requests GROUP BY status")->fetchAll(PDO::FETCH_KEY_PAIR);
+?>
+<aside class="side-panel" aria-label="About approvals">
+  <?= glance('Approvals', 'check', 'rose', [
+      ['Waiting', (count($docs) + count($procs)) ? status_label((string) (count($docs) + count($procs)), 'warn') : '0'],
+      ['Approved this month', (string) (int) $dec[0]], ['Rejected this month', (string) (int) $dec[1]],
+      ['Oldest waiting', $waitDays === null ? 'Nothing waiting' : ($waitDays === 0 ? 'Today' : "$waitDays day" . ($waitDays === 1 ? '' : 's'))]], true) ?>
+  <?= glance('Staff suggestions', 'help', 'violet', [['Open', (int) ($sug['open'] ?? 0)], ['Approved, to be updated', (int) ($sug['approved'] ?? 0)], ['Done', (int) ($sug['done'] ?? 0)], ['Not taken', (int) ($sug['rejected'] ?? 0)]]) ?>
+</aside>
 </div>
 <?php require __DIR__ . '/../components/app_close.php';

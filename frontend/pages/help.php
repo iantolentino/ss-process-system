@@ -36,9 +36,10 @@ $roles = [
 ?>
 <div class="page-head"><div>
   <h1 class="title" data-animate>Help: how to use this site</h1>
-  <p class="lead">Pick a question below. Each answer is a few steps and a button that takes you there.</p>
 </div></div>
+<div class="with-side"><div>
 
+<div class="home-grid">
 <div class="panel" data-animate>
   <h2>How do I…?</h2>
   <div class="faq">
@@ -54,13 +55,13 @@ $roles = [
 
 <div class="panel" data-animate>
   <h2>Who can do what</h2>
-  <p class="help">Your role is highlighted. An admin can change roles in People &amp; roles.</p>
   <div class="table-wrap"><table class="tbl">
     <tr><th>Role</th><th>Can</th></tr>
     <?php foreach ($roles as [$key, $label, $can]): ?>
     <tr<?= $key === $r ? ' class="you"' : '' ?>><td><strong><?= h($label) ?></strong><?= $key === $r ? ' <span class="badge">you</span>' : '' ?></td><td><?= h($can) ?></td></tr>
     <?php endforeach ?>
   </table></div>
+</div>
 </div>
 
 <div class="panel" data-animate>
@@ -75,5 +76,16 @@ $roles = [
     <li><strong>Read and confirm</strong>: a document everyone must read; it asks you to press a button when done.</li>
     <li><strong>Archived</strong>: hidden from staff but never deleted.</li>
   </ul>
+</div>
+</div>
+<?php
+$acct = db()->prepare('SELECT u.last_login_at, d.name AS dept FROM users u LEFT JOIN departments d ON d.id = u.department_id WHERE u.id = ?');
+$acct->execute([$user['id']]);
+$acct = $acct->fetch();
+?>
+<aside class="side-panel" aria-label="Your account">
+  <?= glance('Your account', 'user', 'blue', [['Name', $user['first_name'] . ' ' . $user['last_name']], ['Role', $user['role'] === 'support' ? 'Staff' : ucfirst($user['role'])],
+      ['Department', $acct['dept'] ?? 'None'], ['Last sign-in', $acct['last_login_at'] ? date('j M Y, H:i', strtotime($acct['last_login_at'])) : 'Never']]) ?>
+</aside>
 </div>
 <?php require __DIR__ . '/../components/app_close.php';

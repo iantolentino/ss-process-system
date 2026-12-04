@@ -44,6 +44,7 @@ $draft = fn(array $r) => $r['status'] === 'active' ? '' : ' <span class="badge o
 <div class="page-head"><div>
   <h1 class="title" data-animate>Search</h1>
 </div></div>
+<div class="with-side"><div>
 <form class="toolbar" method="get" role="search">
   <input class="form-input" type="search" name="q" placeholder="e.g. leave, invoice, onboarding" aria-label="Search" value="<?= h($q) ?>" autofocus>
   <button class="btn inline" type="submit">Search</button>
@@ -66,4 +67,16 @@ $draft = fn(array $r) => $r['status'] === 'active' ? '' : ' <span class="badge o
   <?php if ($terms): ?><div class="panel" data-animate><h2>Glossary <span class="muted">· <?= count($terms) ?></span></h2>
     <ul class="plain" data-results="glossary"><?php foreach ($terms as $t): ?><li><strong><?= h($t['term']) ?></strong>: <?= h(mb_strimwidth($t['definition'], 0, 200, '…')) ?></li><?php endforeach ?></ul></div><?php endif ?>
 <?php endif ?>
+</div>
+<?php
+[$tv, $ta] = doc_visibility_sql($user);
+$tc = db()->prepare("SELECT d.type, COUNT(*) FROM documents d WHERE d.status = 'active' AND $tv GROUP BY d.type");
+$tc->execute($ta);
+$byType = $tc->fetchAll(PDO::FETCH_KEY_PAIR);
+?>
+<aside class="side-panel" aria-label="About this search">
+  <?php if (mb_strlen($q) >= 2): ?><?= glance('Results for “' . $q . '”', 'search', 'blue', [['Documents', count($docs)], ['Processes', count($procs)], ['Glossary terms', count($terms)], ['Departments', count($depts)]]) ?><?php endif ?>
+  <?= glance('Documents by type', 'file', 'blue', array_map(fn($k) => [type_badge($k), (int) ($byType[$k] ?? 0)], array_keys(DOC_TYPES)), true) ?>
+</aside>
+</div>
 <?php require __DIR__ . '/../components/app_close.php';

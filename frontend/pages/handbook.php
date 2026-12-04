@@ -32,11 +32,11 @@ $terms = $gl->fetchAll();
 $title = $dept['name'] . ' handbook';
 require __DIR__ . '/../components/app_open.php';
 ?>
-<p class="crumbs noprint"><a href="<?= base_url('process-library') ?>">Processes</a> / <a href="<?= base_url('process-library?dept=' . $dept['slug']) ?>"><?= h($dept['name']) ?></a></p>
+<?= back_link('process-library?dept=' . $dept['slug'], $dept['name']) ?>
 <div class="page-head"><div>
   <h1 class="title" data-animate><?= h($dept['name']) ?> handbook</h1>
-  <p class="lead">Start here if you are new: who is who, then every process in this department, step by step. Made on <?= date('j M Y') ?> from the live site. Print it to keep a copy, but check the site for the latest.</p>
-</div><div class="actions noprint"><button class="btn inline" type="button" onclick="print()">Print or save as PDF</button></div></div>
+</div><div class="actions noprint"><button class="btn inline" type="button" onclick="print()"><?= icon('print') ?>Print or save as PDF</button></div></div>
+<div class="with-side"><div>
 
 <div class="panel">
   <h2>Who's who</h2>
@@ -47,20 +47,15 @@ require __DIR__ . '/../components/app_open.php';
   <?php else: ?><p class="muted">No positions have been added yet.</p><?php endif ?>
 </div>
 
-<div class="panel">
-  <h2>Contents</h2>
-  <ol><?php foreach ($procs as $p): ?><li><a href="#p<?= $p['id'] ?>"><?= h($p['name']) ?></a></li><?php endforeach ?></ol>
-  <?php if (!$procs): ?><?= empty_state('No processes have been written down for this department yet.', base_url('process-library'), 'Browse processes') ?><?php endif ?>
-</div>
 
 <?php foreach ($procs as $p):
     $snap = json_decode($p['snapshot'], true);
     $steps = $snap['steps'];
     $related = related_documents($user, $snap['docs'] ?? []);
 ?>
-<?php if ($p['cadence'] !== ($lastCad ?? null)): $lastCad = $p['cadence']; ?><h2 class="section-title" style="font-size:15px;color:var(--foreground)"><?= h(CADENCE[$p['cadence']]) ?> processes</h2><?php endif ?>
+<?php if ($p['cadence'] !== ($lastCad ?? null)): $lastCad = $p['cadence']; ?><h2 class="section-title"><?= h(CADENCE[$p['cadence']]) ?> processes</h2><?php endif ?>
 <section class="proc-block" id="p<?= $p['id'] ?>">
-  <h2 class="title" style="font-size:1.6rem"><?= h($p['name']) ?> <span class="badge off"><?= h(CADENCE[$p['cadence']]) ?></span></h2>
+  <h2 class="proc-title"><?= h($p['name']) ?> <span class="badge off"><?= h(CADENCE[$p['cadence']]) ?></span></h2>
   <p><?= nl2br(h($p['purpose'])) ?></p>
   <p class="muted">
     <?php if ($p['owner_position']): ?>Owner: <strong><?= h($p['owner_position']) ?></strong> · <?php endif ?>
@@ -85,9 +80,17 @@ require __DIR__ . '/../components/app_open.php';
 </section>
 <?php endforeach ?>
 <?php if ($terms): ?>
-<section class="proc-block glossary">
-  <h2 class="title" style="font-size:1.6rem">Glossary</h2>
+<section class="proc-block glossary" id="glossary">
+  <h2 class="proc-title">Glossary</h2>
   <table class="tbl"><?php foreach ($terms as $t): ?><tr><td><strong><?= h($t['term']) ?></strong></td><td><?= nl2br(h($t['definition'])) ?></td></tr><?php endforeach ?></table>
 </section>
 <?php endif ?>
+</div>
+<aside class="side-panel noprint" aria-label="Contents">
+  <div class="panel"><h2 class="ico c-blue"><?= icon('list') ?>Contents</h2>
+    <?php if ($procs): ?><ol class="toc"><?php foreach ($procs as $p): ?><li><a href="#p<?= $p['id'] ?>"><?= h($p['name']) ?></a></li><?php endforeach ?><?php if ($terms): ?><li><a href="#glossary">Glossary</a></li><?php endif ?></ol>
+    <?php else: ?><?= empty_state('No processes have been written down for this department yet.', base_url('process-library'), 'Browse processes') ?><?php endif ?></div>
+  <?= glance('This department', 'book', 'green', [['Department', $dept['name']], ['Published processes', count($procs)], ['Positions', count($positions)], ['Glossary terms', count($terms)]]) ?>
+</aside>
+</div>
 <?php require __DIR__ . '/../components/app_close.php';

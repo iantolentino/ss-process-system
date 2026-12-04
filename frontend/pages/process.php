@@ -79,6 +79,7 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
 <div class="c-<?= dept_color((int) $proc['department_id']) ?>">
 <?= back_link('process-library?dept=' . $proc['slug'], $proc['dept']) ?>
 <div class="page-head"><div>
+  <p class="kicker"><span class="type-badge c-pink">Process</span> <span class="type-badge c-<?= dept_color((int) $proc['department_id']) ?>"><?= h($proc['dept']) ?></span></p>
   <h1 class="title" data-animate><?= h($proc['name']) ?>
     <?= $proc['status'] !== 'active' ? '<span class="badge off">' . h(STATUS_WORDS[$proc['status']] ?? $proc['status']) . '</span>' : '' ?><?= $proc['kind'] === 'template' ? ' <span class="badge off">template</span>' : '' ?><?= vis_badge($proc['visibility']) ?></h1>
   <p class="lead"><?= nl2br(h($proc['purpose'])) ?></p>
@@ -115,17 +116,15 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
     $facts = ['How often' => trim((CADENCE[$proc['cadence']] ?? '') . ($snap['frequency'] ? ' · ' . $snap['frequency'] : '')),
         'Owner' => $proc['owner_position'], 'Starts when' => $snap['trigger'], 'Needed before starting' => $snap['inputs'] ?? '', 'Takes' => $snap['duration'],
         'How we know it went well' => $snap['kpi'] ?? '', 'What can go wrong' => $snap['exceptions'] ?? '', 'Who to ask when stuck' => $snap['escalation'] ?? '', 'Tips for new hires' => $snap['notes']];
-    $missing = count(array_filter(array_slice($facts, 3), fn($v) => $v === ''));
   ?>
   <dl class="facts">
     <?php foreach ($facts as $k => $v): if ($v === '' || $v === null) continue; ?><div><dt><?= h($k) ?></dt><dd><?= nl2br(h($v)) ?></dd></div><?php endforeach ?>
     <div><dt>Steps</dt><dd><?= count($steps) ?> · <?= count(array_filter($steps, fn($x) => $x['decision'])) ?> decision(s)</dd></div>
   </dl>
-  <?php if ($canEdit && $missing > 3): ?><p class="help">Some details are empty. <a href="<?= base_url('process-edit?id=' . $id) ?>">Fill them in</a> so executives and new hires can follow this at a glance.</p><?php endif ?>
 </div></section>
 
 <section data-tabpanel="flowchart"><div class="panel" data-animate>
-  <p class="help" style="margin:0 0 4px">Left to right. One row per person or team. ◆ = yes/no question.</p><?php require __DIR__ . '/../components/flowchart.php'; ?></div></section>
+  <?php require __DIR__ . '/../components/flowchart.php'; ?></div></section>
 
 <section data-tabpanel="steps"><div class="panel" data-animate>
   <h2>Step by step</h2>
@@ -157,7 +156,6 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
 
 <section data-tabpanel="history" class="noprint"><div class="panel" data-animate>
   <h2>Version history</h2>
-  <p class="help">Every save is kept as a new version. Nothing is overwritten.</p>
   <div class="table-wrap"><table class="tbl">
     <?php foreach ($versions as $v): ?>
     <tr><td><a href="<?= base_url('process?id=' . $id . '&v=' . $v['version_no']) ?>">Version <?= (int) $v['version_no'] ?></a></td>
@@ -170,7 +168,6 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
 
 <section data-tabpanel="requests" class="noprint"><div class="panel">
   <h2>Change requests</h2>
-  <p class="help">See something wrong or out of date? Tell the process owner here.</p>
   <?php foreach ($requests as $r): ?>
   <div class="req">
     <strong><?= h($r['title']) ?></strong> <span class="badge <?= $r['status'] === 'open' ? 'warn' : ($r['status'] === 'rejected' ? 'off' : '') ?>"><?= h(REQUEST_WORDS[$r['status']] ?? $r['status']) ?></span>

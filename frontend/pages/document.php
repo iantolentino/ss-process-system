@@ -89,24 +89,37 @@ $title = $doc['title'];
 require __DIR__ . '/../components/app_open.php';
 ?>
 <?= back_link('policies?type=' . $doc['type'], DOC_TYPES[$doc['type']]) ?>
+<p class="kicker"><?= type_badge($doc['type']) ?></p>
 <h1 class="title" data-animate><?= h($doc['title']) ?><?= $doc['status'] !== 'active' ? ' <span class="badge off">' . h(STATUS_WORDS[$doc['status']] ?? $doc['status']) . '</span>' : '' ?><?= vis_badge($doc['visibility']) ?></h1>
-<p class="muted" style="margin-bottom:16px"><?= type_badge($doc['type']) ?> <?= $deptName ? h($deptName) . ' · ' : '' ?><?= h($doc['category'] ?: 'No category') ?> · owner <?= h($doc['owner'] ?? '—') ?>
-  <?php if ($doc['review_due']): ?> · check again by <?= h($doc['review_due']) ?><?php endif ?>
-  <?php if ($doc['memo_from']): ?> · from <?= h($doc['memo_from']) ?><?php endif ?>
-  <?php if ($doc['audience']): ?> · for <?= h($doc['audience']) ?><?php endif ?>
-  <?php if ($doc['expires_on']): ?> · <?= $doc['expires_on'] < date('Y-m-d') ? '<span class="badge warn">expired' : '<span class="badge">expires' ?> <?= h($doc['expires_on']) ?></span><?php endif ?>
-  <?php if ($doc['sharepoint_url']): ?> · <a href="<?= h($doc['sharepoint_url']) ?>" target="_blank" rel="noopener">SharePoint ↗</a><?php endif ?></p>
-
+<?php
+// Properties of the version in force (Notion-style rows). Status is always in words.
+$cur = current(array_filter($versions, fn($v) => $v['id'] == $doc['current_version_id'])) ?: null;
+$today = date('Y-m-d');
+$props = [['layers', 'Status', status_label(STATUS_WORDS[$doc['status']] ?? $doc['status'], ['active' => 'ok', 'draft' => 'warn'][$doc['status']] ?? '') . ($doc['status'] === 'active' ? ' <span class="muted">current version</span>' : '')]];
+if ($cur) { $props[] = ['copy', 'Version', h($cur['version_no'])]; $props[] = ['cal', 'Effective', h(date('j M Y', strtotime($cur['effective_date'])))]; }
+$props[] = ['grid', 'Department', h($deptName ?? 'Company-wide')];
+$props[] = ['tagi', 'Category', h($doc['category'] ?: 'No category')];
+$props[] = ['user', 'Owner', h($doc['owner'] ?? '—')];
+if ($doc['review_due']) $props[] = ['clock', 'Check again by', h(date('j M Y', strtotime($doc['review_due']))) . ($doc['review_due'] < $today ? ' ' . status_label('Overdue', 'bad') : '')];
+if ($doc['memo_from']) $props[] = ['user', 'Memo from', h($doc['memo_from'])];
+if ($doc['audience']) $props[] = ['users', 'For', h($doc['audience'])];
+if ($doc['expires_on']) $props[] = ['clock', 'Expires', h(date('j M Y', strtotime($doc['expires_on']))) . ($doc['expires_on'] < $today ? ' ' . status_label('Expired', 'bad') : '')];
+if ($doc['visibility'] !== 'everyone') $props[] = ['eye', 'Who can see it', h(VISIBILITY[$doc['visibility']])];
+if ($doc['sharepoint_url']) $props[] = ['copy', 'SharePoint', '<a href="' . h($doc['sharepoint_url']) . '" target="_blank" rel="noopener">Open in SharePoint ↗</a>'];
+?>
 <div class="with-side"><div>
+<dl class="props"><?php foreach ($props as [$ic, $label, $value]): ?><div class="prop"><dt><?= icon($ic) ?><?= h($label) ?></dt><dd><?= $value ?></dd></div><?php endforeach ?></dl>
+<?php if ($cur && $cur['approval'] === 'approved' && $cur['changelog'] !== ''): ?>
+<div class="callout blue"><?= icon('layers') ?><div><b>What changed in <?= h($cur['version_no']) ?></b><?= h($cur['changelog']) ?></div></div>
+<?php endif ?>
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 <?php if (array_filter($versions, fn($v) => $v['approval'] === 'pending')): ?><div class="alert ok">A version is waiting for approval<?= $doc['visibility'] === 'everyone' ? ' by an admin' : ' by the Superadmin' ?>. Staff do not see it yet.<?php if (can_approve($user, $doc['visibility'])): ?> <a href="<?= base_url('approvals') ?>">Go to approvals</a><?php endif ?></div><?php endif ?>
 
 <?php if ($askAck): ?>
-<div class="panel" data-animate>
-  <h2>Read and confirm</h2>
+<div class="callout yellow"><?= icon('eye') ?><div>
+  <b>Read and confirm</b>
   <?php if ($myAck): ?><p class="muted">You confirmed on <?= h($myAck) ?> that you have read the current version.</p>
-  <?php else: ?>
-  <p class="help">Everyone is asked to read this document. Open the current version below, read it, then confirm here.</p>
+  <?php else: ?><p class="muted" style="margin:2px 0 10px">Please read the current version, then confirm. Your confirmation is saved with the date.</p>
   <form method="post"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="ack">
     <button class="btn inline" type="submit">I have read and understood this</button></form>
   <?php endif ?>
@@ -114,7 +127,7 @@ require __DIR__ . '/../components/app_open.php';
   <details style="margin-top:12px"><summary><?= $people - count($notYet) ?> of <?= $people ?> people have confirmed the current version</summary>
     <p class="help" style="margin-top:8px"><?= $notYet ? 'Not yet: ' . h(implode(', ', $notYet)) : 'Everyone has confirmed.' ?></p></details>
   <?php endif ?>
-</div>
+</div></div>
 <?php endif ?>
 
 <div class="panel" data-animate>
@@ -158,6 +171,7 @@ require __DIR__ . '/../components/app_open.php';
     <a class="btn inline" href="<?= base_url('download?v=' . $doc['current_version_id']) ?>"><?= icon('file') ?>Download current</a>
     <button class="btn ghost inline" type="button" data-open="sheet-version"><?= icon('upload') ?>Upload a new version</button>
     <button class="btn ghost inline" type="button" data-open="sheet-edit"><?= icon('edit') ?>Edit details or archive</button>
+    <button class="btn ghost inline" type="button" onclick="print()"><?= icon('print') ?>Print</button>
   </div></div>
   <div class="panel"><h2>Activity</h2><ul class="mini-log">
     <?php foreach ($timeline as $t): ?><li><?= h(ucfirst(str_replace('_', ' ', $t['action']))) ?><small><?= h($t['who'] ?? 'system') ?> · <?= h(substr($t['at'], 0, 16)) ?></small></li><?php endforeach ?>
@@ -191,7 +205,7 @@ require __DIR__ . '/../components/app_open.php';
         <?php foreach ($depts as $d): ?><option value="<?= $d['id'] ?>" <?= $d['id'] == $doc['department_id'] ? 'selected' : '' ?>><?= h($d['name']) ?></option><?php endforeach ?></select></div>
       <div class="form-group"><label class="form-label">Who can see it</label>
         <?php if ($user['role'] === 'superadmin'): ?><select class="form-input" name="visibility"><?php foreach (VISIBILITY as $k => $lab): ?><option value="<?= $k ?>" <?= $doc['visibility'] === $k ? 'selected' : '' ?>><?= h($lab) ?></option><?php endforeach ?></select>
-        <?php else: ?><p><b><?= h(VISIBILITY[$doc['visibility']]) ?></b></p><p class="help">To change this, ask the Superadmin.</p><?php endif ?></div>
+        <?php else: ?><p><b><?= h(VISIBILITY[$doc['visibility']]) ?></b></p><?php endif ?></div>
       <div class="form-group"><label class="form-label">Check again on</label><input class="form-input" type="date" name="review_due" value="<?= h($doc['review_due']) ?>"></div>
       <div class="form-group"><label class="form-label">SharePoint link</label><input class="form-input" name="sharepoint_url" value="<?= h($doc['sharepoint_url']) ?>"></div>
       <?php if ($doc['type'] === 'memo'): ?>
@@ -200,16 +214,16 @@ require __DIR__ . '/../components/app_open.php';
       <div class="form-group"><label class="form-label">Expires</label><input class="form-input" type="date" name="expires_on" value="<?= h($doc['expires_on']) ?>"></div>
       <?php endif ?>
       <div class="form-group"><label class="form-label">Status</label>
-        <select class="form-input" name="status"><?php foreach (DOC_STATUS as $st): ?><option value="<?= $st ?>" <?= $doc['status'] === $st ? 'selected' : '' ?>><?= h(['draft' => 'Draft: only editors', 'active' => 'Published', 'archived' => 'Archived: hidden'][$st] ?? $st) ?></option><?php endforeach ?></select><p class="help">Archived documents are hidden from staff but never deleted.</p></div>
+        <select class="form-input" name="status"><?php foreach (DOC_STATUS as $st): ?><option value="<?= $st ?>" <?= $doc['status'] === $st ? 'selected' : '' ?>><?= h(['draft' => 'Draft: only editors', 'active' => 'Published', 'archived' => 'Archived: hidden'][$st] ?? $st) ?></option><?php endforeach ?></select></div>
       <?php if ($owners): ?>
       <div class="form-group"><label class="form-label">Owner</label>
         <select class="form-input" name="owner_id"><?php foreach ($owners as $o): ?><option value="<?= $o['id'] ?>" <?= $o['id'] == $doc['owner_id'] ? 'selected' : '' ?>><?= h($o['name']) ?></option><?php endforeach ?>
           <?php if (!in_array($doc['owner_id'], array_column($owners, 'id'))): ?><option value="" selected><?= h($doc['owner'] ?? 'No owner') ?> (no longer an editor)</option><?php endif ?></select>
-        <p class="help">The person responsible for keeping this document right. Change it when the owner moves on.</p></div>
+</div>
       <?php endif ?>
     </div>
     <div class="form-group"><label><input type="checkbox" name="ack_required" value="1" <?= $doc['ack_required'] ? 'checked' : '' ?>> Ask everyone to confirm they have read this document</label>
-      <p class="help">People see it on Home until they confirm. Each new version asks again.</p></div>
+</div>
     <button class="btn inline" type="submit">Save</button>
   </form>
 </dialog>

@@ -39,6 +39,7 @@ function term_form(array $depts, array $t = []): void { ?>
   </form>
 <?php } ?>
 <div class="page-head"><h1 class="title" data-animate>Glossary</h1></div>
+<div class="with-side"><div>
 <div class="toolbar">
   <form class="toolbar" method="get" style="flex:1;margin:0">
     <input class="form-input" name="q" placeholder="Search for a word or acronym" aria-label="Search the glossary" value="<?= h($q) ?>"><button class="btn ghost inline" type="submit">Search</button>
@@ -61,4 +62,12 @@ function term_form(array $depts, array $t = []): void { ?>
   </tr>
   <?php endforeach; if (!$terms): ?><tr><td colspan="4" class="muted">No terms found.</td></tr><?php endif ?>
 </table></div>
+</div>
+<?php
+$gs = db()->query("SELECT COUNT(*), SUM(department_id IS NULL), SUM(department_id IS NOT NULL), SUM(updated_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')) FROM glossary")->fetch(PDO::FETCH_NUM);
+?>
+<aside class="side-panel" aria-label="About the glossary">
+  <?= glance('Glossary', 'tagi', 'amber', [['Terms', (int) $gs[0]], ['Company-wide', (int) $gs[1]], ['Department terms', (int) $gs[2]], ['Added or changed this month', (int) $gs[3]]]) ?>
+</aside>
+</div>
 <?php require __DIR__ . '/../components/app_close.php';

@@ -51,6 +51,7 @@ $qs = fn(string $t) => base_url('policies?type=' . $t);
 ?>
 <div class="page-head"><h1 class="title" data-animate>Policies &amp; forms</h1>
   <?php if ($canEdit): ?><button class="btn inline" type="button" data-open="sheet-add"><?= icon('plus') ?>Add a document</button><?php endif ?></div>
+<div class="with-side"><div>
 <nav class="tabs" aria-label="Document type"><?php foreach (DOC_TYPES as $k => $label): ?>
   <a href="<?= $qs($k) ?>" class="<?= $k === $type ? 'active' : '' ?>"><?= type_badge($k) ?> <?= h($label) ?> <span class="muted"><?= (int) ($tabCount[$k]['n'] ?? 0) ?></span><?php if (!empty($tabCount[$k]['fresh'])): ?> <span class="badge new"><?= (int) $tabCount[$k]['fresh'] ?> new</span><?php endif ?></a><?php endforeach ?></nav>
 
@@ -91,18 +92,16 @@ $qs = fn(string $t) => base_url('policies?type=' . $t);
         <div class="form-group memo-only" hidden><label class="form-label">Memo expires (optional)</label><input class="form-input" type="date" name="expires_on" value="<?= h($_POST['expires_on'] ?? '') ?>"></div>
       </div>
     </fieldset>
-    <details class="step-more" style="margin-bottom:16px"><summary class="muted">More options (review date, SharePoint link, note)</summary>
+    <details class="step-more" style="margin-bottom:16px"><summary class="muted">More options</summary>
       <div class="grid2" style="margin-top:12px">
-        <div class="form-group"><label class="form-label">Check again on</label><input class="form-input" type="date" name="review_due" value="<?= h($_POST['review_due'] ?? '') ?>"><p class="help">Shows on Home when it is due.</p></div>
+        <div class="form-group"><label class="form-label">Check again on</label><input class="form-input" type="date" name="review_due" value="<?= h($_POST['review_due'] ?? '') ?>"></div>
         <div class="form-group"><label class="form-label">SharePoint link</label><input class="form-input" name="sharepoint_url" value="<?= h($_POST['sharepoint_url'] ?? '') ?>"></div>
       </div>
       <div class="form-group"><label class="form-label">Note about this version</label><input class="form-input" name="changelog" value="<?= h($_POST['changelog'] ?? '') ?>" placeholder="Initial version"></div>
       <div class="form-group"><label class="form-label">Who can see it</label><select class="form-input" name="visibility">
-        <?php foreach (VISIBILITY as $k => $lab): ?><option value="<?= $k ?>" <?= ($_POST['visibility'] ?? 'everyone') === $k ? 'selected' : '' ?>><?= h($lab) ?></option><?php endforeach ?></select>
-        <p class="help">Private needs a department. Private and confidential are approved by the Superadmin.</p></div>
+        <?php foreach (VISIBILITY as $k => $lab): ?><option value="<?= $k ?>" <?= ($_POST['visibility'] ?? 'everyone') === $k ? 'selected' : '' ?>><?= h($lab) ?></option><?php endforeach ?></select></div>
       <div class="form-group"><label><input type="checkbox" name="ack_required" value="1" <?= !empty($_POST['ack_required']) ? 'checked' : '' ?>> Ask everyone to confirm they have read this document</label></div>
     </details>
-    <?php if (!is_admin($user)): ?><p class="help">An admin checks every new document before staff can see it.</p><?php endif ?>
     <button class="btn inline" type="submit">Upload document</button>
   </form>
   <script>
@@ -128,4 +127,28 @@ $qs = fn(string $t) => base_url('policies?type=' . $t);
   <?php endforeach; if (!$docs): ?><tr><td colspan="4" class="muted">No <?= h(strtolower(DOC_TYPES[$type])) ?> found.</td></tr><?php endif ?>
 </table></div>
 <?php require __DIR__ . '/../components/pager.php'; ?>
+</div>
+<?php
+// Right column: status and review dates of the documents this person may see.
+[$sv, $sa] = doc_visibility_sql($user, true);
+$sc = db()->prepare("SELECT d.status, COUNT(*) FROM documents d WHERE $sv GROUP BY d.status");
+$sc->execute($sa);
+$byStatus = $sc->fetchAll(PDO::FETCH_KEY_PAIR);
+$rc = db()->prepare("SELECT SUM(d.review_due < CURDATE()), SUM(d.review_due BETWEEN CURDATE() AND CURDATE() + INTERVAL 30 DAY), SUM(d.review_due IS NULL)
+                     FROM documents d WHERE d.status = 'active' AND $sv");
+$rc->execute($sa);
+[$over, $soon, $noDate] = array_map('intval', $rc->fetch(PDO::FETCH_NUM));
+$pc = db()->prepare("SELECT COUNT(*) FROM document_versions v JOIN documents d ON d.id = v.document_id WHERE v.approval = 'pending' AND $sv");
+$pc->execute($sa);
+$statusRows = [['Published', (int) ($byStatus['active'] ?? 0)]];
+if ($canEdit) array_push($statusRows, ['Draft', (int) ($byStatus['draft'] ?? 0)], ['Archived', (int) ($byStatus['archived'] ?? 0)], ['Waiting for approval', (int) $pc->fetchColumn()]);
+?>
+<aside class="side-panel" aria-label="About these documents">
+  <?= glance('Documents by status', 'shield', 'green', $statusRows) ?>
+  <?= glance('Review dates', 'clock', 'amber', [
+      ['Overdue', $over ? status_label("$over document" . ($over === 1 ? '' : 's'), 'bad') : '0'],
+      ['Due in the next 30 days', $soon ? status_label("$soon document" . ($soon === 1 ? '' : 's'), 'warn') : '0'],
+      ['No review date set', (string) $noDate]], true) ?>
+</aside>
+</div>
 <?php require __DIR__ . '/../components/app_close.php';

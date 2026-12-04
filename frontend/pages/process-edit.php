@@ -96,20 +96,17 @@ function step_row(string $i, array $s, array $titles = []): void { ?>
         <input class="form-input inline-input" name="steps[<?= $i ?>][no_label]" placeholder="No" aria-label="Word for No" value="<?= h($s['no_label'] ?? '') ?>"></p>
     </div>
     <?php $more = !empty($s['person']) || !empty($s['tools']) || !empty($s['output']) || !empty($s['time']) || !empty($s['section']) || !empty($s['mark']) || !empty($s['end']) || (empty($s['decision']) && !empty($s['goto'])); ?>
-    <details class="step-more" <?= $more ? 'open' : '' ?>><summary class="muted">More options: person, tools, time, colour, chart parts</summary>
+    <details class="step-more" <?= $more ? 'open' : '' ?>><summary class="muted">More options</summary>
     <div class="grid2" style="margin-top:12px">
       <div class="form-group"><label class="form-label">Person (optional)</label><input class="form-input" name="steps[<?= $i ?>][person]" value="<?= h($s['person'] ?? '') ?>"></div>
       <div class="form-group"><label class="form-label">Tools / systems</label><input class="form-input" name="steps[<?= $i ?>][tools]" placeholder="e.g. Excel, SAP" value="<?= h($s['tools'] ?? '') ?>"></div>
       <div class="form-group"><label class="form-label">What comes out of this step</label><input class="form-input" name="steps[<?= $i ?>][output]" placeholder="e.g. Signed form" value="<?= h($s['output'] ?? '') ?>"></div>
       <div class="form-group"><label class="form-label">How long it takes</label><input class="form-input" name="steps[<?= $i ?>][time]" placeholder="e.g. 15 minutes" value="<?= h($s['time'] ?? '') ?>"></div>
-      <div class="form-group"><label class="form-label">Start a new chart part here</label><input class="form-input" name="steps[<?= $i ?>][section]" placeholder="e.g. 1.1 Enrollment" value="<?= h($s['section'] ?? '') ?>">
-        <p class="help">Long processes read better split into parts, one chart each.</p></div>
+      <div class="form-group"><label class="form-label">Start a new chart part here</label><input class="form-input" name="steps[<?= $i ?>][section]" placeholder="e.g. 1.1 Enrollment" value="<?= h($s['section'] ?? '') ?>"></div>
       <div class="form-group"><label class="form-label">Colour</label><select class="form-input" name="steps[<?= $i ?>][mark]">
         <?php foreach (['' => 'Existing step (grey)', 'new' => 'Updated or new step (yellow)', 'highlight' => 'Highlighted role (green)'] as $k => $lab): ?><option value="<?= $k ?>" <?= ($s['mark'] ?? '') === $k ? 'selected' : '' ?>><?= $lab ?></option><?php endforeach ?></select></div>
-      <div class="form-group" data-plain-goto <?= !empty($s['decision']) ? 'hidden' : '' ?>><label class="form-label">After this step, go to</label><?php if (empty($s['decision'])) step_target($i, 'goto', $s['goto'] ?? 0, 'the next step', $titles); ?>
-        <p class="help">Only needed to jump somewhere other than the next step.</p></div>
-      <div class="form-group"><label><input type="checkbox" name="steps[<?= $i ?>][end]" value="1" <?= !empty($s['end']) ? 'checked' : '' ?>> The process stops here (red box)</label>
-        <p class="help">e.g. “Not approved”. Usually reached from a “No” answer.</p></div>
+      <div class="form-group" data-plain-goto <?= !empty($s['decision']) ? 'hidden' : '' ?>><label class="form-label">After this step, go to</label><?php if (empty($s['decision'])) step_target($i, 'goto', $s['goto'] ?? 0, 'the next step', $titles); ?></div>
+      <div class="form-group"><label><input type="checkbox" name="steps[<?= $i ?>][end]" value="1" <?= !empty($s['end']) ? 'checked' : '' ?>> The process stops here (red box)</label></div>
     </div></details>
   </div>
 <?php }
@@ -148,7 +145,6 @@ require __DIR__ . '/../components/app_open.php';
 <?php if ($preview): ?>
 <div class="panel" id="preview">
   <h2>Preview: not saved yet</h2>
-  <p class="help">This is how the flowchart will look. Change the steps below and preview again, or save when it looks right.</p>
   <?php (function (array $steps) { require __DIR__ . '/../components/flowchart.php'; })($preview); ?>
 </div>
 <?php endif ?>
@@ -167,8 +163,7 @@ require __DIR__ . '/../components/app_open.php';
   </div>
 
   <div class="panel">
-    <h2><span class="flow-num">2</span> Steps <span class="muted" style="font-weight:400">· the flowchart is drawn from these</span></h2>
-    <p class="help">One row per step, in order. Each different “Who” becomes a lane in the flowchart. Moving or removing a step keeps the “go to step #” numbers right.</p>
+    <h2><span class="flow-num">2</span> Steps</h2>
     <div class="shape-key" aria-hidden="true"><span><i class="sk-box"></i>Step</span><span><i class="sk-dia"></i>Yes/no question</span><span><i class="sk-end"></i>Stops here</span></div>
     <datalist id="positions"><?php foreach ($positions as $p): ?><option value="<?= h($p['title']) ?>"><?= h($p['holder_name']) ?></option><?php endforeach ?></datalist>
     <?php $titles = array_map(fn($s) => trim((string) ($s['title'] ?? '')), $steps); ?>
@@ -191,8 +186,7 @@ require __DIR__ . '/../components/app_open.php';
     <div class="form-group"><label class="form-label">Tips for new hires</label><textarea class="form-input" name="notes" rows="2"><?= h($f['notes'] ?? '') ?></textarea></div>
     <div class="form-group"><label class="form-label">Related policies and forms</label>
       <input class="form-input" type="search" placeholder="Filter the list" aria-label="Filter policies and forms" data-filter-list="doc-picks" style="margin-bottom:6px">
-      <div class="pick-list" id="doc-picks"><?php foreach ($allDocs as $d): ?><label><input type="checkbox" name="docs[]" value="<?= $d['id'] ?>" <?= in_array((int) $d['id'], $picked, true) ? 'checked' : '' ?>> <?= type_badge($d['type']) ?> <?= h($d['title']) ?></label><?php endforeach ?></div>
-      <p class="help">Tick every policy or form a person needs for this process.</p></div>
+      <div class="pick-list" id="doc-picks"><?php foreach ($allDocs as $d): ?><label><input type="checkbox" name="docs[]" value="<?= $d['id'] ?>" <?= in_array((int) $d['id'], $picked, true) ? 'checked' : '' ?>> <?= type_badge($d['type']) ?> <?= h($d['title']) ?></label><?php endforeach ?></div></div>
   </details>
   </div>
 
@@ -202,10 +196,9 @@ require __DIR__ . '/../components/app_open.php';
         <select class="form-input" name="status"><?php foreach (['draft' => 'Draft: only editors', 'active' => is_admin($user) ? 'Published: everyone' : 'Published: everyone, after approval', 'archived' => 'Archived: hidden'] as $st => $lab): ?><option value="<?= $st ?>" <?= ($f['status'] ?? '') === $st ? 'selected' : '' ?>><?= h($lab) ?></option><?php endforeach ?></select></div>
       <div class="form-group"><label class="form-label">Who can see it</label>
         <?php $curVis = $f['visibility'] ?? ($proc['visibility'] ?? 'everyone'); if ($proc && $user['role'] !== 'superadmin'): ?>
-          <p><b><?= h(VISIBILITY[$curVis]) ?></b></p><p class="help">To change this, ask the Superadmin.</p>
+          <p><b><?= h(VISIBILITY[$curVis]) ?></b></p>
         <?php else: ?>
           <select class="form-input" name="visibility"><?php foreach (VISIBILITY as $k => $lab): ?><option value="<?= $k ?>" <?= $curVis === $k ? 'selected' : '' ?>><?= h($lab) ?></option><?php endforeach ?></select>
-          <p class="help">Private and confidential are approved by the Superadmin.</p>
         <?php endif ?></div>
       <div class="form-group"><label class="form-label">Save as</label>
         <select class="form-input" name="kind"><option value="process" <?= !$isTpl ? 'selected' : '' ?>>Process</option><option value="template" <?= $isTpl ? 'selected' : '' ?>>Template (starting point)</option></select></div>
@@ -213,7 +206,6 @@ require __DIR__ . '/../components/app_open.php';
         <input class="form-input" name="changelog" <?= $proc ? 'required' : '' ?> placeholder="<?= $proc ? 'e.g. Added an approval step' : 'e.g. First version' ?>" value="<?= h($_POST['changelog'] ?? '') ?>"></div>
       <button class="btn ghost" type="submit" name="preview" value="1" formaction="#preview" formnovalidate><?= icon('eye') ?>Preview flowchart</button>
       <button class="btn" type="submit"><?= icon('check') ?>Save <?= $proc ? 'new version' : 'process' ?></button>
-      <p class="help">Old versions are always kept.</p>
     </div>
   </aside>
   </div>
