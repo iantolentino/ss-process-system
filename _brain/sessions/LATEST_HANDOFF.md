@@ -36,6 +36,7 @@ Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy P
 - cPanel access, domain, SMTP mailbox (owner, by Fri 18 Dec).
 
 ## Next
+- 2026-12-07 week 4: all six role walkthroughs done, P14-P18 fixed, 14 suites pass, not committed. Left this week: process-to-document links on document pages, sample data (roles on steps, real PDFs), demo script + announcement for Fri 11 Dec.
 - 2026-12-04 MVP improvements done (document list, search inside files via migration 012 + database/backfill_text.php, Open PDF); not committed. Deploy: migrate.php then backfill_text.php.
 - Owner checks the new look on the real app; then commit (frontend, tests/portal+handbook, docs/REDESIGN.md, docs/mockups/merged.html) and rebuild the upload zip.
 0. Owner rechecks the site locally, then approves committing everything uncommitted (swimlane, mock data, UX round 2, logo, dark mode, private/confidential, comments, migrations 008-010).

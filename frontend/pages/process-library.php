@@ -139,7 +139,7 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
   </div>
 
   <aside class="side-panel noprint" aria-label="Actions">
-    <div class="panel"><h2>Actions</h2><div class="side-actions">
+    <div class="panel panel-actions" role="region" aria-label="Actions"><h2>Actions</h2><div class="side-actions">
       <?php if ($canEdit): ?><a class="btn inline" href="<?= base_url('process-edit?dept=' . $dept['slug']) ?>"><?= icon('plus') ?>New process</a><?php endif ?>
       <?php if (can_edit_docs($user)): ?><a class="btn ghost inline" href="<?= base_url('policies?add=1&dept=' . $dept['id']) ?>"><?= icon('upload') ?>Add a policy or form</a><?php endif ?>
       <a class="btn ghost inline" href="<?= base_url('handbook?dept=' . $dept['slug']) ?>"><?= icon('print') ?>Print handbook</a>

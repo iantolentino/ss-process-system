@@ -88,6 +88,7 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
 
 <?php if ($isOld && $ver['approval'] !== 'pending'): ?><div class="alert error">You are viewing version <?= (int) $ver['version_no'] ?> from <?= h($ver['created_at']) ?>. <a href="<?= base_url('process?id=' . $id) ?>">Go to current version</a></div><?php endif ?>
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
+<?php $last = $versions[0] ?? null; if ($canEdit && $last && $last['approval'] === 'rejected'): ?><div class="alert error noprint"><b>Version <?= (int) $last['version_no'] ?> was not approved.</b> <?= $last['decision_note'] !== '' ? 'Reason: ' . h($last['decision_note']) . '. ' : '' ?>Staff still see version <?= (int) $ver['version_no'] ?>. Edit the process and save again to send a new version.</div><?php endif ?>
 <?php if ($waiting && $waiting['id'] != $ver['id']): ?><div class="alert ok noprint">Version <?= (int) $waiting['version_no'] ?> is waiting for an admin's approval. Staff keep seeing this version until then.
   <a href="<?= base_url('process?id=' . $id . '&v=' . $waiting['version_no'] . '&changes=1') ?>">See what is waiting</a></div>
 <?php elseif ($waiting): ?><div class="alert ok noprint">This version is waiting for an admin's approval. Staff do not see it yet.<?php if (is_admin($user)): ?> <a href="<?= base_url('approvals') ?>">Go to approvals</a><?php endif ?></div><?php endif ?>
@@ -192,7 +193,7 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
 </div>
 
 <aside class="side-panel noprint" aria-label="About this process">
-  <div class="panel"><h2>Actions</h2><div class="side-actions">
+  <div class="panel panel-actions" role="region" aria-label="Actions"><h2>Actions</h2><div class="side-actions">
     <?php if ($canEdit && !$isOld): ?>
     <a class="btn inline" href="<?= base_url('process-edit?id=' . $id) ?>"><?= icon('edit') ?>Edit this process</a>
     <form method="post"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="review">

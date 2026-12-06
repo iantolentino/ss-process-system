@@ -3,14 +3,18 @@ require_once __DIR__ . '/../../backend/services/documents.php';   // can_edit_do
 $user = require_login();
 $pdo = db();
 
-// Active documents overdue or due for review within 30 days.
+// Active documents overdue or due for review within 30 days, that this person can update
+// (same rule as can_manage_doc(): admins every document, managers and officers their own).
+$ownOnly = is_admin($user) ? '' : ' AND owner_id = ' . (int) $user['id'];
 $due = $pdo->query("SELECT id, type, title, review_due, review_due < CURDATE() AS overdue FROM documents
-                    WHERE status = 'active' AND " . secret_sql($user, 'documents', 'owner_id') . " AND review_due IS NOT NULL AND review_due <= CURDATE() + INTERVAL 30 DAY
+                    WHERE status = 'active' AND " . secret_sql($user, 'documents', 'owner_id') . "$ownOnly AND review_due IS NOT NULL AND review_due <= CURDATE() + INTERVAL 30 DAY
                     ORDER BY review_due LIMIT 10")->fetchAll();
 // Documents this person is asked to read and has not confirmed yet (current version only).
-$toRead = $pdo->prepare("SELECT d.id, d.type, d.title FROM documents d LEFT JOIN acknowledgements k ON k.version_id = d.current_version_id AND k.user_id = ?
-                         WHERE d.status = 'active' AND " . secret_sql($user, 'd', 'owner_id') . " AND d.ack_required = 1 AND k.user_id IS NULL ORDER BY d.title LIMIT 20");
-$toRead->execute([$user['id']]);
+// The person who uploaded the version in force is not asked to confirm it.
+$toRead = $pdo->prepare("SELECT d.id, d.type, d.title FROM documents d JOIN document_versions cv ON cv.id = d.current_version_id
+                         LEFT JOIN acknowledgements k ON k.version_id = d.current_version_id AND k.user_id = ?
+                         WHERE d.status = 'active' AND " . secret_sql($user, 'd', 'owner_id') . " AND d.ack_required = 1 AND k.user_id IS NULL AND cv.uploaded_by <> ? ORDER BY d.title LIMIT 20");
+$toRead->execute([$user['id'], $user['id']]);
 $toRead = $toRead->fetchAll();
 // Comments that @mention this person, last 14 days (an email for this comes later). Only items they may still see.
 $mentions = $pdo->prepare("SELECT c.entity, c.entity_id, c.created_at, CONCAT(u.first_name, ' ', u.last_name) AS who, COALESCE(d.title, p.name) AS title
@@ -58,7 +62,7 @@ $tiles = [
 <div class="home-grid">
 <?php if ($mentions): ?><div class="panel" id="mentions" data-animate>
   <h2>You were mentioned</h2>
-  <ul class="plain" data-results="mentions"><?php foreach ($mentions as $m): ?><li><b><?= h($m['who']) ?></b> mentioned you on <a href="<?= base_url($m['entity'] . '?id=' . $m['entity_id'] . '#comments') ?>"><?= h($m['title']) ?></a> <span class="muted">· <?= h(substr($m['created_at'], 0, 16)) ?></span></li><?php endforeach ?></ul>
+  <ul class="plain" data-results="mentions"><?php foreach ($mentions as $m): ?><li><b><?= h($m['who']) ?></b> mentioned you on <a href="<?= base_url($m['entity'] . '?id=' . $m['entity_id'] . '#comments') ?>"><?= h($m['title']) ?></a> <span class="muted">· <?= h(date('j M, H:i', strtotime($m['created_at']))) ?></span></li><?php endforeach ?></ul>
 </div>
 <?php endif ?>
 <?php if ($toRead): ?>

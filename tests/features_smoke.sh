@@ -43,7 +43,7 @@ I1=$($M "SELECT id FROM onboarding_items WHERE title='Welcome for all $S'"); IL=
 post "$T/ag" onboarding -d action=toggle -d "item_id=$I1" -d done=1 >/dev/null
 check "ticking saves progress" "$($M "SELECT COUNT(*) FROM onboarding_progress WHERE item_id=$I1")" 1
 NA=$($M "SELECT COUNT(*) FROM onboarding_items WHERE department_id=$D1 AND (position_id IS NULL OR position_id=$PA)")   # earlier runs leave items behind
-check "progress bar updates" "$(curl -s -b "$T/ag" "$B/onboarding" | grep -c "1 of $NA done")" 1
+check "progress bar updates" "$(curl -s -b "$T/ag" "$B/onboarding" | grep -c "<b>1 of $NA done</b>")" 1   # the progress line (the right column repeats it)
 check "cannot tick another position's item" "$(post "$T/ag" onboarding -d action=toggle -d "item_id=$IL" -d done=1 | grep -c 'not on your checklist')" 1
 check "other-dept user cannot tick" "$(post "$T/it" onboarding -d action=toggle -d "item_id=$I1" -d done=1 | grep -c 'not on your checklist')" 1
 check "admin sees team progress" "$(curl -s -b "$T/admin" "$B/onboarding?dept=client-success" | grep -c "<td>1 / $NA</td>")" 1

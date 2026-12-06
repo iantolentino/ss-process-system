@@ -416,7 +416,15 @@ dialog.sheet h2 { font-size: var(--t-xl); margin-bottom: 14px; }
 .quick-login { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--line); }
 
 /* ---------- 17. Small screens ---------- */
-@media (max-width: 1200px) { .with-side { grid-template-columns: minmax(0, 1fr); } .side-panel { position: static; } }
+@media (max-width: 1200px) {
+  .with-side { grid-template-columns: minmax(0, 1fr); }
+  .side-panel { position: static; }
+  /* Actions first (a compact row of buttons); About, Activity and info boxes stay after the content */
+  .with-side > .side-panel:has(.panel-actions) { display: contents; }
+  .with-side > .side-panel > .panel-actions { order: -1; padding: 0; border: 0; }
+  .panel-actions h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .panel-actions .side-actions { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+}
 @media (max-width: 900px) {
   .shell { grid-template-columns: 1fr; }
   .sidebar { position: fixed; inset: 0 auto 0 0; width: 260px; z-index: 30; transform: translateX(-100%); transition: transform .15s; }

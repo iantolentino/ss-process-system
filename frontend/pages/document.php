@@ -113,12 +113,14 @@ if ($doc['sharepoint_url']) $props[] = ['copy', 'SharePoint', '<a href="' . h($d
 <div class="callout blue"><?= icon('layers') ?><div><b>What changed in <?= h($cur['version_no']) ?></b><?= h($cur['changelog']) ?></div></div>
 <?php endif ?>
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
+<?php if ($canEdit && $versions && $versions[0]['approval'] === 'rejected'): ?><div class="alert error noprint"><b>Version <?= h($versions[0]['version_no']) ?> was not approved.</b> <?= $versions[0]['decision_note'] !== '' ? 'Reason: ' . h($versions[0]['decision_note']) . '. ' : '' ?><?= $cur && $cur['approval'] === 'approved' ? 'Staff still see version ' . h($cur['version_no']) . '. ' : '' ?>Upload a new version to try again.</div><?php endif ?>
 <?php if (array_filter($versions, fn($v) => $v['approval'] === 'pending')): ?><div class="alert ok">A version is waiting for approval<?= $doc['visibility'] === 'everyone' ? ' by an admin' : ' by the Superadmin' ?>. Staff do not see it yet.<?php if (can_approve($user, $doc['visibility'])): ?> <a href="<?= base_url('approvals') ?>">Go to approvals</a><?php endif ?></div><?php endif ?>
 
 <?php if ($askAck): ?>
 <div class="callout yellow"><?= icon('eye') ?><div>
   <b>Read and confirm</b>
-  <?php if ($myAck): ?><p class="muted">You confirmed on <?= h($myAck) ?> that you have read the current version.</p>
+  <?php if ($cur && (int) $cur['uploaded_by'] === (int) $user['id']): ?><p class="muted">You uploaded this version, so you are not asked to confirm it.</p>
+  <?php elseif ($myAck): ?><p class="muted">You confirmed on <?= h(date('j M Y, H:i', strtotime($myAck))) ?> that you have read the current version.</p>
   <?php else: ?><p class="muted" style="margin:2px 0 10px">Please read the current version, then confirm. Your confirmation is saved with the date.</p>
   <form method="post"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="ack">
     <button class="btn inline" type="submit">I have read and understood this</button></form>
@@ -167,7 +169,7 @@ if ($doc['sharepoint_url']) $props[] = ['copy', 'SharePoint', '<a href="' . h($d
 <?php if ($canEdit): ?>
 </div>
 <aside class="side-panel noprint" aria-label="Actions">
-  <div class="panel"><h2>Actions</h2><div class="side-actions">
+  <div class="panel panel-actions" role="region" aria-label="Actions"><h2>Actions</h2><div class="side-actions">
 <?php if ($cur && strtolower(pathinfo($cur['original_name'], PATHINFO_EXTENSION)) === 'pdf'): ?>
     <a class="btn inline" href="<?= base_url('download?v=' . $cur['id'] . '&inline=1') ?>" target="_blank" rel="noopener"><?= icon('eye') ?>Open PDF</a>
     <a class="btn ghost inline" href="<?= base_url('download?v=' . $doc['current_version_id']) ?>"><?= icon('download') ?>Download</a>
@@ -235,7 +237,7 @@ if ($doc['sharepoint_url']) $props[] = ['copy', 'SharePoint', '<a href="' . h($d
 <?php else: ?>
 </div>
 <aside class="side-panel noprint" aria-label="Actions">
-  <div class="panel"><h2>Actions</h2><div class="side-actions">
+  <div class="panel panel-actions" role="region" aria-label="Actions"><h2>Actions</h2><div class="side-actions">
 <?php if ($cur && strtolower(pathinfo($cur['original_name'], PATHINFO_EXTENSION)) === 'pdf'): ?>
     <a class="btn inline" href="<?= base_url('download?v=' . $cur['id'] . '&inline=1') ?>" target="_blank" rel="noopener"><?= icon('eye') ?>Open PDF</a>
     <a class="btn ghost inline" href="<?= base_url('download?v=' . $doc['current_version_id']) ?>"><?= icon('download') ?>Download</a>
