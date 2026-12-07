@@ -166,7 +166,7 @@ process/
 - [-] Email on comments / mentions: later, not MVP
 - [x] Internal only: no Workforce role, public view or self sign-up (nothing to remove: never built). Admins add people
 - [x] Mock data: real name replaced (CEO = Paolo Reyes) in seed_mock_flows.php and the demo DB
-- [ ] (?) Internal sign-up page with Admin approval: only if wanted
+- [-] Internal sign-up page: not needed (owner, 7 Dec). New accounts come from Claude as a ready SQL insert for phpMyAdmin (password hash made on this computer, never committed)
 
 ## Test copy on cPanel this week: https://stratastaff.com/pps-test (prepared 7 Dec, not uploaded)
 - [x] Package in `deliverables/pps-test/` (git-ignored): `upload/` (code + demo files + `.env`), `pps_test_database.sql` (demo data, one phpMyAdmin import), `ACCOUNTS.txt` (private), `UPLOAD_STEPS.md`
@@ -174,21 +174,23 @@ process/
 - [x] Each copy keeps its own sign-in (cookie path + session tied to the copy), so pps-test and pps can share the domain
 - [x] Settings page: own password; Select Theme (5 themes, light and dark); developer-only Email (SMTP), password stored encrypted (`APP_KEY`), see `docs/SMTP_SETUP.md`
 - [ ] Owner: make the real database `<cpaneluser>_pps` and import the demo data (DATABASE_PREP.md), upload (UPLOAD_STEPS.md), hand out accounts
-- [ ] After testing: clear the demo data (`pps_clear_demo_data.sql`, checked locally), delete demo files, make the Superadmin real
+- [ ] After the Fri 11 Dec demo: clear the demo data (`pps_clear_demo_data.sql`, checked locally), delete demo files, make the Superadmin real
 - [ ] Mailbox + SMTP on the Settings page (with Claude)
 
-## Later: put PPS on cPanel (not before the demo; owner decides when)
-Decided 7 Dec: name **PPS**, folder `pps` in the company cPanel, so the address is `https://stratastaff.com/pps`. Database and migrations through cPanel + phpMyAdmin (no terminal). Timing: later, not before the demo (owner, 7 Dec).
-- [ ] Database: cPanel > *MySQL Databases*: create the database and a user, give the user ALL PRIVILEGES on it (note the full prefixed names)
-- [ ] Tables: phpMyAdmin > the database > *Import*: `database/migrations/001_init.sql` to `012_document_text.sql`, **one at a time, in number order**
-- [ ] Record the migrations: create `schema_migrations` and add one row per file (001 to 012), so a later `migrate.php` does not run them twice (or use one combined install file: to make)
-- [ ] First Superadmin: one user row with a password hash made on this computer; the password and hash are **never committed** (or `php database/seed.php` if the host has *Terminal*)
-- [ ] Code: upload into `public_html/pps` (zip + File Manager). Leave out `.env`, `_legacy/`, `deliverables/`, `logs/*`, `files/uploads/*`, `tests/`
-- [ ] Server `.env`: DB_*, `APP_ENV=production`, `APP_URL=https://stratastaff.com/pps`, `APP_DEBUG=0`, `APP_TIMEZONE=Asia/Manila`, SMTP_* once the mailbox exists
-- [ ] Writable: `logs/` and `files/uploads/`
-- [ ] Check the folder setup: `/pps` loads, sign-in works, links and styles stay under `/pps`; `/pps/.env`, `/pps/database/`, `/pps/files/uploads/` give 403
+## Dates (owner, 7 Dec)
+- [ ] Tue 8 Dec: pps-test on cPanel with the demo data and demo accounts; link + accounts to testers = beta / prototype test (learn what users need); the 6 role accounts are shared, testers keep the passwords (owner, 7 Dec)
+- [ ] 8-10 Dec: add testers' UI requests and features
+- [ ] Fri 11 Dec: full demo with the demo data; after it, clear the database (`pps_clear_demo_data.sql`) and start adding real data
+- [ ] Next week: more real data
+- [ ] Fri 18 Dec: MVP
+
+## Later: the real copy at https://stratastaff.com/pps (owner decides when)
+Same database as pps-test, cleared after the demos (`deliverables/pps-test/DATABASE_PREP.md` parts 3-4): no migration-by-migration import and no hand-made first Superadmin.
+- [ ] Code: upload into `public_html/pps`, the same contents as pps-test's `upload/`
+- [ ] `.env`: copy pps-test's, change `APP_URL` to `https://stratastaff.com/pps`, keep `APP_KEY` (unlocks the saved SMTP password)
+- [ ] Writable: `logs/` and `files/uploads/`; check `/pps/.env`, `/pps/database/`, `/pps/files/uploads/` give 403
 - [ ] Test on the server: add a person, upload a document, approve it, search a word inside it, download it, read-and-confirm
 - [ ] Cron jobs (cPanel > *Cron Jobs*): backup, clean logs, review notices (`docs/DEPLOY.md`)
-- [-] Text backfill (`database/backfill_text.php`): not needed on a fresh install; new uploads are read on upload
-- [ ] (?) Demo on the server: start empty and add a few real documents, or load sample data? (owner)
+- [ ] Remove or lock `pps-test`, so two sites don't write to one database
+- [-] Text backfill (`database/backfill_text.php`): not needed; the demo data already has the text and new uploads are read on upload
 
