@@ -55,7 +55,7 @@ require __DIR__ . '/../components/app_open.php';
 $weekLabel = fn($w) => $w === 0 ? 'Ongoing' : "Week $w";
 ?>
 <div class="page-head"><div>
-  <h1 class="title" data-animate>Onboarding checklist</h1>
+  <h1 class="title">Onboarding checklist</h1>
 </div></div>
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 
@@ -90,7 +90,7 @@ $weekLabel = fn($w) => $w === 0 ? 'Ongoing' : "Week $w";
 <?php endif ?>
 
 <?php if ($manage): ?>
-<div class="panel" data-animate>
+<div class="panel">
   <h2>Team progress</h2>
   <table class="tbl"><tr><th>Person</th><th>Position</th><th>Progress</th><th>Done</th></tr>
     <?php foreach ($team as $m): ?><tr><td><?= h($m['name']) ?></td><td><?= h($m['position'] ?? '—') ?></td><td><span class="mini-bar"><span style="width:<?= $m['total'] ? (int) round($m['done'] / $m['total'] * 100) : 0 ?>%"></span></span></td><td><?= (int) $m['done'] ?> / <?= (int) $m['total'] ?></td></tr>

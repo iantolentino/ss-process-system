@@ -15,7 +15,7 @@ Legend: `[-]` deferred on purpose · `[ ]` todo · `[~]` in progress · `[x]` do
 10. [x] Email/password + reset by SMTP email; SSO later
 11. [x] No new data is coming: users are added in the app (People & roles); `database/import_legacy_users.php` is optional. Employee data is never pushed to GitHub
 12. [x] Public repo, code only
-13. [x] Domain: owner will use a different domain than stratastaff.com (set `APP_URL`; nothing is hard-coded)
+13. [x] Domain: decided 7 Dec 2026: the system is called **PPS** and lives in a folder on the company cPanel: `https://stratastaff.com/pps` (set `APP_URL`; nothing is hard-coded)
 14. [x] Brand: approved design 4 Dec 2026: old layout + Strata logo + Notion-style type and colours (`docs/REDESIGN.md`, preview `docs/mockups/merged.html`)
 
 ## Phase 0 — Setup
@@ -167,3 +167,28 @@ process/
 - [x] Internal only: no Workforce role, public view or self sign-up (nothing to remove: never built). Admins add people
 - [x] Mock data: real name replaced (CEO = Paolo Reyes) in seed_mock_flows.php and the demo DB
 - [ ] (?) Internal sign-up page with Admin approval: only if wanted
+
+## Test copy on cPanel this week: https://stratastaff.com/pps-test (prepared 7 Dec, not uploaded)
+- [x] Package in `deliverables/pps-test/` (git-ignored): `upload/` (code + demo files + `.env`), `pps_test_database.sql` (demo data, one phpMyAdmin import), `ACCOUNTS.txt` (private), `UPLOAD_STEPS.md`
+- [x] One account per role with temporary passwords; every older account locked (their passwords are public in the repo)
+- [x] Each copy keeps its own sign-in (cookie path + session tied to the copy), so pps-test and pps can share the domain
+- [x] Settings page: own password; Select Theme (5 themes, light and dark); developer-only Email (SMTP), password stored encrypted (`APP_KEY`), see `docs/SMTP_SETUP.md`
+- [ ] Owner: make the real database `<cpaneluser>_pps` and import the demo data (DATABASE_PREP.md), upload (UPLOAD_STEPS.md), hand out accounts
+- [ ] After testing: clear the demo data (`pps_clear_demo_data.sql`, checked locally), delete demo files, make the Superadmin real
+- [ ] Mailbox + SMTP on the Settings page (with Claude)
+
+## Later: put PPS on cPanel (not before the demo; owner decides when)
+Decided 7 Dec: name **PPS**, folder `pps` in the company cPanel, so the address is `https://stratastaff.com/pps`. Database and migrations through cPanel + phpMyAdmin (no terminal). Timing: later, not before the demo (owner, 7 Dec).
+- [ ] Database: cPanel > *MySQL Databases*: create the database and a user, give the user ALL PRIVILEGES on it (note the full prefixed names)
+- [ ] Tables: phpMyAdmin > the database > *Import*: `database/migrations/001_init.sql` to `012_document_text.sql`, **one at a time, in number order**
+- [ ] Record the migrations: create `schema_migrations` and add one row per file (001 to 012), so a later `migrate.php` does not run them twice (or use one combined install file: to make)
+- [ ] First Superadmin: one user row with a password hash made on this computer; the password and hash are **never committed** (or `php database/seed.php` if the host has *Terminal*)
+- [ ] Code: upload into `public_html/pps` (zip + File Manager). Leave out `.env`, `_legacy/`, `deliverables/`, `logs/*`, `files/uploads/*`, `tests/`
+- [ ] Server `.env`: DB_*, `APP_ENV=production`, `APP_URL=https://stratastaff.com/pps`, `APP_DEBUG=0`, `APP_TIMEZONE=Asia/Manila`, SMTP_* once the mailbox exists
+- [ ] Writable: `logs/` and `files/uploads/`
+- [ ] Check the folder setup: `/pps` loads, sign-in works, links and styles stay under `/pps`; `/pps/.env`, `/pps/database/`, `/pps/files/uploads/` give 403
+- [ ] Test on the server: add a person, upload a document, approve it, search a word inside it, download it, read-and-confirm
+- [ ] Cron jobs (cPanel > *Cron Jobs*): backup, clean logs, review notices (`docs/DEPLOY.md`)
+- [-] Text backfill (`database/backfill_text.php`): not needed on a fresh install; new uploads are read on upload
+- [ ] (?) Demo on the server: start empty and add a few real documents, or load sample data? (owner)
+

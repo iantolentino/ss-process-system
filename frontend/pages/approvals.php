@@ -47,13 +47,13 @@ $buttons = function (string $kind, int $vid) { ?>
 <?php };
 ?>
 <div class="page-head"><div>
-  <h1 class="title" data-animate>Approvals</h1>
+  <h1 class="title">Approvals</h1>
 </div></div>
 <div class="with-side"><div>
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 
 <div class="home-grid">
-<div class="panel" data-animate>
+<div class="panel">
   <h2>Policies, memos, manuals and forms <span class="muted">· <?= count($docs) ?></span></h2>
   <?php foreach ($docs as $d): ?>
   <div class="req">
@@ -67,7 +67,7 @@ $buttons = function (string $kind, int $vid) { ?>
   <?php endforeach; if (!$docs): ?><?= empty_state('Nothing is waiting.') ?><?php endif ?>
 </div>
 
-<div class="panel" data-animate>
+<div class="panel">
   <h2>Processes <span class="muted">· <?= count($procs) ?></span></h2>
   <?php foreach ($procs as $p): ?>
   <div class="req">

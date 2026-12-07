@@ -90,7 +90,7 @@ require __DIR__ . '/../components/app_open.php';
 ?>
 <?= back_link('policies?type=' . $doc['type'], DOC_TYPES[$doc['type']]) ?>
 <p class="kicker"><?= type_badge($doc['type']) ?></p>
-<h1 class="title" data-animate><?= h($doc['title']) ?><?= $doc['status'] !== 'active' ? ' <span class="badge off">' . h(STATUS_WORDS[$doc['status']] ?? $doc['status']) . '</span>' : '' ?><?= vis_badge($doc['visibility']) ?></h1>
+<h1 class="title"><?= h($doc['title']) ?><?= $doc['status'] !== 'active' ? ' <span class="badge off">' . h(STATUS_WORDS[$doc['status']] ?? $doc['status']) . '</span>' : '' ?><?= vis_badge($doc['visibility']) ?></h1>
 <?php
 // Properties of the version in force (Notion-style rows). Status is always in words.
 $cur = current(array_filter($versions, fn($v) => $v['id'] == $doc['current_version_id'])) ?: null;
@@ -132,7 +132,7 @@ if ($doc['sharepoint_url']) $props[] = ['copy', 'SharePoint', '<a href="' . h($d
 </div></div>
 <?php endif ?>
 
-<div class="panel" data-animate>
+<div class="panel">
   <h2>Versions</h2>
   <div class="table-wrap"><table class="tbl">
     <tr><th>Version</th><th>Applies from</th><th>Uploaded</th><th>By</th><th>What changed</th><th>File</th></tr>
@@ -149,7 +149,7 @@ if ($doc['sharepoint_url']) $props[] = ['copy', 'SharePoint', '<a href="' . h($d
 </div>
 
 <?php if ($cmp): ?>
-<div class="panel" id="compare" data-animate>
+<div class="panel" id="compare">
   <h2>Version <?= h($cmp['old']['version_no']) ?> → <?= h($cmp['new']['version_no']) ?></h2>
   <p class="muted">Effective <?= h($cmp['old']['effective_date']) ?> → <?= h($cmp['new']['effective_date']) ?> · uploaded by <?= h($cmp['new']['uploader']) ?> on <?= h($cmp['new']['uploaded_at']) ?>
     · size <?= (int) $cmp['old']['size_bytes'] ?> → <?= (int) $cmp['new']['size_bytes'] ?> bytes<br>

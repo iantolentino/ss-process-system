@@ -117,7 +117,7 @@ require __DIR__ . '/../components/app_open.php';
 ?>
 <div class="c-<?= dept_color($deptId) ?>">
 <?= $proc ? back_link('process?id=' . $id, $proc['name']) : back_link('process-library?dept=' . $dept['slug'], $dept['name']) ?>
-<div class="page-head"><h1 class="title" data-animate><?= $proc ? ($isTpl ? 'Edit template' : 'Edit process') : 'New process' ?></h1></div>
+<div class="page-head"><h1 class="title"><?= $proc ? ($isTpl ? 'Edit template' : 'Edit process') : 'New process' ?></h1></div>
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 
 <?php if (!$proc): ?>

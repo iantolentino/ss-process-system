@@ -30,7 +30,6 @@ $icons = [
     'restore' => '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
     'copy' => '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
     'at' => '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
-    'spark' => '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
     'cal' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     'tagi' => '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>',
 ];
@@ -94,7 +93,8 @@ if (is_admin($user)) {
       <a class="side-link c-<?= SECTION_COLOR[$p] ?? 'slate' ?>" href="<?= base_url($p) ?>"<?= $here === $p ? ' aria-current="page"' : '' ?>><?= icon($ico) ?><?= h($label) ?><?php if ($p === 'approvals' && $waitingCount): ?><span class="n" aria-label="<?= $waitingCount ?> waiting"><?= $waitingCount ?></span><?php endif ?></a>
     <?php endforeach ?></div>
   <?php endforeach ?>
-    <div class="side-group side-help"><a class="side-link" href="<?= base_url('help') ?>"<?= $here === 'help' ? ' aria-current="page"' : '' ?>><?= icon('help') ?>Help</a></div>
+    <div class="side-group side-help"><a class="side-link" href="<?= base_url('settings') ?>"<?= $here === 'settings' ? ' aria-current="page"' : '' ?>><?= icon('user') ?>Settings</a>
+      <a class="side-link" href="<?= base_url('help') ?>"<?= $here === 'help' ? ' aria-current="page"' : '' ?>><?= icon('help') ?>Help</a></div>
   </nav>
   <div class="side-foot">
     <div class="me">

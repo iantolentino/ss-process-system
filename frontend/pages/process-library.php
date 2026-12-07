@@ -62,7 +62,7 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
   ?>
   <div class="c-<?= $color ?>">
   <?= back_link('process-library', 'All departments') ?>
-  <div class="dept-head"><span class="swatch" aria-hidden="true"><?= h($initials) ?></span><h1 class="title" data-animate><?= h($dept['name']) ?></h1></div>
+  <div class="dept-head"><span class="swatch" aria-hidden="true"><?= h($initials) ?></span><h1 class="title"><?= h($dept['name']) ?></h1></div>
   <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
   <div class="with-side"><div>
   <div class="dept-nav noprint" data-tabs hidden role="tablist" aria-label="<?= h($dept['name']) ?>">
@@ -89,7 +89,7 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
 
   <section data-tabpanel="processes">
   <?php if ($rows): ?>
-  <div class="panel tight" data-animate><?php $procTable($rows, true) ?></div>
+  <div class="panel tight"><?php $procTable($rows, true) ?></div>
   <?php else: ?>
   <div class="empty">No processes yet.<?= $canEdit ? ' Press “New process” to add the first one.' : '' ?></div>
   <?php endif ?>
@@ -105,14 +105,14 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
 
   <section data-tabpanel="documents">
   <?php if ($deptDocs): ?>
-  <div class="panel tight" data-animate><table class="tbl">
+  <div class="panel tight"><table class="tbl">
     <?php foreach ($deptDocs as $d): ?><tr><td style="width:90px"><?= type_badge($d['type']) ?></td><td><a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a><?= $d['status'] !== 'active' ? ' <span class="badge off">' . h($d['status']) . '</span>' : '' ?></td></tr><?php endforeach ?>
   </table></div>
   <?php else: ?><?= empty_state('No policies or forms for this department yet.', base_url('policies'), 'All policies & forms') ?><?php endif ?>
   </section>
 
   <section data-tabpanel="people">
-  <div class="panel" data-animate>
+  <div class="panel">
     <h2>Who reports to whom</h2>
     <?php if ($positions) require __DIR__ . '/../components/orgchart.php'; ?>
     <div class="table-wrap"><table class="tbl">
@@ -155,11 +155,11 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
   <?php
     $depts = db()->query("SELECT d.*, (SELECT COUNT(*) FROM processes p WHERE p.department_id = d.id AND p.status = 'active' AND p.kind = 'process' AND " . secret_sql($user, 'p', 'created_by') . ") AS n FROM departments d ORDER BY d.sort")->fetchAll();
   ?>
-  <div class="page-head"><h1 class="title" data-animate>Processes</h1></div>
+  <div class="page-head"><h1 class="title">Processes</h1></div>
   <div class="with-side"><div>
   <div class="cards">
     <?php foreach ($depts as $d): ?>
-    <a class="card" data-animate href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><h2><?= h($d['name']) ?></h2><div class="big"><?= (int) $d['n'] ?></div><p>process<?= $d['n'] == 1 ? '' : 'es' ?></p></a>
+    <a class="card" href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><h2><?= h($d['name']) ?></h2><div class="big"><?= (int) $d['n'] ?></div><p>process<?= $d['n'] == 1 ? '' : 'es' ?></p></a>
     <?php endforeach ?>
   </div>
   </div>

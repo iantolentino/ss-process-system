@@ -69,12 +69,12 @@ function changes(?string $b, ?string $a): array {
 
 // Plain words for item types and actions (the stored values stay as they are).
 const ENTITY_WORDS = ['document' => 'Document', 'process' => 'Process', 'user' => 'Person', 'glossary' => 'Glossary term',
-    'onboarding_item' => 'Checklist item', 'position' => 'Position', 'change_request' => 'Staff suggestion'];
-const ACTION_WORDS = ['create' => 'added', 'update' => 'changed', 'delete' => 'deleted', 'new_version' => 'new version',
+    'onboarding_item' => 'Checklist item', 'position' => 'Position', 'change_request' => 'Staff suggestion', 'settings' => 'Settings', 'database' => 'Database'];
+const ACTION_WORDS = ['demo_cleared' => 'cleared the test data', 'create' => 'added', 'update' => 'changed', 'delete' => 'deleted', 'new_version' => 'new version',
     'approved' => 'approved', 'rejected' => 'rejected', 'login' => 'signed in', 'logout' => 'signed out',
     'download' => 'downloaded', 'comment' => 'commented', 'comment_edit' => 'edited a comment', 'comment_remove' => 'removed a comment',
     'request_approved' => 'approved a suggestion', 'request_rejected' => 'rejected a suggestion', 'request_done' => 'finished a suggestion',
-    'reviewed' => 'confirmed still correct', 'acknowledged' => 'confirmed reading', 'export' => 'exported',
+    'password_changed' => 'changed their password', 'settings_changed' => 'changed settings', 'test_mail' => 'sent a test email', 'reviewed' => 'confirmed still correct', 'acknowledged' => 'confirmed reading', 'export' => 'exported',
     'password_reset' => 'reset their password', 'reset_requested' => 'asked for a password reset', 'archive' => 'archived', 'restore' => 'restored',
     'status_archived' => 'archived', 'import' => 'imported', 'view' => 'viewed'];
 $word = fn(array $m, string $k) => $m[$k] ?? str_replace('_', ' ', $k);
@@ -102,7 +102,7 @@ $title = 'Activity log';
 require __DIR__ . '/../components/app_open.php';
 ?>
 <div class="page-head"><div>
-  <h1 class="title" data-animate>Activity log</h1>
+  <h1 class="title">Activity log</h1>
 </div></div>
 <div class="with-side"><div>
 
@@ -120,7 +120,7 @@ require __DIR__ . '/../components/app_open.php';
   <a class="btn ghost inline" href="<?= base_url('audit?' . $qs(['export' => 'csv', 'p' => ''])) ?>" title="Download these entries as a spreadsheet">Export CSV</a>
 </form>
 
-<div class="panel table-wrap tight"><table class="tbl" data-animate>
+<div class="panel table-wrap tight"><table class="tbl">
   <tr><th>When</th><th>Who</th><th>Did what</th><th>Item</th><th>What changed</th></tr>
   <?php foreach ($rows as $r): $ch = changes($r['before_json'], $r['after_json']); ?>
   <tr>

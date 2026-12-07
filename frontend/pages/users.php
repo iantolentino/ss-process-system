@@ -43,13 +43,13 @@ $title = 'People & roles';
 require __DIR__ . '/../components/app_open.php';
 ?>
 <div class="page-head"><div>
-  <h1 class="title" data-animate>People &amp; roles</h1>
+  <h1 class="title">People &amp; roles</h1>
 </div><div class="actions"><a class="btn inline" href="<?= base_url('users?new=1') ?>">Add a person</a></div></div>
 <div class="with-side"><div>
 
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 <?php if ($showForm): $e = $editing ?? ['active' => 1, 'role' => 'support']; ?>
-<form method="post" class="panel" data-animate>
+<form method="post" class="panel">
   <h2><?= !empty($e['id']) ? 'Edit person' : 'Add a person' ?></h2>
   <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
   <input type="hidden" name="id" value="<?= h($e['id'] ?? '') ?>">
@@ -66,8 +66,12 @@ require __DIR__ . '/../components/app_open.php';
     <div class="form-group"><label class="form-label">Position</label>
       <select class="form-input" name="position_id"><option value="">—</option>
         <?php $dn = array_column($depts, 'name', 'id'); foreach ($positions as $i => $p): if ($i === 0 || $positions[$i - 1]['department_id'] !== $p['department_id']): ?><?= $i ? '</optgroup>' : '' ?><optgroup label="<?= h($dn[$p['department_id']] ?? '') ?>"><?php endif ?><option value="<?= $p['id'] ?>" <?= ($e['position_id'] ?? '') == $p['id'] ? 'selected' : '' ?>><?= h($p['title']) ?><?= $p['holder_name'] ? ' — ' . h($p['holder_name']) : '' ?></option><?php endforeach; if ($positions): ?></optgroup><?php endif ?></select><p class="help">Optional. Must be in the person's department; used for their checklist.</p></div>
+    <?php $self = !empty($e['id']) && (int) $e['id'] === (int) $user['id'];
+          $locked = !empty($e['id']) && !$self && in_array($e['role'] ?? '', ['admin', 'superadmin'], true) && $user['role'] !== 'superadmin'; ?>
     <div class="form-group"><label class="form-label"><?= !empty($e['id']) ? 'New password' : 'Starting password' ?></label>
-      <input class="form-input" type="password" name="password" autocomplete="new-password"><p class="help"><?= !empty($e['id']) ? 'Leave blank to keep the current one.' : 'At least 8 characters. They can change it with "Forgot password".' ?></p></div>
+      <?php if ($self): ?><p class="help">Change your own password in <a href="<?= base_url('settings') ?>">Settings</a>.</p>
+      <?php elseif ($locked): ?><p class="help">Only the Superadmin can reset another admin's password.</p>
+      <?php else: ?><input class="form-input" type="password" name="password" minlength="8" autocomplete="new-password"><p class="help"><?= !empty($e['id']) ? 'Leave blank to keep the current one. They can change it in Settings.' : 'At least 8 characters. They can change it in Settings.' ?></p><?php endif ?></div>
     <div class="form-group"><label class="form-label">Account</label>
       <label><input type="checkbox" name="active" value="1" <?= !empty($e['active']) ? 'checked' : '' ?>> Can sign in</label></div>
   </div>
@@ -77,7 +81,7 @@ require __DIR__ . '/../components/app_open.php';
 <?php endif ?>
 
 <form class="toolbar" method="get"><input class="form-input" name="q" placeholder="Search by name or email" value="<?= h($q) ?>"><button class="btn inline" type="submit">Search</button></form>
-<div class="panel table-wrap tight"><table class="tbl" data-animate>
+<div class="panel table-wrap tight"><table class="tbl">
   <tr><th>Name</th><th>Can do</th><th>Department</th><th>Last sign-in</th><th>Account</th><th></th></tr>
   <?php foreach ($users as $u): ?>
   <tr>

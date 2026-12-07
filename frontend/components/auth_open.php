@@ -4,7 +4,7 @@
       <h1 class="hero-title">Process &amp; Policy<br>Library System</h1>
     </div>
   </div>
-  <div class="panel-right"><div class="auth-box" data-animate>
+  <div class="panel-right"><div class="auth-box">
     <img class="auth-logo logo-light" src="<?= base_url('frontend/assets/logo.png') ?>" alt="Strata Staff" width="963" height="221">
     <img class="auth-logo logo-dark" src="<?= base_url('frontend/assets/logo-dark.png') ?>" alt="Strata Staff" width="963" height="221">
     <p class="auth-system">Process &amp; Policy Library System</p>

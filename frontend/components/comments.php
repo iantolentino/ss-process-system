@@ -14,7 +14,7 @@ $me = (int) $user['id'];
 $names = implode('|', array_map(fn($p) => preg_quote(h($p['first_name'] . ' ' . $p['last_name']), '/'), $mentionable));
 $show = fn(string $b) => $names === '' ? nl2br(h($b)) : preg_replace("/@($names)/iu", '<b class="mention">@$1</b>', nl2br(h($b)));
 ?>
-<div class="panel comments" id="comments" data-animate>
+<div class="panel comments" id="comments">
   <h2>Comments <span class="muted">· <?= array_sum(array_map('count', $threads)) ?></span></h2>
   <p class="help">Visible to you, the owner, admins and anyone you @mention.</p>
   <?php foreach ($threads as $root => $t): ?>

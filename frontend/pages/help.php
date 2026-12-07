@@ -35,12 +35,12 @@ $roles = [
 ];
 ?>
 <div class="page-head"><div>
-  <h1 class="title" data-animate>Help: how to use this site</h1>
+  <h1 class="title">Help: how to use this site</h1>
 </div></div>
 <div class="with-side"><div>
 
 <div class="home-grid">
-<div class="panel" data-animate>
+<div class="panel">
   <h2>How do I…?</h2>
   <div class="faq">
   <?php foreach ($faq as [$q, $steps, $href, $btn, $show]): if (!$show) continue; ?>
@@ -53,7 +53,7 @@ $roles = [
   </div>
 </div>
 
-<div class="panel" data-animate>
+<div class="panel">
   <h2>Who can do what</h2>
   <div class="table-wrap"><table class="tbl">
     <tr><th>Role</th><th>Can</th></tr>
@@ -64,7 +64,7 @@ $roles = [
 </div>
 </div>
 
-<div class="panel" data-animate>
+<div class="panel">
   <h2>Words used on this site</h2>
   <ul class="plain">
     <li><strong>Process</strong>: how a job is done, step by step, and who does each step.</li>

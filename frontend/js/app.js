@@ -41,6 +41,16 @@ document.querySelectorAll('dialog[data-autoopen]').forEach(d => d.showModal());
 // Filter bars marked data-autosubmit apply a drop-down or tick box as soon as it changes (text still applies on Enter).
 document.querySelectorAll('form[data-autosubmit]').forEach(f => f.addEventListener('change', e => { if (e.target.matches('select, input[type=checkbox]')) f.requestSubmit(); }));
 
+// Settings > Select Theme: theme and light/dark, saved in this browser (head.php applies them before the page draws).
+document.querySelectorAll('[data-palette-pick]').forEach(r => {
+  r.checked = r.value === (localStorage.getItem('palette') || 'default');
+  r.addEventListener('change', () => { localStorage.setItem('palette', r.value); location.reload(); });
+});
+document.querySelectorAll('[data-mode-pick]').forEach(r => {
+  r.checked = r.value === document.documentElement.dataset.theme;
+  r.addEventListener('change', () => { localStorage.setItem('theme', r.value); document.documentElement.dataset.theme = r.value; });
+});
+
 // Dark / light mode: remembered in this browser (head.php applies it before the page draws).
 document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';

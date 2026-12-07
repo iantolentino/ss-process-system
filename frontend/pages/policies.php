@@ -66,7 +66,7 @@ $th = function (string $key, string $label) use ($sort, $dir, $url) {
 };
 $chip = fn(string $label, string $value, string $key) => '<a class="chip" href="' . h($url([$key => '', 'p' => ''])) . '" aria-label="Remove filter ' . h($label) . '"><span>' . h($label) . ':</span> “' . h($value) . '” ×</a>';
 ?>
-<div class="page-head"><h1 class="title" data-animate>Policies &amp; forms</h1>
+<div class="page-head"><h1 class="title">Policies &amp; forms</h1>
   <?php if ($canEdit): ?><button class="btn inline" type="button" data-open="sheet-add"><?= icon('plus') ?>Add a document</button><?php endif ?></div>
 <div class="with-side"><div>
 <nav class="tabs" aria-label="Document type">
@@ -141,7 +141,7 @@ $chip = fn(string $label, string $value, string $key) => '<a class="chip" href="
 <?php endif ?>
 
 <p class="muted count-line"><?= $pgTotal ? 'Showing ' . (($pg - 1) * PER_PAGE + 1) . '–' . min($pg * PER_PAGE, $pgTotal) . ' of ' . $pgTotal : 'No documents' ?></p>
-<div class="panel table-wrap tight"><table class="tbl" data-animate>
+<div class="panel table-wrap tight"><table class="tbl">
   <tr><?= $th('title', 'Title') ?><?php if ($type === ''): ?><?= $th('type', 'Type') ?><?php endif ?><?= $th('dept', 'Department') ?><th>Version</th><?= $th('effective', 'Effective') ?><?= $th('updated', 'Last updated') ?><th>Review due</th></tr>
   <?php foreach ($docs as $d): $over = $d['review_due'] && $d['review_due'] < date('Y-m-d'); ?>
   <tr>

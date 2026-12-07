@@ -44,7 +44,7 @@ require __DIR__ . '/../components/app_open.php';
 $draft = fn(array $r) => $r['status'] === 'active' ? '' : ' <span class="badge off">' . h(STATUS_WORDS[$r['status']] ?? $r['status']) . '</span>';
 ?>
 <div class="page-head"><div>
-  <h1 class="title" data-animate>Search</h1>
+  <h1 class="title">Search</h1>
 </div></div>
 <div class="with-side"><div>
 <form class="toolbar" method="get" role="search">
@@ -60,15 +60,15 @@ $draft = fn(array $r) => $r['status'] === 'active' ? '' : ' <span class="badge o
   <?php if ($depts): ?><p class="section-title">Departments</p><div class="cards" data-results="departments">
     <?php foreach ($depts as $d): ?><a class="card" href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><h2><?= h($d['name']) ?></h2>
       <p><?= (int) $d['n'] ?> process<?= $d['n'] == 1 ? '' : 'es' ?></p></a><?php endforeach ?></div><?php endif ?>
-  <?php if ($docs): ?><div class="panel" data-animate><h2>Policies and forms <span class="muted">· <?= count($docs) ?></span></h2>
+  <?php if ($docs): ?><div class="panel"><h2>Policies and forms <span class="muted">· <?= count($docs) ?></span></h2>
     <ul class="plain" data-results="documents"><?php foreach ($docs as $d): ?><li><?= type_badge($d['type']) ?> <a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a>
       <?= $d['category'] !== '' ? '<span class="muted">' . h($d['category']) . '</span>' : '' ?><?= $draft($d) ?>
       <?php if (!$d['in_title'] && ($at = mb_stripos((string) $d['content_text'], $q)) !== false): $from = max(0, $at - 70); ?>
       <div class="snippet">…<?= h(mb_substr($d['content_text'], $from, $at - $from)) ?><mark><?= h(mb_substr($d['content_text'], $at, mb_strlen($q))) ?></mark><?= h(mb_substr($d['content_text'], $at + mb_strlen($q), 110)) ?>…</div><?php endif ?></li><?php endforeach ?></ul></div><?php endif ?>
-  <?php if ($procs): ?><div class="panel" data-animate><h2>Processes <span class="muted">· <?= count($procs) ?></span></h2>
+  <?php if ($procs): ?><div class="panel"><h2>Processes <span class="muted">· <?= count($procs) ?></span></h2>
     <ul class="plain" data-results="processes"><?php foreach ($procs as $p): ?><li><a href="<?= base_url('process?id=' . $p['id']) ?>"><?= h($p['name']) ?></a>
       <span class="muted">(<?= h($p['dept']) ?>)</span><?= $draft($p) ?><div class="muted"><?= h(mb_strimwidth($p['purpose'], 0, 140, '…')) ?></div></li><?php endforeach ?></ul></div><?php endif ?>
-  <?php if ($terms): ?><div class="panel" data-animate><h2>Glossary <span class="muted">· <?= count($terms) ?></span></h2>
+  <?php if ($terms): ?><div class="panel"><h2>Glossary <span class="muted">· <?= count($terms) ?></span></h2>
     <ul class="plain" data-results="glossary"><?php foreach ($terms as $t): ?><li><strong><?= h($t['term']) ?></strong>: <?= h(mb_strimwidth($t['definition'], 0, 200, '…')) ?></li><?php endforeach ?></ul></div><?php endif ?>
 <?php endif ?>
 </div>

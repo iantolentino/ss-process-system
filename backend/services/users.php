@@ -37,6 +37,10 @@ function user_save(array $actor, ?int $id, array $in): int {
         $s->execute([$id]);
         if (!($before = $s->fetch())) throw new UserError('User not found.');
         if ($before['role'] === 'superadmin' && $actor['role'] !== 'superadmin') throw new UserError('Only a superadmin can change a superadmin.');
+        // Passwords: an admin resets only roles below admin; another admin's (or the Superadmin's) only the Superadmin resets. Your own: Settings.
+        if ($pw !== '' && $id !== (int) $actor['id'] && in_array($before['role'], ['admin', 'superadmin'], true) && $actor['role'] !== 'superadmin') {
+            throw new UserError("Only the Superadmin can reset another admin's password. They can change their own in Settings.");
+        }
         $wasAdmin = in_array($before['role'], ['admin', 'superadmin'], true);
         $losesAdmin = $wasAdmin && $before['active'] && (!in_array($role, ['admin', 'superadmin'], true) || !$active);
         if ($id === (int) $actor['id'] && $losesAdmin) throw new UserError('You cannot remove your own admin access.');
@@ -65,4 +69,17 @@ function user_save(array $actor, ?int $id, array $in): int {
     if ($pw !== '') $after['password_changed'] = true;
     audit((int) $actor['id'], $before ? 'update' : 'create', 'user', $id, $before, $after);
     return $id;
+}
+
+// Settings: a signed-in person changes their own password (current one required). Logged; the session id is renewed.
+function change_own_password(array $user, string $current, string $new, string $confirm): void {
+    $s = db()->prepare('SELECT password_hash FROM users WHERE id = ?');
+    $s->execute([$user['id']]);
+    if (!password_verify($current, (string) $s->fetchColumn())) throw new UserError('Your current password is not right.');
+    if (strlen($new) < 8) throw new UserError('The new password must be at least 8 characters.');
+    if ($new !== $confirm) throw new UserError('The two new passwords are not the same.');
+    if ($new === $current) throw new UserError('The new password must be different from the current one.');
+    db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($new, PASSWORD_DEFAULT), $user['id']]);
+    session_regenerate_id(true);
+    audit((int) $user['id'], 'password_changed', 'user', (int) $user['id']);
 }

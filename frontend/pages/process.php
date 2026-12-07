@@ -80,7 +80,7 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
 <?= back_link('process-library?dept=' . $proc['slug'], $proc['dept']) ?>
 <div class="page-head"><div>
   <p class="kicker"><span class="type-badge c-pink">Process</span> <span class="type-badge c-<?= dept_color((int) $proc['department_id']) ?>"><?= h($proc['dept']) ?></span></p>
-  <h1 class="title" data-animate><?= h($proc['name']) ?>
+  <h1 class="title"><?= h($proc['name']) ?>
     <?= $proc['status'] !== 'active' ? '<span class="badge off">' . h(STATUS_WORDS[$proc['status']] ?? $proc['status']) . '</span>' : '' ?><?= $proc['kind'] === 'template' ? ' <span class="badge off">template</span>' : '' ?><?= vis_badge($proc['visibility']) ?></h1>
   <p class="lead"><?= nl2br(h($proc['purpose'])) ?></p>
 </div></div>
@@ -94,7 +94,7 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
 <?php elseif ($waiting): ?><div class="alert ok noprint">This version is waiting for an admin's approval. Staff do not see it yet.<?php if (is_admin($user)): ?> <a href="<?= base_url('approvals') ?>">Go to approvals</a><?php endif ?></div><?php endif ?>
 
 <?php if ($changes !== null): ?>
-<div class="panel noprint" data-animate><h2>What changed in version <?= (int) $ver['version_no'] ?></h2>
+<div class="panel noprint"><h2>What changed in version <?= (int) $ver['version_no'] ?></h2>
   <p class="muted"><?= h($ver['changelog']) ?></p>
   <?php if ($changes): ?><ul class="plain" data-changes><?php foreach ($changes as $c): ?><li><?= h($c) ?></li><?php endforeach ?></ul>
   <?php else: ?><p class="muted">No differences in the steps or details (only the name, purpose, owner or status changed).</p><?php endif ?>
@@ -111,7 +111,7 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
   <button type="button" role="tab" data-tab="comments">Comments<?= $threads ? ' (' . array_sum(array_map('count', $threads)) . ')' : '' ?></button>
 </div>
 
-<section data-tabpanel="overview"><div class="panel" data-animate>
+<section data-tabpanel="overview"><div class="panel">
   <h2>At a glance</h2>
   <?php
     $facts = ['How often' => trim((CADENCE[$proc['cadence']] ?? '') . ($snap['frequency'] ? ' · ' . $snap['frequency'] : '')),
@@ -124,10 +124,10 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
   </dl>
 </div></section>
 
-<section data-tabpanel="flowchart"><div class="panel" data-animate>
+<section data-tabpanel="flowchart"><div class="panel">
   <?php require __DIR__ . '/../components/flowchart.php'; ?></div></section>
 
-<section data-tabpanel="steps"><div class="panel" data-animate>
+<section data-tabpanel="steps"><div class="panel">
   <h2>Step by step</h2>
   <div class="table-wrap"><table class="tbl">
     <?php $hasWho = (bool) array_filter($steps, fn($x) => $x['role'] . $x['person'] !== ''); $hasTools = (bool) array_filter($steps, fn($x) => $x['tools'] !== ''); $hasOut = (bool) array_filter($steps, fn($x) => $x['output'] !== ''); ?>
@@ -143,7 +143,7 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
 
 <section data-tabpanel="people">
 <?php if ($people): ?>
-<div class="panel" data-animate>
+<div class="panel">
   <h2>People involved</h2>
   <ul class="plain"><?php foreach ($people as $p): ?><li><strong><?= h($p['role'] ?: '—') ?></strong><?= $p['person'] ? ' — ' . h($p['person']) : '' ?>
     <span class="muted">(step <?= h(implode(', ', $p['n'])) ?>)</span></li><?php endforeach ?></ul>
@@ -155,7 +155,7 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
 <?php endif ?>
 </section>
 
-<section data-tabpanel="history" class="noprint"><div class="panel" data-animate>
+<section data-tabpanel="history" class="noprint"><div class="panel">
   <h2>Version history</h2>
   <div class="table-wrap"><table class="tbl">
     <?php foreach ($versions as $v): ?>

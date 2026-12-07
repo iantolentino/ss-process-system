@@ -41,6 +41,39 @@ function audit(?int $userId, string $action, string $entity, ?int $entityId, $be
     log_line('audit', 'INFO', "$action $entity#$entityId", ['user' => $userId]);
 }
 
+// Email settings: a value saved on the Settings page (app_settings, migration 013) wins over .env.
+// SMTP_PASS is stored encrypted (seal/unseal with APP_KEY). Missing table (before migration 013) = .env only.
+function mail_setting(string $key, string $default = ''): string {
+    static $saved = null;
+    if ($saved === null) {
+        try { $saved = db()->query('SELECT name, value FROM app_settings')->fetchAll(PDO::FETCH_KEY_PAIR); }
+        catch (PDOException $e) { $saved = []; }
+    }
+    $v = (string) ($saved[$key] ?? '');
+    if ($v !== '' && $key === 'SMTP_PASS') {
+        try { $v = unseal($v); } catch (Throwable $e) { log_line('error', 'WARN', 'cannot read the saved SMTP password (APP_KEY changed?)'); $v = ''; }
+    }
+    return $v !== '' ? $v : env($key, $default);
+}
+
+// AES-256-GCM with APP_KEY (base64 of 32 random bytes, only in .env). Output: base64(iv . tag . ciphertext).
+function app_key_bytes(): string {
+    $k = base64_decode(env('APP_KEY'), true);
+    if ($k === false || strlen($k) !== 32) throw new UserError('APP_KEY in .env is missing or not 32 bytes, so the password cannot be stored safely. See .env.example.');
+    return $k;
+}
+function seal(string $plain): string {
+    $iv = random_bytes(12);
+    $ct = openssl_encrypt($plain, 'aes-256-gcm', app_key_bytes(), OPENSSL_RAW_DATA, $iv, $tag);
+    return base64_encode($iv . $tag . $ct);
+}
+function unseal(string $sealed): string {
+    $raw = base64_decode($sealed, true);
+    $plain = $raw === false || strlen($raw) < 29 ? false : openssl_decrypt(substr($raw, 28), 'aes-256-gcm', app_key_bytes(), OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16));
+    if ($plain === false) throw new RuntimeException('cannot decrypt');
+    return $plain;
+}
+
 // Absolute link for emails and cron (no request there). APP_URL in .env, e.g. https://example.com/process
 function app_url(string $path = ''): string {
     return rtrim(env('APP_URL'), '/') . '/' . ltrim($path, '/');
@@ -49,13 +82,14 @@ function app_url(string $path = ''): string {
 // Sends a plain-text email. Local dev has no mail server, so it goes to the app log instead.
 // With SMTP_HOST set in .env it goes through that SMTP account, otherwise PHP mail().
 // shortcut: no queue or retry; a failure is logged, never shown to the user.
-function notify(string $to, string $subject, string $body): void {
+function notify(string $to, string $subject, string $body): bool {
     $to = preg_replace('/[\r\n]+/', '', $to);          // no header injection through names in subjects
     $subject = preg_replace('/[\r\n]+/', ' ', $subject);
-    if (env('APP_ENV') === 'local') { log_line('app', 'DEV', "mail to $to: $subject", ['body' => $body]); return; }
-    $from = env('MAIL_FROM');
-    $ok = env('SMTP_HOST') !== '' ? smtp_send($to, $subject, $body) : @mail($to, $subject, $body, $from ? "From: $from" : '');
+    if (env('APP_ENV') === 'local') { log_line('app', 'DEV', "mail to $to: $subject", ['body' => $body]); return true; }
+    $from = mail_setting('MAIL_FROM');
+    $ok = mail_setting('SMTP_HOST') !== '' ? smtp_send($to, $subject, $body) : @mail($to, $subject, $body, $from ? "From: $from" : '');
     if (!$ok) log_line('error', 'WARN', "mail to $to failed: $subject");
+    return $ok;
 }
 
 // Roles (see ROLES in authentication/auth.php). Admin and Superadmin pass every admin check;
@@ -106,8 +140,8 @@ function notify_admins(string $subject, string $body, string $visibility = 'ever
 
 // Minimal SMTP client: SMTP_SECURE=tls (STARTTLS, port 587, default) | ssl (port 465) | none; AUTH LOGIN when SMTP_USER is set.
 function smtp_send(string $to, string $subject, string $body): bool {
-    $host = env('SMTP_HOST'); $port = (int) env('SMTP_PORT', '587'); $secure = env('SMTP_SECURE', 'tls');
-    $from = env('MAIL_FROM') ?: env('SMTP_USER');
+    $host = mail_setting('SMTP_HOST'); $port = (int) mail_setting('SMTP_PORT', '587'); $secure = mail_setting('SMTP_SECURE', 'tls');
+    $from = mail_setting('MAIL_FROM') ?: mail_setting('SMTP_USER');
     $addr = preg_match('/<([^>]+)>/', $from, $m) ? $m[1] : $from;
     $fp = @stream_socket_client(($secure === 'ssl' ? 'ssl://' : 'tcp://') . "$host:$port", $errno, $err, 15);
     if (!$fp) { log_line('error', 'WARN', "smtp connect failed: $err"); return false; }
@@ -126,7 +160,7 @@ function smtp_send(string $to, string $subject, string $body): bool {
     $me = parse_url(env('APP_URL'), PHP_URL_HOST) ?: 'localhost';
     $ok = $say('', '220') && $say("EHLO $me", '250');
     if ($ok && $secure === 'tls') $ok = $say('STARTTLS', '220') && stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLS_CLIENT) && $say("EHLO $me", '250');
-    if ($ok && env('SMTP_USER') !== '') $ok = $say('AUTH LOGIN', '334') && $say(base64_encode(env('SMTP_USER')), '334') && $say(base64_encode(env('SMTP_PASS')), '235');
+    if ($ok && mail_setting('SMTP_USER') !== '') $ok = $say('AUTH LOGIN', '334') && $say(base64_encode(mail_setting('SMTP_USER')), '334') && $say(base64_encode(mail_setting('SMTP_PASS')), '235');
     $ok = $ok && $say("MAIL FROM:<$addr>", '250') && $say("RCPT TO:<$to>", '25') && $say('DATA', '354');
     if ($ok) {
         $msg = "From: " . ($from ?: $addr) . "\r\nTo: $to\r\nSubject: =?UTF-8?B?" . base64_encode($subject) . "?=\r\nDate: " . date('r')

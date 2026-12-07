@@ -34,7 +34,7 @@ require __DIR__ . '/../components/app_open.php';
 ?>
 <?= back_link('process-library?dept=' . $dept['slug'], $dept['name']) ?>
 <div class="page-head"><div>
-  <h1 class="title" data-animate><?= h($dept['name']) ?> handbook</h1>
+  <h1 class="title"><?= h($dept['name']) ?> handbook</h1>
 </div><div class="actions noprint"><button class="btn inline" type="button" onclick="print()"><?= icon('print') ?>Print or save as PDF</button></div></div>
 <div class="with-side"><div>
 

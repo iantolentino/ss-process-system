@@ -1,4 +1,4 @@
-# Session Handoff
+﻿# Session Handoff
 
 ## Objective
 Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy Portal (+ document library). Repo: github.com/iantolentino/ss-process-system (public, code only). Owner works ALONE.
@@ -36,6 +36,8 @@ Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy P
 - cPanel access, domain, SMTP mailbox (owner, by Fri 18 Dec).
 
 ## Next
+- pps-test package ready in deliverables/pps-test/ (owner uploads: UPLOAD_STEPS.md). Then SMTP via Settings > Email (docs/SMTP_SETUP.md). Nothing from 7 Dec committed yet (owner: prepare only).
+- LATER (not before the demo, owner decides when): put PPS on the company cPanel at https://stratastaff.com/pps (folder `pps`); DB + migrations 001-012 by hand in phpMyAdmin; first Superadmin without committing a password. Steps: TODO.md "Later: put PPS on cPanel".
 - 2026-12-07 week 4: all six role walkthroughs done, P14-P18 fixed, 14 suites pass, not committed. Left this week: process-to-document links on document pages, sample data (roles on steps, real PDFs), demo script + announcement for Fri 11 Dec.
 - 2026-12-04 MVP improvements done (document list, search inside files via migration 012 + database/backfill_text.php, Open PDF); not committed. Deploy: migrate.php then backfill_text.php.
 - Owner checks the new look on the real app; then commit (frontend, tests/portal+handbook, docs/REDESIGN.md, docs/mockups/merged.html) and rebuild the upload zip.
@@ -45,7 +47,7 @@ Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy P
 
 ## Git Baseline
 
-- Base commit: c329c80be67272a9850eef9c3240a74975aff1d9
+- Base commit: 886f8a9e925565fe72fe9591f06142bced7b9128
 - Branch: main
 - Working tree at handoff: has uncommitted changes
-- Verification: all 14 smoke suites pass on 2026-12-04 after the approved design; every page checked for PHP errors as 5 roles; phone width checked
+- Verification: [tests/checks run, or not yet run]

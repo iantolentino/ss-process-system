@@ -22,7 +22,8 @@ function session_boot(): void {
     ini_set('session.use_strict_mode', '1');   // never accept a session id the server did not create
     session_set_cookie_params([
         'httponly' => true, 'samesite' => 'Lax',
-        'secure' => !empty($_SERVER['HTTPS']) || env('APP_ENV') === 'production', 'path' => '/',
+        'secure' => !empty($_SERVER['HTTPS']) || env('APP_ENV') === 'production',
+        'path' => rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/'), '/\\') . '/',   // only this copy's folder (e.g. /pps-test/ and /pps/ on one domain)
     ]);
     session_name('ssps');
     session_start();
@@ -51,9 +52,15 @@ function csrf_check(): void {
     }
 }
 
+// Two copies on one cPanel account share the PHP session store, so a session is tied to the copy (database + folder) that made it.
+function app_key(): string {
+    return hash('sha256', env('DB_NAME') . '|' . ROOT);
+}
+
 function current_user(): ?array {
     session_boot();
     if (empty($_SESSION['uid'])) return null;
+    if (($_SESSION['app'] ?? '') !== app_key()) { $_SESSION = []; return null; }   // made by another copy: ignore
     if (time() - ($_SESSION['seen'] ?? 0) > IDLE_HOURS * 3600) { $_SESSION = []; return null; }
     $_SESSION['seen'] = time();
     // Re-read each request so a disabled user or changed role takes effect immediately.
@@ -104,6 +111,7 @@ function attempt_login(string $email, string $password): ?string {
     session_boot();
     session_regenerate_id(true);
     $_SESSION['uid'] = (int) $u['id'];
+    $_SESSION['app'] = app_key();
     $_SESSION['seen'] = time();
     $pdo->prepare('UPDATE users SET last_login_at = NOW() WHERE id = ?')->execute([$u['id']]);
     audit((int) $u['id'], 'login', 'user', (int) $u['id']);

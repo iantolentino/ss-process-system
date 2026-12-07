@@ -43,7 +43,7 @@ $title = 'Home';
 require __DIR__ . '/../components/app_open.php';
 ?>
 <div class="page-head"><div>
-  <h1 class="title" data-animate>Welcome, <?= h($user['first_name']) ?></h1>
+  <h1 class="title">Welcome, <?= h($user['first_name']) ?></h1>
 </div></div>
 
 <div class="with-side"><div>
@@ -55,32 +55,32 @@ $tiles = [
     [true, count($fresh), 'new this week', '#new', 'green', 'copy'],
     [$isDocEditor, count($due), 'to review', '#review', 'amber', 'clock'],
 ]; ?>
-<div class="stats" data-animate><?php foreach ($tiles as [$show, $n, $words, $href, $col, $ic]): if (!$show) continue; ?>
+<div class="stats"><?php foreach ($tiles as [$show, $n, $words, $href, $col, $ic]): if (!$show) continue; ?>
   <a class="stat c-<?= $col ?><?= $n ? '' : ' zero' ?>" href="<?= h($href) ?>"><span class="stat-ico"><?= icon($ic) ?></span><span class="stat-text"><b><?= $n ?></b><span><?= h($words) ?></span></span></a><?php endforeach ?>
 </div>
 
 <div class="home-grid">
-<?php if ($mentions): ?><div class="panel" id="mentions" data-animate>
+<?php if ($mentions): ?><div class="panel" id="mentions">
   <h2>You were mentioned</h2>
   <ul class="plain" data-results="mentions"><?php foreach ($mentions as $m): ?><li><b><?= h($m['who']) ?></b> mentioned you on <a href="<?= base_url($m['entity'] . '?id=' . $m['entity_id'] . '#comments') ?>"><?= h($m['title']) ?></a> <span class="muted">· <?= h(date('j M, H:i', strtotime($m['created_at']))) ?></span></li><?php endforeach ?></ul>
 </div>
 <?php endif ?>
 <?php if ($toRead): ?>
-<div class="panel" id="read" data-animate>
+<div class="panel" id="read">
   <h2>Please read and confirm</h2>
   <ul class="plain rows"><?php foreach ($toRead as $d): ?><li><?= type_badge($d['type']) ?> <a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a></li><?php endforeach ?></ul>
 </div>
 <?php endif ?>
 
 <?php if ($fresh): ?>
-<div class="panel" id="new" data-animate>
+<div class="panel" id="new">
   <h2>New this week</h2>
   <ul class="plain rows" data-results="fresh"><?php foreach ($fresh as $n): ?><li><?= $n['kind'] === 'document' ? type_badge($n['type']) : '<span class="badge">Process</span>' ?> <a href="<?= base_url($n['kind'] . '?id=' . $n['id']) ?>"><?= h($n['title']) ?></a> <span class="muted meta"><?= $n['is_new'] ? 'new' : 'updated' ?> <?= h(date('j M', strtotime($n['at']))) ?></span></li><?php endforeach ?></ul>
 </div>
 <?php endif ?>
 
 <?php if ($isDocEditor && $due): ?>
-<div class="panel" id="review" data-animate>
+<div class="panel" id="review">
   <h2>Documents to review</h2>
   <ul class="plain rows"><?php foreach ($due as $d): ?><li><?= type_badge($d['type']) ?> <a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a> <span class="badge meta <?= $d['overdue'] ? 'warn' : 'off' ?>"><?= $d['overdue'] ? 'Overdue ' : 'Due ' ?><?= h(date('j M', strtotime($d['review_due']))) ?></span></li><?php endforeach ?></ul>
 </div>
@@ -89,7 +89,7 @@ $tiles = [
 </div>
 <?php if (!$toRead && !$mentions && !$fresh && !($isDocEditor && $due)) echo empty_state('You are all caught up.'); ?>
 
-<div class="panel" data-animate>
+<div class="panel">
   <h2>Departments</h2>
   <div class="dept-links"><?php foreach ($depts as $d): ?>
     <a href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><span><?= h($d['name']) ?></span><b title="Processes"><?= (int) $d['n'] ?></b></a><?php endforeach ?>

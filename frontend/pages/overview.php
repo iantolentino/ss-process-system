@@ -25,7 +25,7 @@ foreach ($depts as $d) foreach ($d['n'] as $k => $n) $totals[$k] += $n;
 $title = 'All departments';
 require __DIR__ . '/../components/app_open.php';
 ?>
-<div class="page-head"><h1 class="title" data-animate>All departments</h1>
+<div class="page-head"><h1 class="title">All departments</h1>
 <div class="actions noprint">
   <form class="filter" method="get" aria-label="Filter by how often">
     <select class="form-input" name="c" aria-label="How often" onchange="this.form.submit()">
@@ -37,7 +37,7 @@ require __DIR__ . '/../components/app_open.php';
 </div></div>
 <div class="with-side"><div>
 
-<div class="panel" data-animate>
+<div class="panel">
   <h2>Processes per department</h2>
   <div class="table-wrap"><table class="tbl matrix">
     <tr><th>Department</th><?php foreach (CADENCE as $k => $label): ?><th><a href="<?= base_url('overview?c=' . $k) ?>"><span class="cad cad-<?= $k ?>"><?= h($label) ?></span></a></th><?php endforeach ?></tr>
@@ -51,7 +51,7 @@ require __DIR__ . '/../components/app_open.php';
 
 
 <?php $shown = 0; foreach ($depts as $d): if (!$d['rows']) continue; $shown++; ?>
-<div class="panel" data-animate>
+<div class="panel">
   <?php $did = array_search($d, $depts, true); ?><h2><a href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><?= h($d['name']) ?></a> <span class="muted">· <?= count($d['rows']) ?></span></h2>
   <div class="table-wrap"><table class="tbl">
     <tr><th>Process</th><th>How often</th><th>Owner</th><th>Takes</th><th>Steps</th><th>Last checked</th></tr>
