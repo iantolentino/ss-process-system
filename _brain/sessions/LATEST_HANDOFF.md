@@ -1,4 +1,4 @@
-﻿# Session Handoff
+# Session Handoff
 
 ## Objective
 Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy Portal (+ document library). Repo: github.com/iantolentino/ss-process-system (public, code only). Owner works ALONE.
@@ -21,6 +21,8 @@ Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy P
 - 2026-12-04: showcase polish committed; `.env` -> ss_process_showcase (bash database/make_showcase.sh rebuilds it). Next: walkthroughs for the other four roles, demo script for 11 Dec.
 
 - 2026-12-04 (later): approved design applied (docs/REDESIGN.md, preview docs/mockups/merged.html): old layout + Strata logo + Notion-style type/colours, right-column boxes from DB data on every page. 14 suites pass. Not committed; upload zip not rebuilt.
+- 2026-12-08: UI round 3 done and committed on branch `ui-round-3` (not merged to main, not pushed): menu drop-downs + pinned account box + hamburger/X, Documents rename, centred start cards, Home layout A, Approvals list, Settings list with pop-ups, readable activity log, handbook sections, checklist edit, aligned Edit/Delete, fonts +2px, GSAP 3.15.1 vendored. 15 suites pass. Open: demo docs are .txt (PDF?), checklist rights (admin-only?).
+
 ## Current State
 - Read PROGRESS.md first, then TODO.md.
 - Local env: `.env` DB_NAME = `ss_process_demo` (demo, for the owner to click through). Tests: switch DB_NAME to `ss_process`, run, switch back. Demo DB `ss_process_demo` also migrated to 007 (copy `.env.demo_active` over `.env` to use it).
@@ -47,7 +49,7 @@ Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy P
 
 ## Git Baseline
 
-- Base commit: 886f8a9e925565fe72fe9591f06142bced7b9128
+- Base commit: 2a0a697fc083b466fec9fd670ee41b5da672492f
 - Branch: main
 - Working tree at handoff: has uncommitted changes
 - Verification: [tests/checks run, or not yet run]

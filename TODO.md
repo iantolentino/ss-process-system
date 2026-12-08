@@ -194,3 +194,36 @@ Same database as pps-test, cleared after the demos (`deliverables/pps-test/DATAB
 - [ ] Remove or lock `pps-test`, so two sites don't write to one database
 - [-] Text backfill (`database/backfill_text.php`): not needed; the demo data already has the text and new uploads are read on upload
 
+
+## UI round 3 (owner, 8 Dec 2026)
+- [x] Sidebar: **Processes** opens a drop-down list of departments (no more "all processes" page to click through)
+- [x] Processes page with no department picked: only a centred **Add new process** button; it asks for the department
+- [x] Rename "Policies & forms" to **Documents** everywhere
+- [x] Sidebar: **Documents** opens a drop-down: Policies, Memos, Manuals, Forms; the "All types" tab goes
+- [x] Documents page with no type picked: only a centred **Add document** button; the type must be chosen first
+- [x] All departments: only the "Processes per department" table, with Departments + Process check-ups on the right
+- [x] Glossary: pages (Previous / Next)
+- [x] People & roles: edit/add in a modal sliding in from the right, not a growing box on the page
+- [x] Activity log: plain words (field names, department/position names) instead of raw codes and JSON
+- [x] Settings: two columns so Select Theme is smaller
+- [x] Help: better page (quick links, filter box, grouped questions, new menu names)
+- [x] Menu (owner, later 8 Dec): Processes / Documents open their page; the arrow ▸ opens the list under them (GSAP slide once `frontend/js/vendor/gsap.min.js` is added); no scroll bar, a soft shadow at the bottom shows there is more
+- [x] Every font size +2px (owner changed from +4): 15/16/18/20/24/30/38; menu 280px, right column 340px. Flowchart box text left as is (fixed box sizes)
+- [x] GSAP 3.15.1 in `frontend/js/vendor/gsap.min.js` (official npm package via jsDelivr): menu lists slide open, start cards rise in; off for reduced motion
+- [x] One chevron icon for every drop-down / open-close (menu, summaries, select boxes) instead of the ▸ text arrow
+- [x] Processes and Documents start pages: centred card with counts, Add button, department links / four type tiles
+- [x] Home "Read & confirm" rows: newest first (the 20-row limit cut off new ones; also fixed the flaky approval_smoke check)
+- [x] Activity log moved into Settings (admins); the log page links back to Settings
+- [x] Account box (name, Sign out, dark/light) stays at the bottom of the menu while it scrolls; shadow on it when more is below
+- [x] Add new process: Existing department or New department (admins; logged; tests in process_smoke)
+- [x] Bigger avatar circles (menu 40px, lists 30px); Approvals is one list (oldest first) with Approve / Reject-with-reason
+- [x] Home page: owner chose A ("Today's to-do") from `docs/mockups/home-options.html`; built with the site's own panels, badges, colours and themes
+- [ ] Demo documents are .txt (seed scripts), so "Open PDF" never shows; regenerate them as PDFs (reportlab) in the showcase DB + pps-test package? (asked 8 Dec)
+- [x] Small screens: hamburger icon opens the menu; X (or Esc, or a tap outside) closes it
+- [x] Approvals: right-side boxes removed; Settings: one list (Activity log first, Password, Theme, Email for the developer), each opens a pop-up; "ask nobody" note removed
+- [x] My department (handbook): each process is a numbered box, section titles have a line, Contents marks the part you are reading
+- [x] My checklist: "How this checklist works" note (staff and admin wording)
+- [ ] Checklist: may staff add their own items, or managers edit their department's list? (asked 8 Dec; today only admins edit, agreed 16 Nov)
+- [x] Document opened from a department's Documents tab: Back returns to that department (Documents tab open)
+- [x] "Onboarding checklist" button in each department's Actions; Help: "Find the onboarding checklist"
+- [x] Checklist items: Edit (pop-up, logged before/after, admin only; tests in features_smoke). Glossary Edit also a pop-up. Edit/Delete/Remove buttons: one right-aligned pair site-wide, delete in red

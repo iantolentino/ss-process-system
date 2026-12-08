@@ -16,10 +16,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $q = trim($_GET['q'] ?? '');
+const PER_PAGE = 25;
+$pg = max(1, (int) ($_GET['p'] ?? 1));
 $st = db()->prepare('SELECT g.*, d.name AS dept FROM glossary g LEFT JOIN departments d ON d.id = g.department_id
-                     WHERE (? = \'\' OR g.term LIKE ? OR g.definition LIKE ?) ORDER BY g.term');
+                     WHERE (? = \'\' OR g.term LIKE ? OR g.definition LIKE ?) ORDER BY g.term LIMIT ' . (PER_PAGE + 1) . ' OFFSET ' . ($pg - 1) * PER_PAGE);
 $st->execute([$q, "%$q%", "%$q%"]);
 $terms = $st->fetchAll();
+$pgMore = count($terms) > PER_PAGE;   // pager.php: fetch one extra row to know if there is a next page
+$terms = array_slice($terms, 0, PER_PAGE);
+$pgPath = 'glossary';
+$pgParams = array_filter(['q' => $q]);
 $depts = db()->query('SELECT id, name FROM departments ORDER BY sort')->fetchAll();
 
 $title = 'Glossary';
@@ -55,13 +61,16 @@ function term_form(array $depts, array $t = []): void { ?>
   <tr>
     <td><strong><?= h($t['term']) ?></strong></td><td><?= nl2br(h($t['definition'])) ?></td><td><?= h($t['dept'] ?? 'Company-wide') ?></td>
     <?php if ($canEdit): ?><td>
-      <details><summary class="muted">Edit</summary><?php term_form($depts, $t) ?>
+      <div class="row-actions">
+        <button class="btn ghost inline sm" type="button" data-open="term-<?= $t['id'] ?>">Edit</button>
         <form method="post" onsubmit="return confirm('Delete this term?')"><input type="hidden" name="csrf" value="<?= csrf_token() ?>">
-          <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= $t['id'] ?>"><button class="link linkbtn" type="submit">Delete</button></form>
-      </details></td><?php endif ?>
+          <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= $t['id'] ?>"><button class="btn ghost inline sm danger" type="submit">Delete</button></form>
+      </div>
+      <dialog class="sheet" id="term-<?= $t['id'] ?>" aria-labelledby="th-<?= $t['id'] ?>"><button class="btn ghost sm inline sheet-close" type="button" data-close>Close</button><h2 id="th-<?= $t['id'] ?>">Edit term</h2><?php term_form($depts, $t) ?></dialog></td><?php endif ?>
   </tr>
   <?php endforeach; if (!$terms): ?><tr><td colspan="4" class="muted">No terms found.</td></tr><?php endif ?>
 </table></div>
+<?php require __DIR__ . '/../components/pager.php'; ?>
 </div>
 <?php
 $gs = db()->query("SELECT COUNT(*), SUM(department_id IS NULL), SUM(department_id IS NOT NULL), SUM(updated_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')) FROM glossary")->fetch(PDO::FETCH_NUM);

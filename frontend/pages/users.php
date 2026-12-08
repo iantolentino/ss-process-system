@@ -47,10 +47,12 @@ require __DIR__ . '/../components/app_open.php';
 </div><div class="actions"><a class="btn inline" href="<?= base_url('users?new=1') ?>">Add a person</a></div></div>
 <div class="with-side"><div>
 
-<?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 <?php if ($showForm): $e = $editing ?? ['active' => 1, 'role' => 'support']; ?>
-<form method="post" class="panel">
-  <h2><?= !empty($e['id']) ? 'Edit person' : 'Add a person' ?></h2>
+<dialog class="sheet sheet-right" id="sheet-person" aria-labelledby="sp-h" data-autoopen data-close-href="<?= base_url('users' . ($pgParams ? '?' . http_build_query($pgParams) : '')) ?>">
+<button class="btn ghost sm inline sheet-close" type="button" data-close>Close</button>
+<form method="post">
+  <h2 id="sp-h"><?= !empty($e['id']) ? 'Edit person' : 'Add a person' ?></h2>
+  <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
   <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
   <input type="hidden" name="id" value="<?= h($e['id'] ?? '') ?>">
   <div class="grid2">
@@ -75,9 +77,9 @@ require __DIR__ . '/../components/app_open.php';
     <div class="form-group"><label class="form-label">Account</label>
       <label><input type="checkbox" name="active" value="1" <?= !empty($e['active']) ? 'checked' : '' ?>> Can sign in</label></div>
   </div>
-  <button class="btn inline" type="submit">Save</button>
-  <a class="btn ghost inline" href="<?= base_url('users') ?>">Cancel</a>
+  <div class="sheet-buttons"><button class="btn ghost inline" type="button" data-close>Cancel</button><button class="btn inline" type="submit">Save</button></div>
 </form>
+</dialog>
 <?php endif ?>
 
 <form class="toolbar" method="get"><input class="form-input" name="q" placeholder="Search by name or email" value="<?= h($q) ?>"><button class="btn inline" type="submit">Search</button></form>
@@ -88,7 +90,7 @@ require __DIR__ . '/../components/app_open.php';
     <td><span class="person"><?= avatar($u['first_name'] . ' ' . $u['last_name']) ?><span><b><?= h($u['first_name'] . ' ' . $u['last_name']) ?></b><span class="muted"><?= h($u['email']) ?></span></span></span></td><td><?= h(strtok(ROLE_LABELS[$u['role']] ?? $u['role'], ':')) ?></td>
     <td><?= h($u['dept'] ?? '—') ?></td><td class="muted"><?= h($u['last_login_at'] ? date('j M, H:i', strtotime($u['last_login_at'])) : 'never') ?></td>
     <td><span class="badge <?= $u['active'] ? '' : 'off' ?>"><?= $u['active'] ? 'active' : 'turned off' ?></span></td>
-    <td><a class="btn ghost inline sm" href="<?= base_url('users?edit=' . $u['id']) ?>">Edit</a></td>
+    <td><div class="row-actions"><a class="btn ghost inline sm" href="<?= base_url('users?edit=' . $u['id']) ?>">Edit</a></div></td>
   </tr>
   <?php endforeach ?>
 </table></div>

@@ -21,8 +21,46 @@ a11y();
 
 // Mobile menu
 const navbtn = document.getElementById('navbtn');
-navbtn?.addEventListener('click', () => navbtn.setAttribute('aria-expanded', document.body.classList.toggle('nav-open')));
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('nav-open')) { navbtn.click(); navbtn.focus(); } });
+const setNav = open => navbtn.setAttribute('aria-expanded', document.body.classList.toggle('nav-open', open));
+navbtn?.addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')));
+// Close: the X in the menu, Esc, or a tap outside the menu.
+document.getElementById('navclose')?.addEventListener('click', () => { setNav(false); navbtn.focus(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('nav-open')) { setNav(false); navbtn.focus(); } });
+document.addEventListener('click', e => { if (document.body.classList.contains('nav-open') && !e.target.closest('#sidebar, #navbtn')) setNav(false); });
+
+// Menu lists (Processes, Documents): the arrow opens the list under the name. GSAP slides it open when loaded; else it just shows.
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.querySelectorAll('.side-more').forEach(btn => btn.addEventListener('click', () => {
+  const list = document.getElementById(btn.getAttribute('aria-controls')), open = btn.getAttribute('aria-expanded') !== 'true';
+  btn.setAttribute('aria-expanded', open);
+  if (!window.gsap || calm) { list.hidden = !open; footShade(); return; }
+  gsap.killTweensOf([list, list.children]);
+  if (open) {
+    list.hidden = false;
+    gsap.fromTo(list, { height: 0 }, { height: 'auto', duration: 0.25, ease: 'power2.out', onComplete: footShade });
+    gsap.fromTo(list.children, { opacity: 0, x: -8 }, { opacity: 1, x: 0, duration: 0.2, stagger: 0.02, ease: 'power1.out' });
+  } else {
+    gsap.to(list, { height: 0, duration: 0.2, ease: 'power2.in', onComplete: () => { list.hidden = true; list.style.height = ''; footShade(); } });
+  }
+}));
+
+// The account box stays at the bottom of the menu; a shadow on it shows when more menu items are below.
+const sideBar = document.getElementById('sidebar'), sideFoot = sideBar?.querySelector('.side-foot');
+const footShade = () => sideFoot?.classList.toggle('more-above', sideBar.scrollTop + sideBar.clientHeight < sideBar.scrollHeight - 2);
+sideBar?.addEventListener('scroll', footShade); addEventListener('resize', footShade); footShade();
+
+// Handbook: the Contents list marks the part you are reading.
+const tocLinks = [...document.querySelectorAll('ol.toc a[href^="#"]')];
+if (tocLinks.length && 'IntersectionObserver' in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    tocLinks.forEach(a => a.toggleAttribute('aria-current', a.hash === '#' + e.target.id));
+  }), { rootMargin: '0px 0px -70% 0px' });
+  tocLinks.forEach(a => { const t = document.getElementById(a.hash.slice(1)); if (t) io.observe(t); });
+}
+
+// Start pages (Processes, Documents): the card's parts rise in gently, one after another.
+if (window.gsap && !calm) gsap.from('.landing-card > *', { y: 14, opacity: 0, duration: 0.45, stagger: 0.07, ease: 'power2.out', clearProps: 'all' });
 
 // Tabs: <div class="tabs" data-tabs> with buttons [data-tab=name] and panels [data-tabpanel=name]. Without JS every panel simply shows.
 document.querySelectorAll('[data-tabs]').forEach(bar => {
@@ -37,6 +75,8 @@ document.querySelectorAll('[data-tabs]').forEach(bar => {
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.open)?.showModal()));
 document.querySelectorAll('dialog [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 document.querySelectorAll('dialog[data-autoopen]').forEach(d => d.showModal());
+// A sheet opened from the address (users?edit=5) puts the plain address back when closed, so a reload does not reopen it.
+document.querySelectorAll('dialog[data-close-href]').forEach(d => d.addEventListener('close', () => history.replaceState(null, '', d.dataset.closeHref)));
 
 // Filter bars marked data-autosubmit apply a drop-down or tick box as soon as it changes (text still applies on Enter).
 document.querySelectorAll('form[data-autosubmit]').forEach(f => f.addEventListener('change', e => { if (e.target.matches('select, input[type=checkbox]')) f.requestSubmit(); }));
@@ -91,4 +131,20 @@ document.querySelectorAll('.swim-wrap').forEach(wrap => {
       bar.append(b);
     });
   wrap.before(bar);
+});
+
+// Help: the filter box hides questions that do not contain the typed words (and empty groups).
+document.querySelector('[data-help-filter]')?.addEventListener('input', e => {
+  const words = e.target.value.toLowerCase().split(/\s+/).filter(Boolean);
+  let any = false;
+  document.querySelectorAll('[data-help-group]').forEach(g => {
+    let shown = 0;
+    g.querySelectorAll('[data-help-item]').forEach(d => {
+      const hit = words.every(w => d.textContent.toLowerCase().includes(w));
+      d.hidden = !hit; shown += hit;
+      d.open = hit && words.length > 0 && words.join('').length > 2;
+    });
+    g.hidden = !shown; any ||= shown > 0;
+  });
+  document.querySelector('[data-help-none]').hidden = any;
 });

@@ -8,7 +8,8 @@ function can_edit_glossary(array $user): bool {
 
 // --- checklist
 
-function add_item(array $user, int $deptId, array $in): void {
+// Checks a posted checklist item (add or edit) and returns the columns to store.
+function item_fields(int $deptId, array $in): array {
     $title = text($in, 'title', 255);
     $week = (int) ($in['week_no'] ?? 1);
     if ($title === '') throw new UserError('Give the item a title.');
@@ -24,11 +25,30 @@ function add_item(array $user, int $deptId, array $in): void {
     $doc = ($in['document_id'] ?? '') === '' ? null : (int) $in['document_id'];
     if ($proc !== null && !$pdo->query("SELECT COUNT(*) FROM processes WHERE id = $proc AND status = 'active' AND kind = 'process'")->fetchColumn()) throw new UserError('Pick an existing process.');
     if ($doc !== null && !$pdo->query("SELECT COUNT(*) FROM documents WHERE id = $doc AND status = 'active'")->fetchColumn()) throw new UserError('Pick an existing document.');
+    return ['position_id' => $pos, 'week_no' => $week, 'title' => $title, 'detail' => text($in, 'detail'), 'process_id' => $proc, 'document_id' => $doc];
+}
 
+function add_item(array $user, int $deptId, array $in): void {
+    $f = item_fields($deptId, $in);
+    $pdo = db();
     $pdo->prepare('INSERT INTO onboarding_items (department_id, position_id, week_no, title, detail, process_id, document_id) VALUES (?,?,?,?,?,?,?)')
-        ->execute([$deptId, $pos, $week, $title, text($in, 'detail'), $proc, $doc]);
+        ->execute([$deptId, $f['position_id'], $f['week_no'], $f['title'], $f['detail'], $f['process_id'], $f['document_id']]);
     audit((int) $user['id'], 'create', 'onboarding_item', (int) $pdo->lastInsertId(), null,
-        ['department_id' => $deptId, 'position_id' => $pos, 'week_no' => $week, 'title' => $title]);
+        ['department_id' => $deptId, 'position_id' => $f['position_id'], 'week_no' => $f['week_no'], 'title' => $f['title']]);
+}
+
+// Changes an item in place; people who already ticked it keep their tick. Logged with before/after of the changed fields.
+function update_item(array $user, int $deptId, int $id, array $in): void {
+    $s = db()->prepare('SELECT position_id, week_no, title, detail, process_id, document_id FROM onboarding_items WHERE id = ? AND department_id = ?');
+    $s->execute([$id, $deptId]);
+    if (!($old = $s->fetch())) throw new UserError('Item not found.');
+    $f = item_fields($deptId, $in);
+    $changed = array_keys(array_filter($f, fn($v, $k) => $v != $old[$k], ARRAY_FILTER_USE_BOTH));
+    if (!$changed) return;
+    db()->prepare('UPDATE onboarding_items SET position_id = ?, week_no = ?, title = ?, detail = ?, process_id = ?, document_id = ? WHERE id = ?')
+        ->execute([$f['position_id'], $f['week_no'], $f['title'], $f['detail'], $f['process_id'], $f['document_id'], $id]);
+    $pick = fn(array $a) => array_intersect_key($a, array_flip($changed));
+    audit((int) $user['id'], 'update', 'onboarding_item', $id, $pick($old), $pick($f));
 }
 
 function delete_item(array $user, int $deptId, int $id): void {

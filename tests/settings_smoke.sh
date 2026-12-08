@@ -34,7 +34,7 @@ check "password change is logged" "$($M "SELECT COUNT(*) FROM audit_log WHERE ac
 # email (SMTP) settings: developer only, password encrypted, audited
 check "staff sees no email settings" "$(curl -s -b "$T/st2" "$B/settings" | grep -c 'Email (SMTP)')" 0
 check "staff cannot save email settings" "$(post "$T/st2" settings -d action=mail -d SMTP_HOST=evil.example -o /dev/null -w '%{http_code}')" 403
-check "developer sees email settings" "$(curl -s -b "$T/admin" "$B/settings" | grep -c 'Email (SMTP)')" 1
+check "developer sees email settings" "$(curl -s -b "$T/admin" "$B/settings" | grep -c 'id="sheet-email"')" 1
 check "developer saves email settings" "$(post "$T/admin" settings -d action=mail -d SMTP_HOST=mail.example.test -d SMTP_PORT=587 -d SMTP_SECURE=tls -d SMTP_USER=no-reply@example.test --data-urlencode "SMTP_PASS=Secret$S" --data-urlencode "MAIL_FROM=PPS <no-reply@example.test>" -o /dev/null -w '%{http_code}')" 302
 check "password stored encrypted" "$($M "SELECT value = 'Secret$S' OR value = '' FROM app_settings WHERE name='SMTP_PASS'")" 0
 check "log shows 'changed', never the password" "$($M "SELECT COUNT(*) FROM audit_log WHERE id > $START AND action='settings_changed' AND after_json LIKE '%\"SMTP_PASS\":\"changed\"%' AND after_json NOT LIKE '%Secret$S%'")" 1

@@ -35,23 +35,44 @@ $title = 'Settings';
 require __DIR__ . '/../components/app_open.php';
 $roleWord = $user['role'] === 'support' ? 'Staff' : ucfirst($user['role']);
 ?>
+<?php $errOn = fn(string $a) => $error && ($_POST['action'] ?? '') === $a;   // which pop-up a failed save reopens ?>
 <div class="page-head"><h1 class="title">Settings</h1></div>
 <div class="with-side"><div>
-<?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 
-<div class="panel" id="password">
-  <h2>Change your password</h2>
-  <form method="post" class="narrow-form">
+<ul class="panel set-list">
+  <?php if (is_admin($user)): $act = db()->query("SELECT COUNT(*), SUM(at >= CURDATE()), SUM(at >= CURDATE() AND action NOT IN ('login','logout','download','view','export')) FROM audit_log")->fetch(PDO::FETCH_NUM); ?>
+  <li id="activity"><span class="set-ico c-rose"><?= icon('clock') ?></span>
+    <span class="set-text"><b>Activity log</b><span class="muted">Every sign-in, upload, approval and change, with who and when. Today: <?= (int) $act[1] ?> entries, <?= (int) $act[2] ?> changes.</span></span>
+    <a class="btn ghost inline" href="<?= base_url('audit') ?>">Open activity log</a></li>
+  <?php endif ?>
+  <li id="password"><span class="set-ico c-blue"><?= icon('shield') ?></span>
+    <span class="set-text"><b>Password</b><span class="muted">Change the password you sign in with.</span></span>
+    <button class="btn ghost inline" type="button" data-open="sheet-password">Change password</button></li>
+  <li id="look"><span class="set-ico c-violet"><?= icon('layers') ?></span>
+    <span class="set-text"><b>Theme</b><span class="muted">Colours, and light or dark mode. Saved in this browser.</span></span>
+    <button class="btn ghost inline" type="button" data-open="sheet-theme">Select theme</button></li>
+  <?php if (can_edit_mail($user)): ?>
+  <li id="email"><span class="set-ico c-green"><?= icon('at') ?></span>
+    <span class="set-text"><b>Email (SMTP)</b><span class="muted">The mailbox the site sends from. Only you see this (SETTINGS_DEV_EMAILS in .env).</span></span>
+    <button class="btn ghost inline" type="button" data-open="sheet-email">Set up email</button></li>
+  <?php endif ?>
+</ul>
+
+<dialog class="sheet sheet-sm" id="sheet-password" aria-labelledby="pw-h"<?= $errOn('password') ? ' data-autoopen' : '' ?>>
+  <h2 id="pw-h">Change your password</h2>
+  <?php if ($errOn('password')): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
+  <form method="post">
     <input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="action" value="password">
     <div class="form-group"><label class="form-label">Current password</label><input class="form-input" type="password" name="current" required autocomplete="current-password"></div>
     <div class="form-group"><label class="form-label">New password</label><input class="form-input" type="password" name="new" required minlength="8" autocomplete="new-password"><p class="help">At least 8 characters.</p></div>
     <div class="form-group"><label class="form-label">New password again</label><input class="form-input" type="password" name="confirm" required minlength="8" autocomplete="new-password"></div>
-    <button class="btn inline" type="submit">Change password</button>
+    <div class="sheet-buttons"><button type="button" class="btn ghost inline" data-close>Cancel</button><button class="btn inline" type="submit">Change password</button></div>
   </form>
-</div>
+</dialog>
 
-<div class="panel" id="look">
-  <h2>Select Theme</h2>
+<dialog class="sheet" id="sheet-theme" aria-labelledby="th-h">
+  <button class="btn ghost sm inline sheet-close" type="button" data-close>Close</button>
+  <h2 id="th-h">Select theme</h2>
   <p class="help" style="margin:-4px 0 12px">Saved in this browser. Every theme has a light and a dark version.</p>
   <div class="look-choices" role="radiogroup" aria-label="Theme">
     <?php foreach (['default' => ['Default', 'Clean and light, Strata blue', ['#F7F7F5', '#FFFFFF', '#094BC1']],
@@ -68,12 +89,14 @@ $roleWord = $user['role'] === 'support' ? 'Staff' : ucfirst($user['role']);
     <label class="look-choice"><input type="radio" name="mode" value="light" data-mode-pick><b>Light</b></label>
     <label class="look-choice"><input type="radio" name="mode" value="dark" data-mode-pick><b>Dark</b></label>
   </div>
-</div>
+</dialog>
 
 <?php if (can_edit_mail($user)): ?>
-<div class="panel" id="email">
-  <h2>Email (SMTP)</h2>
-  <p class="help" style="margin:-4px 0 12px">Only you see this (SETTINGS_DEV_EMAILS in .env). Saved values win over .env; leave a field empty to use .env. The password is stored encrypted and never shown. Every change is in the activity log.</p>
+<dialog class="sheet" id="sheet-email" aria-labelledby="em-h"<?= $errOn('mail') ? ' data-autoopen' : '' ?>>
+  <button class="btn ghost sm inline sheet-close" type="button" data-close>Close</button>
+  <h2 id="em-h">Email (SMTP)</h2>
+  <?php if ($errOn('mail')): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
+  <p class="help" style="margin:-4px 0 12px">Saved values win over .env; leave a field empty to use .env. The password is stored encrypted and never shown. Every change is in the activity log.</p>
   <?php $err = $error && ($_POST['action'] ?? '') === 'mail'; $v = fn(string $k) => h($err ? ($_POST[$k] ?? '') : mail_setting($k)); ?>
   <form method="post">
     <input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="action" value="mail">
@@ -92,14 +115,13 @@ $roleWord = $user['role'] === 'support' ? 'Staff' : ucfirst($user['role']);
   </form>
   <form method="post" style="margin-top:12px"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="action" value="test_mail">
     <button class="btn ghost inline" type="submit">Send a test email to me</button></form>
-</div>
+</dialog>
 <?php endif ?>
 </div>
 
 <aside class="side-panel" aria-label="Your account">
   <?= glance('Your account', [['Name', $user['first_name'] . ' ' . $user['last_name']], ['Email', $user['email']], ['Role', $roleWord],
       ['Department', $acct['dept'] ?? 'None'], ['Last sign-in', $acct['last_login_at'] ? date('j M Y, H:i', strtotime($acct['last_login_at'])) : 'Never']]) ?>
-  <div class="panel"><p class="help" style="margin:0"><?= is_admin($user) ? 'To change your name, email or role, ask ' . ($user['role'] === 'superadmin' ? 'nobody: use People &amp; roles.' : 'the Superadmin or another admin (People &amp; roles).') : 'To change your name, email, role or department, ask an admin.' ?></p></div>
 </aside>
 </div>
 <?php require __DIR__ . '/../components/app_close.php';

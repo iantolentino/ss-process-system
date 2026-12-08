@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Home page: three design options (static mockup)</title>
+<!-- Static mockup only: demo data, nothing is wired up. Pick A, B or C (or mix parts) before it is built into dashboard.php. -->
+<style>
+  :root { --ink: #37352F; --ink-2: #4b4a45; --muted: #787774; --line: #E9E9E7; --line-2: #DFDFDC; --bg: #fff; --page: #F7F7F5; --soft: #F1F1EF; --hover: #EFEFED;
+    --blue: #094BC1; --blue-bg: #E7F0FB; --green-bg: #E6F3EC; --green-tx: #1C6B45; --amber-bg: #FBF1DD; --amber-tx: #85580F; --violet-bg: #F0EAF8; --violet-tx: #5E3E91;
+    --rose-bg: #FBE9EB; --rose-tx: #9B2C3A; --t-xs: 15px; --t-sm: 16px; --t-md: 18px; --t-lg: 20px; --t-xl: 24px; --t-2xl: 30px; --t-3xl: 38px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: var(--t-md)/1.55 ui-sans-serif, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--ink); background: var(--page); }
+  a { color: inherit; }
+  h1, h2, h3 { margin: 0; line-height: 1.25; }
+  .switch { position: sticky; top: 0; z-index: 9; display: flex; gap: 8px; align-items: center; padding: 10px 16px; background: #1f1f1d; color: #fff; font-size: var(--t-sm); }
+  .switch button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid #555; background: none; color: #fff; cursor: pointer; }
+  .switch button[aria-pressed="true"] { background: #fff; color: #1f1f1d; }
+  .switch span { margin-left: auto; color: #bbb; font-size: var(--t-xs); }
+  .shell { display: grid; grid-template-columns: 280px 1fr; min-height: calc(100vh - 50px); }
+  .side { background: var(--soft); border-right: 1px solid var(--line); padding: 16px 10px; font-size: var(--t-sm); display: flex; flex-direction: column; }
+  .side .brand { font-weight: 800; color: var(--blue); font-size: var(--t-lg); padding: 0 8px 14px; }
+  .side .lbl { color: var(--muted); font-size: var(--t-xs); padding: 12px 8px 4px; }
+  .side a { display: block; padding: 5px 8px; border-radius: 6px; text-decoration: none; color: var(--ink-2); }
+  .side a.on { background: #E3E2E0; font-weight: 600; color: var(--ink); }
+  .side .me { margin-top: auto; display: flex; gap: 10px; align-items: center; padding: 12px 8px 0; border-top: 1px solid var(--line); }
+  .av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--blue-bg); color: var(--blue); font-weight: 700; font-size: var(--t-sm); flex: none; }
+  .av.s { width: 30px; height: 30px; font-size: 13px; }
+  main { padding: 32px 48px 64px; }
+  .opt { display: none; } .opt.show { display: block; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 6px; background: var(--blue); color: #fff; border: 0; font: 500 var(--t-sm) inherit; text-decoration: none; white-space: nowrap; }
+  .btn.ghost { background: var(--bg); color: var(--ink); border: 1px solid var(--line-2); }
+  .btn.sm { padding: 4px 10px; font-size: var(--t-xs); }
+  .muted { color: var(--muted); }
+  .tag { display: inline-block; padding: 0 8px; border-radius: 4px; font-size: var(--t-xs); line-height: 22px; font-weight: 500; }
+  .t-policy { background: var(--blue-bg); color: var(--blue); } .t-memo { background: var(--amber-bg); color: var(--amber-tx); }
+  .t-manual { background: var(--violet-bg); color: var(--violet-tx); } .t-form { background: var(--green-bg); color: var(--green-tx); }
+  .t-process { background: var(--soft); color: var(--ink-2); } .t-due { background: var(--rose-bg); color: var(--rose-tx); }
+  .card { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  .search { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 16px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--bg); font: inherit; color: var(--muted); }
+  .rows { list-style: none; margin: 0; padding: 0; }
+  .rows li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: var(--t-sm); }
+  .rows li:last-child { border-bottom: 0; }
+  .rows .grow { flex: 1; min-width: 0; }
+  .note { margin: 0 0 18px; padding: 10px 14px; border-radius: 8px; background: #FFF8E1; color: #6b5300; font-size: var(--t-sm); }
+
+  /* A: focus on today's to-do */
+  .a-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 22px; }
+  .a-head h1 { font-size: var(--t-3xl); }
+  .a-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 18px; align-items: start; }
+  .todo h2 { font-size: var(--t-lg); margin-bottom: 4px; }
+  .todo li .kind { width: 120px; flex: none; }
+  .depts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: 18px; }
+  .dept { display: flex; gap: 10px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); text-decoration: none; font-size: var(--t-sm); }
+  .dept i { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 13px; flex: none; }
+  .glance { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .glance div { padding: 12px; border-radius: 10px; background: var(--soft); }
+  .glance b { display: block; font-size: var(--t-2xl); line-height: 1.1; }
+  .glance span { font-size: var(--t-xs); color: var(--muted); }
+
+  /* B: banner with search + coloured tiles */
+  .banner { padding: 34px 36px; border-radius: 16px; background: linear-gradient(120deg, #094BC1, #2f6fe0 60%, #4a9be8); color: #fff; margin-bottom: 20px; }
+  .banner h1 { font-size: var(--t-3xl); }
+  .banner p { margin: 6px 0 18px; opacity: .9; }
+  .banner .search { max-width: 640px; border: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .tile { padding: 16px 18px; border-radius: 12px; text-decoration: none; display: grid; gap: 2px; }
+  .tile b { font-size: var(--t-2xl); line-height: 1.1; }
+  .tile span { font-size: var(--t-sm); }
+  .b-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .card h2 { font-size: var(--t-lg); margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .timeline { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--line); }
+  .timeline li { position: relative; padding: 0 0 14px 12px; font-size: var(--t-sm); }
+  .timeline li::before { content: ""; position: absolute; left: -21px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--blue); border: 2px solid var(--bg); }
+
+  /* C: calm single column (Notion-like) */
+  .c-wrap { max-width: 880px; margin: 0 auto; }
+  .c-wrap h1 { font-size: var(--t-3xl); margin: 18px 0 4px; }
+  .c-wrap > .muted { margin: 0 0 20px; }
+  .c-sec { margin-top: 30px; }
+  .c-sec h2 { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 10px; }
+  .recent { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .recent a { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); text-decoration: none; font-size: var(--t-sm); min-height: 110px; align-content: start; }
+  .recent a:hover, .dept:hover, .tile:hover { box-shadow: 0 4px 14px rgba(0,0,0,.06); }
+  .attn li .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pills a { padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 999px; text-decoration: none; font-size: var(--t-sm); background: var(--bg); }
+</style>
+</head>
+<body>
+<div class="switch" role="toolbar" aria-label="Design option">
+  <strong>Home page options:</strong>
+  <button type="button" data-opt="a" aria-pressed="true">A · Today's to-do</button>
+  <button type="button" data-opt="b" aria-pressed="false">B · Banner + tiles</button>
+  <button type="button" data-opt="c" aria-pressed="false">C · Calm single column</button>
+  <span>Static mockup with demo data. Nothing is clickable for real.</span>
+</div>
+<div class="shell">
+  <aside class="side">
+    <div class="brand">Strata Staff</div>
+    <div class="lbl">Start</div><a class="on" href="#">Home</a><a href="#">My department</a><a href="#">My checklist</a>
+    <div class="lbl">Find</div><a href="#">Processes</a><a href="#">Documents</a><a href="#">All departments</a><a href="#">Glossary</a>
+    <div class="lbl">Admin</div><a href="#">Approvals</a><a href="#">People &amp; roles</a>
+    <a href="#" style="margin-top:12px">Settings</a><a href="#">Help</a>
+    <div class="me"><span class="av">AM</span><div><b>Andrea Morales</b><div class="muted" style="font-size:var(--t-xs)">Superadmin</div></div></div>
+  </aside>
+  <main>
+
+  <!-- ===================== A ===================== -->
+  <section class="opt show" id="opt-a">
+    <div class="a-head"><div><p class="muted" style="margin:0">Tuesday, 8 December</p><h1>Good morning, Andrea</h1></div><a class="btn" href="#">+ Add document</a></div>
+    <div class="a-grid">
+      <div class="card todo">
+        <h2>Needs you today <span class="tag t-due">6</span></h2>
+        <ul class="rows">
+          <li><span class="kind"><span class="tag t-due">Approve</span></span><span class="grow"><b>Client Escalation Guide</b> <span class="muted">· manual v1.0 from Maria Santos</span></span><a class="btn sm" href="#">Review</a></li>
+          <li><span class="kind"><span class="tag t-due">Approve</span></span><span class="grow"><b>IT Helpdesk Guide</b> <span class="muted">· manual v1.1 from Jon Reyes</span></span><a class="btn sm" href="#">Review</a></li>
+          <li><span class="kind"><span class="tag t-due">Approve</span></span><span class="grow"><b>Client onboarding call</b> <span class="muted">· process, Client Success</span></span><a class="btn sm" href="#">Review</a></li>
+          <li><span class="kind"><span class="tag t-policy">Read &amp; confirm</span></span><span class="grow"><b>Data Privacy Policy</b></span><a class="btn ghost sm" href="#">Read</a></li>
+          <li><span class="kind"><span class="tag t-policy">Read &amp; confirm</span></span><span class="grow"><b>Information Security Policy</b></span><a class="btn ghost sm" href="#">Read</a></li>
+          <li><span class="kind"><span class="tag t-memo">Check by 16 Dec</span></span><span class="grow"><b>Data Privacy Policy</b> <span class="muted">· review date</span></span><a class="btn ghost sm" href="#">Open</a></li>
+        </ul>
+      </div>
+      <div style="display:grid;gap:18px">
+        <div class="card"><h2>Library at a glance</h2>
+          <div class="glance"><div><b>27</b><span>documents</span></div><div><b>62</b><span>processes</span></div><div><b>2</b><span>new this week</span></div><div><b>17</b><span>glossary terms</span></div></div></div>
+        <div class="card"><h2>New this week</h2>
+          <ul class="rows"><li><span class="tag t-memo">Memo</span><span class="grow">Holiday Schedule 2027</span><span class="muted">3 Dec</span></li>
+            <li><span class="tag t-policy">Policy</span><span class="grow">Hybrid Work Arrangement</span><span class="muted">2 Dec</span></li></ul></div>
+      </div>
+    </div>
+    <h2 style="font-size:var(--t-lg);margin-top:26px">Departments</h2>
+    <div class="depts">
+      <a class="dept" href="#"><i style="background:var(--blue-bg);color:var(--blue)">AF</i>Accounting and Finance</a>
+      <a class="dept" href="#"><i style="background:var(--green-bg);color:var(--green-tx)">BF</i>Building and Facilities</a>
+      <a class="dept" href="#"><i style="background:var(--violet-bg);color:var(--violet-tx)">CS</i>Client Success</a>
+      <a class="dept" href="#"><i style="background:var(--amber-bg);color:var(--amber-tx)">ES</i>Executive Services</a>
+      <a class="dept" href="#"><i style="background:var(--rose-bg);color:var(--rose-tx)">HR</i>HR - People &amp; Culture</a>
+      <a class="dept" href="#"><i style="background:var(--blue-bg);color:var(--blue)">IT</i>Information Technology</a>
+      <a class="dept" href="#"><i style="background:var(--green-bg);color:var(--green-tx)">LB</i>Legal &amp; Business Compliance</a>
+      <a class="dept" href="#"><i style="background:var(--violet-bg);color:var(--violet-tx)">MW</i>Marketing and WebDev</a>
+    </div>
+  </section>
+
+  <!-- ===================== B ===================== -->
+  <section class="opt" id="opt-b">
+    <p class="note"><b>B · Banner + tiles.</b> A coloured welcome banner with a big search box, four number tiles that open their list, then "To do" and "What's new" side by side.</p>
+    <div class="banner"><h1>Welcome back, Andrea</h1><p>Find a policy, a form or how a job is done.</p>
+      <div class="search">🔍&nbsp; Search policies, processes and words…</div></div>
+    <div class="tiles">
+      <a class="tile" href="#" style="background:var(--rose-bg);color:var(--rose-tx)"><b>3</b><span>to approve</span></a>
+      <a class="tile" href="#" style="background:var(--blue-bg);color:var(--blue)"><b>2</b><span>to read &amp; confirm</span></a>
+      <a class="tile" href="#" style="background:var(--green-bg);color:var(--green-tx)"><b>2</b><span>new this week</span></a>
+      <a class="tile" href="#" style="background:var(--amber-bg);color:var(--amber-tx)"><b>1</b><span>review due soon</span></a>
+    </div>
+    <div class="b-grid">
+      <div class="card"><h2>To do <a class="btn ghost sm" href="#">Approvals</a></h2>
+        <ul class="rows">
+          <li><span class="av s">MS</span><span class="grow"><b>Client Escalation Guide</b><div class="muted">Maria Santos · waiting 17 days</div></span><a class="btn sm" href="#">Review</a></li>
+          <li><span class="av s">JR</span><span class="grow"><b>IT Helpdesk Guide</b><div class="muted">Jon Reyes · waiting 17 days</div></span><a class="btn sm" href="#">Review</a></li>
+          <li><span class="av s">📄</span><span class="grow"><b>Data Privacy Policy</b><div class="muted">Please read and confirm</div></span><a class="btn ghost sm" href="#">Read</a></li>
+          <li><span class="av s">📄</span><span class="grow"><b>Information Security Policy</b><div class="muted">Please read and confirm</div></span><a class="btn ghost sm" href="#">Read</a></li>
+        </ul></div>
+      <div class="card"><h2>What's new</h2>
+        <ul class="timeline">
+          <li><b>Holiday Schedule 2027</b> <span class="tag t-memo">Memo</span><div class="muted">published 3 Dec · for all staff</div></li>
+          <li><b>Hybrid Work Arrangement Policy</b> <span class="tag t-policy">Policy</span><div class="muted">version 2.0 · 2 Dec</div></li>
+          <li><b>Supplier invoice payment</b> <span class="tag t-process">Process</span><div class="muted">steps updated · Accounting and Finance · 21 Nov</div></li>
+          <li><b>Client complaint handling</b> <span class="tag t-process">Process</span><div class="muted">new · Client Success · 21 Nov</div></li>
+        </ul></div>
+    </div>
+  </section>
+
+  <!-- ===================== C ===================== -->
+  <section class="opt" id="opt-c">
+    <div class="c-wrap">
+      <p class="note"><b>C · Calm single column.</b> Notion-style: greeting, search, recently opened items as cards, then short lists. No side column; lots of white space.</p>
+      <h1>Good morning, Andrea</h1>
+      <p class="muted">You have 3 approvals and 2 documents to read.</p>
+      <div class="search">🔍&nbsp; Search policies, processes and words inside documents…</div>
+      <div class="c-sec"><h2>Jump back in</h2>
+        <div class="recent">
+          <a href="#"><span class="tag t-policy">Policy</span><b>Leave Policy</b><span class="muted">opened yesterday</span></a>
+          <a href="#"><span class="tag t-process">Process</span><b>Month-end close</b><span class="muted">opened 2 days ago</span></a>
+          <a href="#"><span class="tag t-form">Form</span><b>Leave Request Form</b><span class="muted">opened 3 days ago</span></a>
+          <a href="#"><span class="tag t-manual">Manual</span><b>IT Helpdesk Guide</b><span class="muted">opened last week</span></a>
+        </div></div>
+      <div class="c-sec"><h2>Needs your attention</h2>
+        <ul class="rows attn card" style="padding:4px 18px">
+          <li><span class="dot" style="background:#C4455A"></span><span class="grow">3 changes waiting for your approval</span><a class="btn sm" href="#">Open approvals</a></li>
+          <li><span class="dot" style="background:#094BC1"></span><span class="grow">Read and confirm <b>Data Privacy Policy</b></span><a class="btn ghost sm" href="#">Read</a></li>
+          <li><span class="dot" style="background:#094BC1"></span><span class="grow">Read and confirm <b>Information Security Policy</b></span><a class="btn ghost sm" href="#">Read</a></li>
+          <li><span class="dot" style="background:#C98A1B"></span><span class="grow"><b>Data Privacy Policy</b> should be checked by 16 Dec</span><a class="btn ghost sm" href="#">Open</a></li>
+        </ul></div>
+      <div class="c-sec"><h2>New this week</h2>
+        <ul class="rows"><li><span class="tag t-memo">Memo</span><span class="grow">Holiday Schedule 2027</span><span class="muted">3 Dec</span></li>
+          <li><span class="tag t-policy">Policy</span><span class="grow">Hybrid Work Arrangement Policy</span><span class="muted">2 Dec</span></li></ul></div>
+      <div class="c-sec"><h2>Departments</h2>
+        <div class="pills"><a href="#">Accounting and Finance</a><a href="#">Building and Facilities</a><a href="#">Client Success</a><a href="#">Executive Services</a><a href="#">HR - People &amp; Culture</a><a href="#">Information Technology</a><a href="#">Legal &amp; Business Compliance</a><a href="#">Marketing and WebDev</a><a href="#">Onboarding and Implementation</a><a href="#">Process and Operations</a><a href="#">Sales and Development</a><a href="#">Training and Development</a></div></div>
+    </div>
+  </section>
+  </main>
+</div>
+<script>
+  document.querySelectorAll('[data-opt]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-opt]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    document.querySelectorAll('.opt').forEach(o => o.classList.toggle('show', o.id === 'opt-' + b.dataset.opt));
+    scrollTo(0, 0);
+  }));
+</script>
+</body>
+</html>

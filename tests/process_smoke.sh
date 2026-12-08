@@ -16,7 +16,7 @@ mk(){ curl -s -c "$T/admin" -b "$T/admin" -o /dev/null -d "csrf=$(tok "$T/admin"
 mk "po$S@example.test" Owner manager "$D1"; mk "px$S@example.test" Other manager "$D2"; mk "em$S@example.test" Emp support ""
 login "$T/po" "po$S@example.test" $PW; login "$T/px" "px$S@example.test" $PW; login "$T/em" "em$S@example.test" $PW
 
-check "library lists 12 departments" "$(curl -s -b "$T/em" "$B/process-library" | grep -c 'href=".*process-library?dept=')" 12
+check "start page links every department" "$(curl -s -b "$T/em" "$B/process-library" | grep -o 'class="pick"' | wc -l | tr -d ' ')" "$($M "SELECT COUNT(*) FROM departments" | tr -d '')"
 check "legacy processes imported" "$($M "SELECT COUNT(*) FROM processes WHERE department_id=$D1")" "$($M "SELECT COUNT(*) FROM processes WHERE department_id=$D1")"
 check "search finds steps" "$(curl -s -b "$T/em" "$B/search?q=Phone+Pre-Screen" | grep -c 'data-results="processes"')" 1
 
@@ -63,4 +63,12 @@ check "owner adds position" "$($M "SELECT COUNT(*) FROM positions WHERE title='S
 post "$T/px" "process-library?dept=client-success" -d "title=Sneaky" >/dev/null
 check "other dept cannot add position" "$($M "SELECT COUNT(*) FROM positions WHERE title='Sneaky'")" 0
 check "audit has create+version+review+2 approvals" "$($M "SELECT COUNT(*) FROM audit_log WHERE entity='process' AND entity_id=$PID")" 5
+# Add new process: existing department, or a new one (admins only)
+check "existing department goes to the editor" "$(post "$T/po" process-library -d which=existing -d dept=client-success | tail -1)" "302 $B/process-edit?dept=client-success"
+check "admin adds a new department" "$(post "$T/admin" process-library -d which=new -d "new_name=Smoke Dept $S" | tail -1)" "302 $B/process-edit?dept=smoke-dept-$S"
+check "new department is logged" "$($M "SELECT COUNT(*) FROM audit_log a JOIN departments d ON d.id=a.entity_id WHERE a.entity='department' AND a.action='create' AND d.slug='smoke-dept-$S'" | tr -d '')" 1
+check "same name is refused" "$(post "$T/admin" process-library -d which=new -d "new_name=Smoke Dept $S" | tail -1 | cut -d' ' -f1)" 200
+post "$T/po" process-library -d which=new -d "new_name=Sneaky Dept $S" >/dev/null
+check "manager cannot add a department" "$($M "SELECT COUNT(*) FROM departments WHERE slug='sneaky-dept-$S'" | tr -d '')" 0
+$M "DELETE FROM departments WHERE slug='smoke-dept-$S'"   # keep the test database at its 12 departments
 rm -rf "$T"; exit $fail

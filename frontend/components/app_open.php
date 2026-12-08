@@ -1,4 +1,5 @@
 <?php /** @var array $user  @var string $title  @var string $page */
+require_once __DIR__ . '/../../backend/services/documents.php';   // DOC_TYPES for the Documents menu
 require __DIR__ . '/head.php';
 $msg = flash();
 
@@ -32,6 +33,7 @@ $icons = [
     'at' => '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
     'cal' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     'tagi' => '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>',
+    'chev' => '<path d="M9 6l6 6-6 6"/>',
 ];
 function icon(string $name): string { global $icons; return '<svg viewBox="0 0 24 24" aria-hidden="true">' . ($icons[$name] ?? '') . '</svg>'; }
 // Friendly box for "nothing here", with one thing to do next.
@@ -47,6 +49,11 @@ const SECTION_COLOR = ['dashboard' => 'slate', 'handbook' => 'teal', 'onboarding
     'overview' => 'violet', 'glossary' => 'amber', 'search' => 'slate', 'help' => 'slate', 'approvals' => 'rose', 'users' => 'rose', 'audit' => 'rose'];
 // Each department keeps the same colour everywhere (cards, page header).
 function dept_color(int $id): string { return ['blue', 'green', 'violet', 'amber', 'teal', 'rose', 'sky', 'orange'][$id % 8]; }
+// Two letters for a department's coloured square, skipping "and" / "of" (Client Success -> CS).
+function dept_initials(string $name): string {
+    $words = array_values(array_filter(preg_split('/[^\p{L}]+/u', $name), fn($w) => $w !== '' && !in_array(mb_strtolower($w), ['and', 'of'], true)));
+    return mb_strtoupper(implode('', array_map(fn($w) => mb_substr($w, 0, 1), array_slice($words, 0, 2))));
+}
 // Document types keep one colour each (badges, tabs).
 function type_badge(string $type): string {
     return '<span class="type-badge c-' . (['policy' => 'blue', 'memo' => 'amber', 'manual' => 'violet', 'form' => 'green'][$type] ?? 'slate') . '">' . h(ucfirst($type)) . '</span>';
@@ -67,21 +74,26 @@ function back_link(string $href, string $label): string {
     return '<a class="back noprint" href="' . h(base_url($href)) . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>' . h($label) . '</a>';
 }
 
-$here = ['process' => 'process-library', 'process-edit' => 'process-library', 'document' => 'policies'][$page ?? ''] ?? ($page ?? '');
+$here = ['process' => 'process-library', 'process-edit' => 'process-library', 'document' => 'policies', 'audit' => 'settings'][$page ?? ''] ?? ($page ?? '');
 $nav = [['Start', array_filter([
         ['dashboard', 'Home', 'home'],
         $user['department_id'] ? ['handbook', 'My department', 'book'] : null,
         $user['department_id'] ? ['onboarding', 'My checklist', 'check'] : null])],
-    ['Find', [['process-library', 'Processes', 'flow'], ['policies', 'Policies & forms', 'file'], ['overview', 'All departments', 'grid'], ['glossary', 'Glossary', 'tag']]]];
+    ['Find', [['process-library', 'Processes', 'flow'], ['policies', 'Documents', 'file'], ['overview', 'All departments', 'grid'], ['glossary', 'Glossary', 'tag']]]];
+// Processes and Documents open a drop-down: departments, and the four document types.
+$sub = ['process-library' => array_map(fn($d) => ['process-library?dept=' . $d['slug'], $d['name'], $here === 'process-library' && ($_GET['dept'] ?? '') === $d['slug']],
+            db()->query('SELECT name, slug FROM departments ORDER BY sort')->fetchAll()),
+        'policies' => array_map(fn($k) => ['policies?type=' . $k, DOC_TYPES[$k], $here === 'policies' && ($_GET['type'] ?? '') === $k], array_keys(DOC_TYPES))];
 if (is_admin($user)) {
     $onlyMine = $user['role'] === 'superadmin' ? '' : " AND x.visibility = 'everyone'";   // admins approve 'everyone' items; the Superadmin approves the rest
     $waitingCount = (int) db()->query("SELECT (SELECT COUNT(*) FROM document_versions v JOIN documents x ON x.id = v.document_id WHERE v.approval = 'pending'$onlyMine) + (SELECT COUNT(*) FROM process_versions v JOIN processes x ON x.id = v.process_id WHERE v.approval = 'pending'$onlyMine)")->fetchColumn();
-    $nav[] = ['Admin', [['approvals', 'Approvals', 'check'], ['users', 'People & roles', 'users'], ['audit', 'Activity log', 'clock']]];
+    $nav[] = ['Admin', [['approvals', 'Approvals', 'check'], ['users', 'People & roles', 'users']]];
 }
 ?>
 <a class="skip" href="#main">Skip to content</a>
 <div class="shell">
 <aside class="sidebar" id="sidebar" aria-label="Main">
+  <button class="icon-btn side-close" type="button" id="navclose" aria-label="Close the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <a class="side-brand" href="<?= base_url('dashboard') ?>"><img class="logo-light" src="<?= base_url('frontend/assets/logo.png') ?>" alt="Strata Staff" width="963" height="221"><img class="logo-dark" src="<?= base_url('frontend/assets/logo-dark.png') ?>" alt="Strata Staff" width="963" height="221"><small>Process &amp; Policy Library System</small></a>
   <form class="side-search" role="search" method="get" action="<?= base_url('search') ?>">
     <input class="form-input" type="search" name="q" placeholder="Search" aria-label="Search policies, processes and glossary" value="<?= ($page ?? '') === 'search' ? h($_GET['q'] ?? '') : '' ?>">
@@ -89,7 +101,11 @@ if (is_admin($user)) {
   <nav>
   <?php foreach ($nav as [$group, $links]): ?>
     <div class="side-group"><div class="side-label"><?= h($group) ?></div>
-    <?php foreach ($links as [$p, $label, $ico]): ?>
+    <?php foreach ($links as [$p, $label, $ico]): if (isset($sub[$p])): ?>
+      <div class="side-drop"><a class="side-link c-<?= SECTION_COLOR[$p] ?? 'slate' ?>" href="<?= base_url($p) ?>"<?= $here === $p ? ' aria-current="page"' : '' ?>><?= icon($ico) ?><?= h($label) ?></a>
+        <button type="button" class="side-more" aria-expanded="<?= $here === $p ? 'true' : 'false' ?>" aria-controls="sub-<?= $p ?>" aria-label="Show the <?= h(strtolower($label)) ?> list" title="Show the list"><?= icon('chev') ?></button>
+        <div class="side-sub" id="sub-<?= $p ?>"<?= $here === $p ? '' : ' hidden' ?>><?php foreach ($sub[$p] as [$href, $sl, $on]): ?><a class="side-link" href="<?= base_url($href) ?>"<?= $on ? ' aria-current="page"' : '' ?>><?= h($sl) ?></a><?php endforeach ?></div></div>
+    <?php continue; endif ?>
       <a class="side-link c-<?= SECTION_COLOR[$p] ?? 'slate' ?>" href="<?= base_url($p) ?>"<?= $here === $p ? ' aria-current="page"' : '' ?>><?= icon($ico) ?><?= h($label) ?><?php if ($p === 'approvals' && $waitingCount): ?><span class="n" aria-label="<?= $waitingCount ?> waiting"><?= $waitingCount ?></span><?php endif ?></a>
     <?php endforeach ?></div>
   <?php endforeach ?>
@@ -121,6 +137,6 @@ if (is_admin($user)) {
   </dialog>
 </aside>
 <div class="content">
-<div class="mobilebar"><button class="btn ghost sm" type="button" id="navbtn" aria-controls="sidebar" aria-expanded="false">Menu</button><strong><?= h($title) ?></strong></div>
+<div class="mobilebar"><button class="icon-btn" type="button" id="navbtn" aria-controls="sidebar" aria-expanded="false" aria-label="Open the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><strong><?= h($title) ?></strong></div>
 <main class="page sec-<?= SECTION_COLOR[$here] ?? 'slate' ?>" id="main" tabindex="-1">
 <?php if ($msg): ?><div class="alert ok"><?= h($msg) ?></div><?php endif ?>

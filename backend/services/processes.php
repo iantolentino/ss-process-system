@@ -205,6 +205,21 @@ function add_position(array $user, int $deptId, array $in): void {
     audit((int) $user['id'], 'create', 'position', (int) db()->lastInsertId(), null, ['title' => $title, 'department_id' => $deptId]);
 }
 
+// New department (admins only), added at the end of the list. Returns its slug for the address bar.
+function add_department(array $user, string $name): string {
+    if (!is_admin($user)) throw new UserError('Only an admin can add a department.');
+    $name = trim(preg_replace('/\s+/', ' ', $name));
+    if (mb_strlen($name) < 2 || mb_strlen($name) > 120) throw new UserError('Give the department a name (2 to 120 characters).');
+    $slug = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($name)), '-');
+    if ($slug === '') throw new UserError('Use letters or numbers in the department name.');
+    $dup = db()->prepare('SELECT COUNT(*) FROM departments WHERE name = ? OR slug = ?');
+    $dup->execute([$name, $slug]);
+    if ($dup->fetchColumn()) throw new UserError('That department already exists: pick it under “Existing department”.');
+    db()->prepare('INSERT INTO departments (name, slug, sort) SELECT ?, ?, COALESCE(MAX(sort), 0) + 1 FROM departments')->execute([$name, $slug]);
+    audit((int) $user['id'], 'create', 'department', (int) db()->lastInsertId(), null, ['name' => $name]);
+    return $slug;
+}
+
 function remove_position(array $user, int $deptId, int $id): void {
     $s = db()->prepare('SELECT * FROM positions WHERE id = ? AND department_id = ?');
     $s->execute([$id, $deptId]);

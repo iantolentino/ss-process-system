@@ -38,8 +38,8 @@ require __DIR__ . '/../components/app_open.php';
 </div><div class="actions noprint"><button class="btn inline" type="button" onclick="print()"><?= icon('print') ?>Print or save as PDF</button></div></div>
 <div class="with-side"><div>
 
-<div class="panel">
-  <h2>Who's who</h2>
+<div class="panel proc-block" id="who">
+  <h2 class="proc-title">Who's who</h2>
   <?php if ($positions): require __DIR__ . '/../components/orgchart.php'; ?>
   <table class="tbl"><tr><th>Position</th><th>Held by</th><th>Reports to</th></tr>
     <?php foreach ($positions as $p): ?><tr><td><?= h($p['title']) ?></td><td><?= h($p['holder_name'] ?: '—') ?></td><td><?= h($p['reports_to'] ?? '—') ?></td></tr><?php endforeach ?>
@@ -48,14 +48,14 @@ require __DIR__ . '/../components/app_open.php';
 </div>
 
 
-<?php foreach ($procs as $p):
+<?php foreach ($procs as $n => $p):
     $snap = json_decode($p['snapshot'], true);
     $steps = $snap['steps'];
     $related = related_documents($user, $snap['docs'] ?? []);
 ?>
 <?php if ($p['cadence'] !== ($lastCad ?? null)): $lastCad = $p['cadence']; ?><h2 class="section-title"><?= h(CADENCE[$p['cadence']]) ?> processes</h2><?php endif ?>
 <section class="proc-block" id="p<?= $p['id'] ?>">
-  <h2 class="proc-title"><?= h($p['name']) ?> <span class="badge off"><?= h(CADENCE[$p['cadence']]) ?></span></h2>
+  <h2 class="proc-title"><span class="proc-num"><?= $n + 1 ?></span><?= h($p['name']) ?> <span class="badge off"><?= h(CADENCE[$p['cadence']]) ?></span></h2>
   <p><?= nl2br(h($p['purpose'])) ?></p>
   <p class="muted">
     <?php if ($p['owner_position']): ?>Owner: <strong><?= h($p['owner_position']) ?></strong> · <?php endif ?>
@@ -88,7 +88,7 @@ require __DIR__ . '/../components/app_open.php';
 </div>
 <aside class="side-panel noprint" aria-label="Contents">
   <div class="panel"><h2>Contents</h2>
-    <?php if ($procs): ?><ol class="toc"><?php foreach ($procs as $p): ?><li><a href="#p<?= $p['id'] ?>"><?= h($p['name']) ?></a></li><?php endforeach ?><?php if ($terms): ?><li><a href="#glossary">Glossary</a></li><?php endif ?></ol>
+    <?php if ($procs): ?><ol class="toc"><li><a href="#who">Who's who</a></li><?php foreach ($procs as $p): ?><li><a href="#p<?= $p['id'] ?>"><?= h($p['name']) ?></a></li><?php endforeach ?><?php if ($terms): ?><li><a href="#glossary">Glossary</a></li><?php endif ?></ol>
     <?php else: ?><?= empty_state('No processes have been written down for this department yet.', base_url('process-library'), 'Browse processes') ?><?php endif ?></div>
   <?= glance('This department', [['Department', $dept['name']], ['Published processes', count($procs)], ['Positions', count($positions)], ['Glossary terms', count($terms)]]) ?>
 </aside>

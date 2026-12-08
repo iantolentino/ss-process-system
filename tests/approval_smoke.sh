@@ -48,7 +48,7 @@ check "rejected: version 1 stays current" "$(q "SELECT CONCAT(d.current_version_
 check "both decisions are in the audit trail" "$(q "SELECT COUNT(*) FROM audit_log WHERE entity='document' AND entity_id=$DOC AND action IN ('approved','rejected')")" 2
 
 # --- read and confirm
-readlist(){ curl -s -b "$T/em" "$B/dashboard" | sed -n '\#id="read"#,\#</ul>#p'; }   # only the "Please read and confirm" box (New this week lists it too)
+readlist(){ curl -s -b "$T/em" "$B/dashboard" | grep 'data-todo="read"'; }   # only the "Read & confirm" rows of the to-do list (New this week lists it too)
 check "employee is asked on Home" "$(readlist | grep -c "Appr Policy $S")" 1
 post em "document?id=$DOC" -d "id=$DOC" -d action=ack >/dev/null; post em "document?id=$DOC" -d "id=$DOC" -d action=ack >/dev/null
 check "confirmation stored once and audited once" "$(q "SELECT CONCAT((SELECT COUNT(*) FROM acknowledgements WHERE version_id=$V1),'/',(SELECT COUNT(*) FROM audit_log WHERE entity='document' AND entity_id=$DOC AND action='acknowledged'))")" "1/1"

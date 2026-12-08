@@ -88,7 +88,10 @@ $deptName = array_column($depts, 'name', 'id')[$doc['department_id']] ?? null;
 $title = $doc['title'];
 require __DIR__ . '/../components/app_open.php';
 ?>
-<?= back_link('policies?type=' . $doc['type'], DOC_TYPES[$doc['type']]) ?>
+<?php // Back to where the person came from: a department's Documents tab (?from=slug), else the list of this type.
+$from = null;
+if (($_GET['from'] ?? '') !== '') { $f = db()->prepare('SELECT name, slug FROM departments WHERE slug = ?'); $f->execute([$_GET['from']]); $from = $f->fetch() ?: null; } ?>
+<?= $from ? back_link('process-library?dept=' . $from['slug'] . '#documents', $from['name']) : back_link('policies?type=' . $doc['type'], DOC_TYPES[$doc['type']]) ?>
 <p class="kicker"><?= type_badge($doc['type']) ?></p>
 <h1 class="title"><?= h($doc['title']) ?><?= $doc['status'] !== 'active' ? ' <span class="badge off">' . h(STATUS_WORDS[$doc['status']] ?? $doc['status']) . '</span>' : '' ?><?= vis_badge($doc['visibility']) ?></h1>
 <?php

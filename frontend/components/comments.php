@@ -30,7 +30,7 @@ $show = fn(string $b) => $names === '' ? nl2br(h($b)) : preg_replace("/@($names)
             <?php if ((int) $c['user_id'] === $me): ?><details><summary class="linkbtn">Edit</summary><?php $cform('comment_edit', ['comment_id' => $c['id']], $c['body'], 'Save') ?></details><?php endif ?>
             <?php if (is_admin($user)): ?><form method="post" onsubmit="return confirm('Remove this comment? It stays in the activity log.')">
               <input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="id" value="<?= $itemId ?>"><input type="hidden" name="action" value="comment_remove"><input type="hidden" name="comment_id" value="<?= $c['id'] ?>">
-              <button class="linkbtn" type="submit">Remove</button></form><?php endif ?>
+              <button class="linkbtn danger" type="submit">Remove</button></form><?php endif ?>
           </div>
         <?php endif ?>
       </div>

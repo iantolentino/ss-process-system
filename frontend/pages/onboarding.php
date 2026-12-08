@@ -25,6 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($act === 'toggle' && $mine) set_item_done($user, (int) $_POST['item_id'], !empty($_POST['done']));
         elseif ($manage && $act === 'add') { add_item($user, $deptId, $_POST); flash('Checklist item added.'); }
         elseif ($manage && $act === 'delete') { delete_item($user, $deptId, (int) $_POST['item_id']); flash('Checklist item deleted.'); }
+        elseif ($manage && $act === 'edit') { update_item($user, $deptId, (int) $_POST['item_id'], $_POST); flash('Checklist item saved.'); }
         else { error_page(403, 'You do not have access to this action.'); }
         redirect('onboarding?dept=' . $slug . ($act === 'toggle' ? '' : '&edit=1#edit'));   // editors stay in the editor and see their change
     } catch (UserError $e) {
@@ -60,6 +61,11 @@ $weekLabel = fn($w) => $w === 0 ? 'Ongoing' : "Week $w";
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 
 <div class="with-side"><div>
+<div class="callout blue noprint"><?= icon('help') ?><div>
+  <b>How this checklist works</b>
+  <?php if ($manage): ?>You set the steps a new person in <?= h($dept['name']) ?> should do, week by week (open “Edit the checklist” below). An item can be for one position only, and can point to a process or document to read. Everyone in the department sees the list and ticks items off; “Team progress” shows how far each person is.
+  <?php else: ?>These are the steps your department wants a new person to do, week by week. Tick each one when it is done: it is saved at once, and your manager can see your progress. The list is set by an admin; to add or change an item, ask an admin.<?php endif ?>
+</div></div>
 <?php if ($mine): ?>
   <?php if ($items): $pct = (int) round($done / count($items) * 100); ?>
   <div class="panel">
@@ -99,32 +105,44 @@ $weekLabel = fn($w) => $w === 0 ? 'Ongoing' : "Week $w";
 </div>
 
 <details class="panel" id="edit" <?= $error || isset($_GET['edit']) ? 'open' : '' ?>><summary>Edit the checklist for <?= h($dept['name']) ?></summary>
+  <?php // One form for adding and editing an item ($i = the item being edited, or none).
+  $itemForm = function (array $i = []) use ($positions, $procs, $docs) { ?>
+  <form method="post">
+    <input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="action" value="<?= $i ? 'edit' : 'add' ?>"><?php if ($i): ?><input type="hidden" name="item_id" value="<?= (int) $i['id'] ?>"><?php endif ?>
+    <div class="grid2">
+      <div class="form-group"><label class="form-label">What should they do?</label><input class="form-input" name="title" required maxlength="255" placeholder="e.g. Shadow a support call" value="<?= h($i['title'] ?? '') ?>"></div>
+      <div class="form-group"><label class="form-label">In which week?</label><input class="form-input" type="number" name="week_no" min="0" max="12" value="<?= (int) ($i['week_no'] ?? 1) ?>"><p class="help">0 = ongoing</p></div>
+      <div class="form-group"><label class="form-label">For whom?</label>
+        <select class="form-input" name="position_id"><option value="">Everyone in the department</option>
+          <?php foreach ($positions as $p): ?><option value="<?= $p['id'] ?>" <?= ($i['position_id'] ?? '') == $p['id'] ? 'selected' : '' ?>><?= h($p['title']) ?></option><?php endforeach ?></select></div>
+      <div class="form-group"><label class="form-label">Process to read (optional)</label>
+        <select class="form-input" name="process_id"><option value="">—</option>
+          <?php foreach ($procs as $p): ?><option value="<?= $p['id'] ?>" <?= ($i['process_id'] ?? '') == $p['id'] ? 'selected' : '' ?>><?= h($p['name']) ?></option><?php endforeach ?></select></div>
+      <div class="form-group"><label class="form-label">Policy or form to read (optional)</label>
+        <select class="form-input" name="document_id"><option value="">—</option>
+          <?php foreach ($docs as $d): ?><option value="<?= $d['id'] ?>" <?= ($i['document_id'] ?? '') == $d['id'] ? 'selected' : '' ?>><?= h(ucfirst($d['type']) . ': ' . $d['title']) ?></option><?php endforeach ?></select></div>
+    </div>
+    <div class="form-group"><label class="form-label">Extra instructions (optional)</label><textarea class="form-input" name="detail" rows="2"><?= h($i['detail'] ?? '') ?></textarea></div>
+    <div class="sheet-buttons"><?php if ($i): ?><button type="button" class="btn ghost inline" data-close>Cancel</button><?php endif ?><button class="btn inline" type="submit"><?= $i ? 'Save changes' : 'Add item' ?></button></div>
+  </form>
+  <?php }; ?>
   <table class="tbl" style="margin:1rem 0">
     <tr><th>When</th><th>What</th><th>For</th><th></th></tr>
     <?php foreach ($allItems as $i): ?>
     <tr><td><?= $weekLabel((int) $i['week_no']) ?></td><td><?= h($i['title']) ?></td><td><?= h($i['position'] ?? 'Everyone') ?></td>
-      <td><form method="post" onsubmit="return confirm('Delete this item for everyone?')"><input type="hidden" name="csrf" value="<?= csrf_token() ?>">
-        <input type="hidden" name="action" value="delete"><input type="hidden" name="item_id" value="<?= $i['id'] ?>"><button class="link linkbtn" type="submit">Delete</button></form></td></tr>
+      <td><div class="row-actions">
+        <button class="btn ghost inline sm" type="button" data-open="item-<?= $i['id'] ?>">Edit</button>
+        <form method="post" onsubmit="return confirm('Delete this item for everyone?')"><input type="hidden" name="csrf" value="<?= csrf_token() ?>">
+          <input type="hidden" name="action" value="delete"><input type="hidden" name="item_id" value="<?= $i['id'] ?>"><button class="btn ghost inline sm danger" type="submit">Delete</button></form>
+      </div>
+      <dialog class="sheet" id="item-<?= $i['id'] ?>" aria-labelledby="ih-<?= $i['id'] ?>"<?= $error && ($_POST['action'] ?? '') === 'edit' && (int) ($_POST['item_id'] ?? 0) === (int) $i['id'] ? ' data-autoopen' : '' ?>>
+        <h2 id="ih-<?= $i['id'] ?>">Edit checklist item</h2>
+        <?php $itemForm($i) ?>
+      </dialog></td></tr>
     <?php endforeach; if (!$allItems): ?><tr><td colspan="4" class="muted">No items yet.</td></tr><?php endif ?>
   </table>
-  <form method="post">
-    <input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="action" value="add">
-    <div class="grid2">
-      <div class="form-group"><label class="form-label">What should they do?</label><input class="form-input" name="title" required placeholder="e.g. Shadow a support call"></div>
-      <div class="form-group"><label class="form-label">In which week?</label><input class="form-input" type="number" name="week_no" min="0" max="12" value="1"></div>
-      <div class="form-group"><label class="form-label">For whom?</label>
-        <select class="form-input" name="position_id"><option value="">Everyone in the department</option>
-          <?php foreach ($positions as $p): ?><option value="<?= $p['id'] ?>"><?= h($p['title']) ?></option><?php endforeach ?></select></div>
-      <div class="form-group"><label class="form-label">Process to read (optional)</label>
-        <select class="form-input" name="process_id"><option value="">—</option>
-          <?php foreach ($procs as $p): ?><option value="<?= $p['id'] ?>"><?= h($p['name']) ?></option><?php endforeach ?></select></div>
-      <div class="form-group"><label class="form-label">Policy or form to read (optional)</label>
-        <select class="form-input" name="document_id"><option value="">—</option>
-          <?php foreach ($docs as $d): ?><option value="<?= $d['id'] ?>"><?= h(ucfirst($d['type']) . ': ' . $d['title']) ?></option><?php endforeach ?></select></div>
-    </div>
-    <div class="form-group"><label class="form-label">Extra instructions (optional)</label><textarea class="form-input" name="detail" rows="2"></textarea></div>
-    <button class="btn inline" type="submit">Add item</button>
-  </form>
+  <h3 class="form-section-title">Add an item</h3>
+  <?php $itemForm() ?>
 </details>
 <?php endif ?>
 <?php if (!$mine && !$manage): ?><p class="muted">This checklist belongs to another department.</p><?php endif ?>

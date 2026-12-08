@@ -48,6 +48,11 @@ check "cannot tick another position's item" "$(post "$T/ag" onboarding -d action
 check "other-dept user cannot tick" "$(post "$T/it" onboarding -d action=toggle -d "item_id=$I1" -d done=1 | grep -c 'not on your checklist')" 1
 check "admin sees team progress" "$(curl -s -b "$T/admin" "$B/onboarding?dept=client-success" | grep -c "<td>1 / $NA</td>")" 1
 check "removing a used position is blocked" "$(post "$T/admin" "process-library?dept=client-success" -d action=remove_position -d "id=$PA" | grep -c 'checklist items still use')" 1
+IO=$($M "SELECT id FROM onboarding_items WHERE title='Ongoing $S'")
+post "$T/admin" "onboarding?dept=client-success" -d action=edit -d "item_id=$IO" -d "title=Ongoing edited $S" -d week_no=3 >/dev/null
+check "admin edits an item" "$($M "SELECT CONCAT(title, '|', week_no) FROM onboarding_items WHERE id=$IO")" "Ongoing edited $S|3"
+check "edit is logged with before/after" "$($M "SELECT COUNT(*) FROM audit_log WHERE entity='onboarding_item' AND action='update' AND entity_id=$IO AND before_json LIKE '%Ongoing $S%'")" 1
+check "manager cannot edit items" "$(post "$T/po" "onboarding?dept=client-success" -d action=edit -d "item_id=$IO" -d "title=hack" | status)" 403
 post "$T/admin" "onboarding?dept=client-success" -d action=delete -d "item_id=$I1" >/dev/null
 check "deleting item removes its progress" "$($M "SELECT COUNT(*) FROM onboarding_progress WHERE item_id=$I1")" 0
 

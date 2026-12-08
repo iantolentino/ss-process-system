@@ -58,10 +58,8 @@ check "saved as template" "$($M "SELECT kind FROM processes WHERE name='Tpl $S'"
 check "new template appears in the gallery" "$(curl -s -b "$T/admin" "$B/process-edit?dept=information-technology" | grep -c "Tpl $S")" 1
 # --- company overview (all departments)
 OV=$(curl -s -b "$T/em" "$B/overview")
-check "overview lists the new process" "$(echo "$OV" | grep -c "Backups $S")" 1
-check "overview matrix has a daily column" "$(echo "$OV" | grep -c "overview?c=daily")" 1
-check "overview filter offers daily" "$(echo "$OV" | grep -c 'option value="daily"')" 1
-check "cadence filter keeps only that cadence" "$(curl -s -b "$T/em" "$B/overview?c=weekly" | grep -c "Backups $S")" 0
+check "overview matrix has a daily column" "$(echo "$OV" | grep -c 'cad cad-daily')" 1
+check "overview shows only the per-department table" "$(echo "$OV" | grep -c "Backups $S")" 0
 check "templates are not in the overview" "$(echo "$OV" | grep -c "Weekly routine")" 0
 check "overview needs login" "$(curl -s -o /dev/null -w '%{http_code}' "$B/overview")" 302
 # --- one sample per part (php database/seed_samples.php)

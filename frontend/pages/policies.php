@@ -53,7 +53,9 @@ $pgParams = $filters + array_filter(['sort' => $sort === 'title' ? '' : $sort, '
 $depts = db()->query('SELECT id, name FROM departments ORDER BY sort')->fetchAll();
 $cats = db()->query("SELECT DISTINCT category FROM documents WHERE category <> '' ORDER BY category")->fetchAll(PDO::FETCH_COLUMN);
 
-$title = 'Policies & forms';
+$title = $type !== '' ? DOC_TYPES[$type] : 'Documents';
+// No type and no filter: the types are in the menu; this page only starts a new document.
+$landing = $type === '' && $q === '' && !$deptF && $cat === '' && !isset($_GET['archived']);
 require __DIR__ . '/../components/app_open.php';
 $url = fn(array $over) => base_url('policies' . (($p = http_build_query(array_filter(array_merge($pgParams, $over), fn($v) => $v !== '' && $v !== null))) ? "?$p" : ''));
 $allN = array_sum(array_map(fn($c) => (int) $c['n'], $tabCount));
@@ -66,14 +68,25 @@ $th = function (string $key, string $label) use ($sort, $dir, $url) {
 };
 $chip = fn(string $label, string $value, string $key) => '<a class="chip" href="' . h($url([$key => '', 'p' => ''])) . '" aria-label="Remove filter ' . h($label) . '"><span>' . h($label) . ':</span> “' . h($value) . '” ×</a>';
 ?>
-<div class="page-head"><h1 class="title">Policies &amp; forms</h1>
+<?php if ($landing): ?>
+<section class="landing c-green">
+  <div class="landing-card">
+    <span class="landing-icon"><?= icon('file') ?></span>
+    <h1>Documents</h1>
+    <p class="lead">Company policies, memos, manuals and forms. Every older version is kept.</p>
+    <div class="type-tiles">
+      <?php foreach (DOC_TYPES as $k => $label): $col = ['policy' => 'blue', 'memo' => 'amber', 'manual' => 'violet', 'form' => 'green'][$k]; ?>
+      <a class="type-tile c-<?= $col ?>" href="<?= base_url('policies?type=' . $k) ?>"><b><?= (int) ($tabCount[$k]['n'] ?? 0) ?></b><span class="type-badge"><?= h($label) ?></span>
+        <?php if (!empty($tabCount[$k]['fresh'])): ?><small class="muted"><?= (int) $tabCount[$k]['fresh'] ?> new this week</small><?php endif ?></a>
+      <?php endforeach ?>
+    </div>
+    <?php if ($canEdit): ?><div class="landing-actions"><button class="btn inline" type="button" data-open="sheet-add"><?= icon('plus') ?>Add document</button></div><?php endif ?>
+  </div>
+</section>
+<?php else: ?>
+<div class="page-head"><h1 class="title"><?= h($title) ?></h1>
   <?php if ($canEdit): ?><button class="btn inline" type="button" data-open="sheet-add"><?= icon('plus') ?>Add a document</button><?php endif ?></div>
 <div class="with-side"><div>
-<nav class="tabs" aria-label="Document type">
-  <a href="<?= h($url(['type' => '', 'p' => ''])) ?>" class="<?= $type === '' ? 'active' : '' ?>">All types <span class="muted"><?= $allN ?></span><?php if ($allNew): ?> <span class="badge new"><?= $allNew ?> new</span><?php endif ?></a>
-  <?php foreach (DOC_TYPES as $k => $label): ?>
-  <a href="<?= h($url(['type' => $k, 'p' => ''])) ?>" class="<?= $k === $type ? 'active' : '' ?>"><?= h($label) ?> <span class="muted"><?= (int) ($tabCount[$k]['n'] ?? 0) ?></span><?php if (!empty($tabCount[$k]['fresh'])): ?> <span class="badge new"><?= (int) $tabCount[$k]['fresh'] ?> new</span><?php endif ?></a><?php endforeach ?></nav>
-
 <form class="toolbar" method="get" data-autosubmit>
   <?php if ($type !== ''): ?><input type="hidden" name="type" value="<?= h($type) ?>"><?php endif ?>
   <?php if ($sort !== 'title'): ?><input type="hidden" name="sort" value="<?= h($sort) ?>"><input type="hidden" name="dir" value="<?= h($dir) ?>"><?php endif ?>
@@ -93,6 +106,7 @@ $chip = fn(string $label, string $value, string $key) => '<a class="chip" href="
 </div>
 <?php endif ?>
 
+<?php endif ?>
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 <?php if ($canEdit): ?>
 <dialog class="sheet" id="sheet-add" aria-labelledby="sa-h" <?= $error || isset($_GET['add']) ? 'data-autoopen' : '' ?>>
@@ -104,7 +118,7 @@ $chip = fn(string $label, string $value, string $key) => '<a class="chip" href="
         <div class="form-group"><label class="form-label">File</label><input class="form-input" type="file" name="file" required><p class="help"><?= h(implode(', ', DOC_EXT)) ?> · up to 20 MB</p></div>
         <div class="form-group"><label class="form-label">Title</label><input class="form-input" name="title" required value="<?= h($_POST['title'] ?? '') ?>"></div>
         <div class="form-group"><label class="form-label">Type</label>
-        <select class="form-input" name="type"><?php foreach (DOC_TYPES as $k => $label): ?><option value="<?= $k ?>" <?= $k === $type ? 'selected' : '' ?>><?= h(ucfirst($k)) ?></option><?php endforeach ?></select></div>
+        <select class="form-input" name="type" required><option value="">Choose a type…</option><?php foreach (DOC_TYPES as $k => $label): ?><option value="<?= $k ?>" <?= $k === $type ? 'selected' : '' ?>><?= h(ucfirst($k)) ?></option><?php endforeach ?></select></div>
         <div class="form-group"><label class="form-label">Starts to apply on</label><input class="form-input" type="date" name="effective_date" required value="<?= h($_POST['effective_date'] ?? date('Y-m-d')) ?>"></div>
       </div>
     </fieldset>
@@ -139,7 +153,7 @@ $chip = fn(string $label, string $value, string $key) => '<a class="chip" href="
   </script>
 </dialog>
 <?php endif ?>
-
+<?php if (!$landing): ?>
 <p class="muted count-line"><?= $pgTotal ? 'Showing ' . (($pg - 1) * PER_PAGE + 1) . '–' . min($pg * PER_PAGE, $pgTotal) . ' of ' . $pgTotal : 'No documents' ?></p>
 <div class="panel table-wrap tight"><table class="tbl">
   <tr><?= $th('title', 'Title') ?><?php if ($type === ''): ?><?= $th('type', 'Type') ?><?php endif ?><?= $th('dept', 'Department') ?><th>Version</th><?= $th('effective', 'Effective') ?><?= $th('updated', 'Last updated') ?><th>Review due</th></tr>
@@ -181,4 +195,5 @@ if ($canEdit) array_push($statusRows, ['Draft', (int) ($byStatus['draft'] ?? 0)]
       ['No review date set', (string) $noDate]], true) ?>
 </aside>
 </div>
+<?php endif ?>
 <?php require __DIR__ . '/../components/app_close.php';

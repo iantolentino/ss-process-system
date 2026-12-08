@@ -10,10 +10,10 @@ $due = $pdo->query("SELECT id, type, title, review_due, review_due < CURDATE() A
                     WHERE status = 'active' AND " . secret_sql($user, 'documents', 'owner_id') . "$ownOnly AND review_due IS NOT NULL AND review_due <= CURDATE() + INTERVAL 30 DAY
                     ORDER BY review_due LIMIT 10")->fetchAll();
 // Documents this person is asked to read and has not confirmed yet (current version only).
-// The person who uploaded the version in force is not asked to confirm it.
+// The person who uploaded the version in force is not asked to confirm it. Newest first, so a new one is never cut off by the limit.
 $toRead = $pdo->prepare("SELECT d.id, d.type, d.title FROM documents d JOIN document_versions cv ON cv.id = d.current_version_id
                          LEFT JOIN acknowledgements k ON k.version_id = d.current_version_id AND k.user_id = ?
-                         WHERE d.status = 'active' AND " . secret_sql($user, 'd', 'owner_id') . " AND d.ack_required = 1 AND k.user_id IS NULL AND cv.uploaded_by <> ? ORDER BY d.title LIMIT 20");
+                         WHERE d.status = 'active' AND " . secret_sql($user, 'd', 'owner_id') . " AND d.ack_required = 1 AND k.user_id IS NULL AND cv.uploaded_by <> ? ORDER BY cv.id DESC LIMIT 20");
 $toRead->execute([$user['id'], $user['id']]);
 $toRead = $toRead->fetchAll();
 // Comments that @mention this person, last 14 days (an email for this comes later). Only items they may still see.
@@ -39,61 +39,58 @@ $fresh = $pdo->query("SELECT * FROM (
 // Every department with its number of live processes this person may see.
 $depts = $pdo->query("SELECT d.id, d.name, d.slug, (SELECT COUNT(*) FROM processes p WHERE p.department_id = d.id AND p.status = 'active' AND p.kind = 'process' AND " . secret_sql($user, 'p', 'created_by') . ") AS n FROM departments d ORDER BY d.sort")->fetchAll();
 
+// Admins: the oldest changes waiting for approval (the Superadmin also approves private and confidential items).
+$waiting = [];
+if (is_admin($user)) {
+    $sc = $user['role'] === 'superadmin' ? '1=1' : "x.visibility = 'everyone'";
+    $waiting = $pdo->query("SELECT * FROM (
+        SELECT x.type, x.title, v.version_no, v.uploaded_at AS at, CONCAT(u.first_name, ' ', u.last_name) AS who FROM document_versions v JOIN documents x ON x.id = v.document_id JOIN users u ON u.id = v.uploaded_by WHERE v.approval = 'pending' AND $sc
+        UNION ALL
+        SELECT 'process', x.name, v.version_no, v.created_at, CONCAT(u.first_name, ' ', u.last_name) FROM process_versions v JOIN processes x ON x.id = v.process_id JOIN users u ON u.id = v.created_by WHERE v.approval = 'pending' AND $sc
+    ) w ORDER BY at LIMIT 5")->fetchAll();
+}
+
 $title = 'Home';
 require __DIR__ . '/../components/app_open.php';
 ?>
-<div class="page-head"><div>
-  <h1 class="title">Welcome, <?= h($user['first_name']) ?></h1>
-</div></div>
+<?php
+$hour = (int) date('G');
+$todo = count($waiting) + count($toRead) + count($mentions) + ($isDocEditor ? count($due) : 0);
+$btn = fn(string $href, string $label, bool $main = false) => '<a class="btn ' . ($main ? '' : 'ghost ') . 'inline sm" href="' . h(base_url($href)) . '">' . h($label) . '</a>';
+?>
+<div class="page-head home-head"><div>
+  <p class="muted"><?= h(date('l, j F')) ?></p>
+  <h1 class="title"><?= $hour < 12 ? 'Good morning' : ($hour < 18 ? 'Good afternoon' : 'Good evening') ?>, <?= h($user['first_name']) ?></h1>
+</div><?php if ($isDocEditor): ?><div class="actions"><a class="btn inline" href="<?= base_url('policies?add=1') ?>"><?= icon('plus') ?>Add document</a></div><?php endif ?></div>
 
 <div class="with-side"><div>
-<?php // One tile per thing that may need this person: [show?, number, words, link, colour, icon].
-$tiles = [
-    [is_admin($user), (int) ($waitingCount ?? 0), 'to approve', base_url('approvals'), 'rose', 'check'],
-    [true, count($toRead), 'to read', '#read', 'blue', 'eye'],
-    [(bool) $mentions, count($mentions), 'mentions', '#mentions', 'violet', 'users'],
-    [true, count($fresh), 'new this week', '#new', 'green', 'copy'],
-    [$isDocEditor, count($due), 'to review', '#review', 'amber', 'clock'],
-]; ?>
-<div class="stats"><?php foreach ($tiles as [$show, $n, $words, $href, $col, $ic]): if (!$show) continue; ?>
-  <a class="stat c-<?= $col ?><?= $n ? '' : ' zero' ?>" href="<?= h($href) ?>"><span class="stat-ico"><?= icon($ic) ?></span><span class="stat-text"><b><?= $n ?></b><span><?= h($words) ?></span></span></a><?php endforeach ?>
+<div class="panel todo" id="todo">
+  <h2>Needs you today <?= $todo ? status_label((string) $todo, 'bad') : '' ?></h2>
+  <?php if ($todo): ?>
+  <ul class="plain rows">
+  <?php foreach ($waiting as $w): ?>
+    <li data-todo="approve"><span class="todo-kind"><?= status_label('Approve', 'bad') ?></span><span class="todo-what"><b><?= h($w['title']) ?></b> <span class="muted">· <?= h($w['type']) ?> v<?= h($w['version_no']) ?> from <?= h($w['who']) ?></span></span><?= $btn('approvals', 'Review', true) ?></li>
+  <?php endforeach ?>
+  <?php foreach ($toRead as $d): ?>
+    <li data-todo="read"><span class="todo-kind"><?= status_label('Read & confirm') ?></span><span class="todo-what"><?= type_badge($d['type']) ?> <a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a></span><?= $btn('document?id=' . $d['id'], 'Read') ?></li>
+  <?php endforeach ?>
+  <?php foreach ($mentions as $m): ?>
+    <li data-todo="mention" data-results="mentions"><span class="todo-kind"><?= status_label('Mention', 'ok') ?></span><span class="todo-what"><b><?= h($m['who']) ?></b> mentioned you on <a href="<?= base_url($m['entity'] . '?id=' . $m['entity_id'] . '#comments') ?>"><?= h($m['title']) ?></a> <span class="muted">· <?= h(date('j M, H:i', strtotime($m['created_at']))) ?></span></span><?= $btn($m['entity'] . '?id=' . $m['entity_id'] . '#comments', 'Open') ?></li>
+  <?php endforeach ?>
+  <?php if ($isDocEditor) foreach ($due as $d): ?>
+    <li data-todo="review"><span class="todo-kind"><?= status_label(($d['overdue'] ? 'Overdue ' : 'Check by ') . date('j M', strtotime($d['review_due'])), 'warn') ?></span><span class="todo-what"><?= type_badge($d['type']) ?> <a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a></span><?= $btn('document?id=' . $d['id'], 'Open') ?></li>
+  <?php endforeach ?>
+  </ul>
+  <?php if (count($waiting) === 5 && (int) ($waitingCount ?? 0) > 5): ?><p class="muted"><a href="<?= base_url('approvals') ?>">See all <?= (int) $waitingCount ?> waiting for approval</a></p><?php endif ?>
+  <?php else: ?><?= empty_state('You are all caught up. Nothing needs you today.') ?><?php endif ?>
 </div>
 
-<div class="home-grid">
-<?php if ($mentions): ?><div class="panel" id="mentions">
-  <h2>You were mentioned</h2>
-  <ul class="plain" data-results="mentions"><?php foreach ($mentions as $m): ?><li><b><?= h($m['who']) ?></b> mentioned you on <a href="<?= base_url($m['entity'] . '?id=' . $m['entity_id'] . '#comments') ?>"><?= h($m['title']) ?></a> <span class="muted">· <?= h(date('j M, H:i', strtotime($m['created_at']))) ?></span></li><?php endforeach ?></ul>
-</div>
-<?php endif ?>
-<?php if ($toRead): ?>
-<div class="panel" id="read">
-  <h2>Please read and confirm</h2>
-  <ul class="plain rows"><?php foreach ($toRead as $d): ?><li><?= type_badge($d['type']) ?> <a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a></li><?php endforeach ?></ul>
-</div>
-<?php endif ?>
-
-<?php if ($fresh): ?>
-<div class="panel" id="new">
-  <h2>New this week</h2>
-  <ul class="plain rows" data-results="fresh"><?php foreach ($fresh as $n): ?><li><?= $n['kind'] === 'document' ? type_badge($n['type']) : '<span class="badge">Process</span>' ?> <a href="<?= base_url($n['kind'] . '?id=' . $n['id']) ?>"><?= h($n['title']) ?></a> <span class="muted meta"><?= $n['is_new'] ? 'new' : 'updated' ?> <?= h(date('j M', strtotime($n['at']))) ?></span></li><?php endforeach ?></ul>
-</div>
-<?php endif ?>
-
-<?php if ($isDocEditor && $due): ?>
-<div class="panel" id="review">
-  <h2>Documents to review</h2>
-  <ul class="plain rows"><?php foreach ($due as $d): ?><li><?= type_badge($d['type']) ?> <a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a> <span class="badge meta <?= $d['overdue'] ? 'warn' : 'off' ?>"><?= $d['overdue'] ? 'Overdue ' : 'Due ' ?><?= h(date('j M', strtotime($d['review_due']))) ?></span></li><?php endforeach ?></ul>
-</div>
-<?php endif ?>
-
-</div>
-<?php if (!$toRead && !$mentions && !$fresh && !($isDocEditor && $due)) echo empty_state('You are all caught up.'); ?>
-
-<div class="panel">
-  <h2>Departments</h2>
-  <div class="dept-links"><?php foreach ($depts as $d): ?>
-    <a href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><span><?= h($d['name']) ?></span><b title="Processes"><?= (int) $d['n'] ?></b></a><?php endforeach ?>
-  </div>
+<h2 class="home-sub">Departments</h2>
+<div class="dept-tiles">
+  <?php foreach ($depts as $d): ?>
+  <a class="dept-tile c-<?= dept_color((int) $d['id']) ?>" href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><span class="swatch" aria-hidden="true"><?= h(dept_initials($d['name'])) ?></span>
+    <span><?= h($d['name']) ?><small class="muted"><?= (int) $d['n'] ?> process<?= $d['n'] == 1 ? '' : 'es' ?></small></span></a>
+  <?php endforeach ?>
 </div>
 </div>
 <?php
@@ -111,13 +108,18 @@ if (!is_admin($user) && is_creator($user)) {   // managers and officers: their o
 }
 ?>
 <aside class="side-panel" aria-label="Library at a glance">
-  <div class="panel"><h2>Library at a glance</h2><ul class="about">
-    <li><small>Published documents</small><?= $libDocs ?></li>
-    <li><small>Published processes</small><?= $libProcs ?></li>
-    <?php if (is_admin($user)): ?><li><small>Waiting for approval</small><?= (int) $waitingCount ?></li>
-    <?php elseif (isset($myWaiting)): ?><li><small>Your changes waiting for approval</small><?= $myWaiting ?></li><?php endif ?>
-    <li><small>Glossary terms</small><?= $libTerms ?></li>
-  </ul></div>
+  <div class="panel"><h2>Library at a glance</h2>
+    <div class="glance-grid">
+      <a href="<?= base_url('policies?type=policy') ?>"><b><?= $libDocs ?></b><span>documents</span></a>
+      <a href="<?= base_url('overview') ?>"><b><?= $libProcs ?></b><span>processes</span></a>
+      <?php if (is_admin($user)): ?><a href="<?= base_url('approvals') ?>"><b><?= (int) $waitingCount ?></b><span>waiting for approval</span></a>
+      <?php elseif (isset($myWaiting)): ?><div><b><?= $myWaiting ?></b><span>your changes waiting</span></div>
+      <?php else: ?><div><b><?= count($fresh) ?></b><span>new this week</span></div><?php endif ?>
+      <a href="<?= base_url('glossary') ?>"><b><?= $libTerms ?></b><span>glossary terms</span></a>
+    </div></div>
+  <div class="panel" id="new"><h2>New this week</h2>
+    <?php if ($fresh): ?><ul class="plain rows" data-results="fresh"><?php foreach ($fresh as $n): ?><li><?= $n['kind'] === 'document' ? type_badge($n['type']) : '<span class="badge">Process</span>' ?> <a href="<?= base_url($n['kind'] . '?id=' . $n['id']) ?>"><?= h($n['title']) ?></a> <span class="muted meta"><?= h(date('j M', strtotime($n['at']))) ?></span></li><?php endforeach ?></ul>
+    <?php else: ?><p class="muted" style="margin:0">Nothing new in the last 7 days.</p><?php endif ?></div>
 </aside>
 </div>
 <?php require __DIR__ . '/../components/app_close.php';
