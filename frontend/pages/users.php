@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $depts = db()->query('SELECT id, name FROM departments ORDER BY sort')->fetchAll();
 $positions = db()->query('SELECT p.id, p.title, p.holder_name, p.department_id FROM positions p JOIN departments d ON d.id = p.department_id ORDER BY d.sort, p.title')->fetchAll();
-const PER_PAGE = 50;
+const PER_PAGE = 9;   // owner, 8 Dec: 9 per page
 $q = trim($_GET['q'] ?? '');
 $pg = max(1, (int) ($_GET['p'] ?? 1));
 $st = db()->prepare('SELECT u.*, d.name AS dept FROM users u LEFT JOIN departments d ON d.id = u.department_id
@@ -26,6 +26,9 @@ $st->execute([$q, "%$q%", "%$q%"]);
 $users = $st->fetchAll();
 $pgMore = count($users) > PER_PAGE;
 $users = array_slice($users, 0, PER_PAGE);
+$c = db()->prepare("SELECT COUNT(*) FROM users u WHERE (? = '' OR u.email LIKE ? OR CONCAT(u.first_name, ' ', u.last_name) LIKE ?)");
+$c->execute([$q, "%$q%", "%$q%"]);
+$pgTotal = (int) $c->fetchColumn();
 $pgPath = 'users';
 $pgParams = array_filter(['q' => $q]);
 

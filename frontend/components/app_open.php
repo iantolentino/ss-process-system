@@ -70,8 +70,15 @@ function glance(string $title, array $rows, bool $html = false): string {
 }
 // Small coloured status label; the words always say what the colour means.
 function status_label(string $words, string $kind = ''): string { return '<span class="status ' . h($kind) . '">' . h($words) . '</span>'; }
+// $history: go back to the page the person came from (app.js), $href only when there is none.
+// One date style everywhere: "21 Nov 2026" (with ", 14:05" when $time). Empty dates show $none.
+function short_date(?string $d, bool $time = false, string $none = '—'): string {
+    return $d ? date($time ? 'j M Y, H:i' : 'j M Y', strtotime($d)) : $none;
+}
+// Every back link reads "Back" and returns to the page the person came from on this site (app.js);
+// $href is used when there is none (opened from a bookmark or email). $label says where that is, as a tooltip.
 function back_link(string $href, string $label): string {
-    return '<a class="back noprint" href="' . h(base_url($href)) . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>' . h($label) . '</a>';
+    return '<a class="back noprint" data-history href="' . h(base_url($href)) . '" title="' . h('Back (or to ' . $label . ')') . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Back</a>';
 }
 
 $here = ['process' => 'process-library', 'process-edit' => 'process-library', 'document' => 'policies', 'audit' => 'settings'][$page ?? ''] ?? ($page ?? '');
@@ -93,11 +100,13 @@ if (is_admin($user)) {
 <a class="skip" href="#main">Skip to content</a>
 <div class="shell">
 <aside class="sidebar" id="sidebar" aria-label="Main">
+  <div class="side-head">
   <button class="icon-btn side-close" type="button" id="navclose" aria-label="Close the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   <a class="side-brand" href="<?= base_url('dashboard') ?>"><img class="logo-light" src="<?= base_url('frontend/assets/logo.png') ?>" alt="Strata Staff" width="963" height="221"><img class="logo-dark" src="<?= base_url('frontend/assets/logo-dark.png') ?>" alt="Strata Staff" width="963" height="221"><small>Process &amp; Policy Library System</small></a>
   <form class="side-search" role="search" method="get" action="<?= base_url('search') ?>">
     <input class="form-input" type="search" name="q" placeholder="Search" aria-label="Search policies, processes and glossary" value="<?= ($page ?? '') === 'search' ? h($_GET['q'] ?? '') : '' ?>">
   </form>
+  </div>
   <nav>
   <?php foreach ($nav as [$group, $links]): ?>
     <div class="side-group"><div class="side-label"><?= h($group) ?></div>

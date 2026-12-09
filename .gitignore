@@ -13,3 +13,4 @@ database/seeds/legacy_*.json
 deliverables/
 .env.*
 !logs/README.md
+database/demo_files/out/

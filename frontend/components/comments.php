@@ -23,7 +23,7 @@ $show = fn(string $b) => $names === '' ? nl2br(h($b)) : preg_replace("/@($names)
     <div class="comment<?= $c['parent_id'] ? ' reply' : '' ?>">
       <span class="avatar sm" aria-hidden="true"><?= h(mb_strtoupper(implode('', array_map(fn($w) => mb_substr($w, 0, 1), array_slice(explode(' ', $c['who']), 0, 2))))) ?></span>
       <div class="comment-main">
-        <div class="muted"><b><?= h($c['who']) ?></b> · <?= h(substr($c['created_at'], 0, 16)) ?><?= $c['edited_at'] && !$c['deleted_at'] ? ' · edited' : '' ?></div>
+        <div class="muted"><b><?= h($c['who']) ?></b> · <?= h(short_date($c['created_at'], true)) ?><?= $c['edited_at'] && !$c['deleted_at'] ? ' · edited' : '' ?></div>
         <?php if ($c['deleted_at']): ?><p class="muted"><i>Removed by an admin.</i></p>
         <?php else: ?><p><?= $show($c['body']) ?></p>
           <div class="comment-actions">

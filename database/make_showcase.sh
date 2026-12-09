@@ -9,3 +9,5 @@ $M/mysqldump.exe -uroot --single-transaction ss_process_demo | $M/mysql.exe -uro
 sed -i 's/^DB_NAME=.*/DB_NAME=ss_process_showcase/' .env
 /c/xampp/php/php.exe database/migrate.php
 /c/xampp/php/php.exe database/seed_showcase.php
+# Real-looking demo files (PDF / Word / Excel) instead of plain text: database/demo_files/
+python database/demo_files/make_demo_files.py && /c/xampp/php/php.exe database/demo_files/apply_demo_files.php ss_process_showcase

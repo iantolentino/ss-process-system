@@ -14,7 +14,7 @@ code(){ curl -s -o /dev/null -w '%{http_code}' "$@"; }
 H=$(curl -sI "$B/login")
 check "CSP header" "$(echo "$H" | grep -ci '^content-security-policy:.*frame-ancestors .none')" 1
 check "nosniff header" "$(echo "$H" | grep -ci '^x-content-type-options: nosniff')" 1
-check "no-referrer header" "$(echo "$H" | grep -ci '^referrer-policy: no-referrer')" 1
+check "referrer stays on this site" "$(echo "$H" | grep -ci '^referrer-policy: same-origin')" 1
 check "frame deny" "$(echo "$H" | grep -ci '^x-frame-options: deny')" 1
 
 # nothing private is served

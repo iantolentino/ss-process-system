@@ -105,27 +105,7 @@ $weekLabel = fn($w) => $w === 0 ? 'Ongoing' : "Week $w";
 </div>
 
 <details class="panel" id="edit" <?= $error || isset($_GET['edit']) ? 'open' : '' ?>><summary>Edit the checklist for <?= h($dept['name']) ?></summary>
-  <?php // One form for adding and editing an item ($i = the item being edited, or none).
-  $itemForm = function (array $i = []) use ($positions, $procs, $docs) { ?>
-  <form method="post">
-    <input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="action" value="<?= $i ? 'edit' : 'add' ?>"><?php if ($i): ?><input type="hidden" name="item_id" value="<?= (int) $i['id'] ?>"><?php endif ?>
-    <div class="grid2">
-      <div class="form-group"><label class="form-label">What should they do?</label><input class="form-input" name="title" required maxlength="255" placeholder="e.g. Shadow a support call" value="<?= h($i['title'] ?? '') ?>"></div>
-      <div class="form-group"><label class="form-label">In which week?</label><input class="form-input" type="number" name="week_no" min="0" max="12" value="<?= (int) ($i['week_no'] ?? 1) ?>"><p class="help">0 = ongoing</p></div>
-      <div class="form-group"><label class="form-label">For whom?</label>
-        <select class="form-input" name="position_id"><option value="">Everyone in the department</option>
-          <?php foreach ($positions as $p): ?><option value="<?= $p['id'] ?>" <?= ($i['position_id'] ?? '') == $p['id'] ? 'selected' : '' ?>><?= h($p['title']) ?></option><?php endforeach ?></select></div>
-      <div class="form-group"><label class="form-label">Process to read (optional)</label>
-        <select class="form-input" name="process_id"><option value="">—</option>
-          <?php foreach ($procs as $p): ?><option value="<?= $p['id'] ?>" <?= ($i['process_id'] ?? '') == $p['id'] ? 'selected' : '' ?>><?= h($p['name']) ?></option><?php endforeach ?></select></div>
-      <div class="form-group"><label class="form-label">Policy or form to read (optional)</label>
-        <select class="form-input" name="document_id"><option value="">—</option>
-          <?php foreach ($docs as $d): ?><option value="<?= $d['id'] ?>" <?= ($i['document_id'] ?? '') == $d['id'] ? 'selected' : '' ?>><?= h(ucfirst($d['type']) . ': ' . $d['title']) ?></option><?php endforeach ?></select></div>
-    </div>
-    <div class="form-group"><label class="form-label">Extra instructions (optional)</label><textarea class="form-input" name="detail" rows="2"><?= h($i['detail'] ?? '') ?></textarea></div>
-    <div class="sheet-buttons"><?php if ($i): ?><button type="button" class="btn ghost inline" data-close>Cancel</button><?php endif ?><button class="btn inline" type="submit"><?= $i ? 'Save changes' : 'Add item' ?></button></div>
-  </form>
-  <?php }; ?>
+  <?php require_once __DIR__ . '/../components/checklist_form.php'; ?>
   <table class="tbl" style="margin:1rem 0">
     <tr><th>When</th><th>What</th><th>For</th><th></th></tr>
     <?php foreach ($allItems as $i): ?>
@@ -137,12 +117,15 @@ $weekLabel = fn($w) => $w === 0 ? 'Ongoing' : "Week $w";
       </div>
       <dialog class="sheet" id="item-<?= $i['id'] ?>" aria-labelledby="ih-<?= $i['id'] ?>"<?= $error && ($_POST['action'] ?? '') === 'edit' && (int) ($_POST['item_id'] ?? 0) === (int) $i['id'] ? ' data-autoopen' : '' ?>>
         <h2 id="ih-<?= $i['id'] ?>">Edit checklist item</h2>
-        <?php $itemForm($i) ?>
+        <?php checklist_item_form($positions, $procs, $docs, $i) ?>
       </dialog></td></tr>
     <?php endforeach; if (!$allItems): ?><tr><td colspan="4" class="muted">No items yet.</td></tr><?php endif ?>
   </table>
-  <h3 class="form-section-title">Add an item</h3>
-  <?php $itemForm() ?>
+  <button class="btn inline" type="button" data-open="item-new"><?= icon('plus') ?>Add an item</button>
+  <dialog class="sheet" id="item-new" aria-labelledby="ih-new"<?= $error && ($_POST['action'] ?? '') === 'add' ? ' data-autoopen' : '' ?>>
+    <h2 id="ih-new">Add a checklist item</h2>
+    <?php checklist_item_form($positions, $procs, $docs) ?>
+  </dialog>
 </details>
 <?php endif ?>
 <?php if (!$mine && !$manage): ?><p class="muted">This checklist belongs to another department.</p><?php endif ?>

@@ -86,7 +86,7 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
 </div></div>
 <div class="with-side"><div>
 
-<?php if ($isOld && $ver['approval'] !== 'pending'): ?><div class="alert error">You are viewing version <?= (int) $ver['version_no'] ?> from <?= h($ver['created_at']) ?>. <a href="<?= base_url('process?id=' . $id) ?>">Go to current version</a></div><?php endif ?>
+<?php if ($isOld && $ver['approval'] !== 'pending'): ?><div class="alert error">You are viewing version <?= (int) $ver['version_no'] ?> from <?= h(short_date($ver['created_at'])) ?>. <a href="<?= base_url('process?id=' . $id) ?>">Go to current version</a></div><?php endif ?>
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 <?php $last = $versions[0] ?? null; if ($canEdit && $last && $last['approval'] === 'rejected'): ?><div class="alert error noprint"><b>Version <?= (int) $last['version_no'] ?> was not approved.</b> <?= $last['decision_note'] !== '' ? 'Reason: ' . h($last['decision_note']) . '. ' : '' ?>Staff still see version <?= (int) $ver['version_no'] ?>. Edit the process and save again to send a new version.</div><?php endif ?>
 <?php if ($waiting && $waiting['id'] != $ver['id']): ?><div class="alert ok noprint">Version <?= (int) $waiting['version_no'] ?> is waiting for an admin's approval. Staff keep seeing this version until then.
@@ -160,7 +160,7 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
   <div class="table-wrap"><table class="tbl">
     <?php foreach ($versions as $v): ?>
     <tr><td><a href="<?= base_url('process?id=' . $id . '&v=' . $v['version_no']) ?>">Version <?= (int) $v['version_no'] ?></a></td>
-      <td><?= h($v['created_at']) ?></td><td><?= h($v['who']) ?></td><td><?= h($v['changelog']) ?>
+      <td><?= h(short_date($v['created_at'], true)) ?></td><td><?= h($v['who']) ?></td><td><?= h($v['changelog']) ?>
         <?php if ($v['approval'] !== 'approved'): ?> <span class="badge <?= $v['approval'] === 'pending' ? 'warn' : 'off' ?>"><?= $v['approval'] === 'pending' ? 'waiting for approval' : 'rejected' ?></span><?= $v['decision_note'] !== '' ? ' <span class="muted">' . h($v['decision_note']) . '</span>' : '' ?><?php endif ?></td>
       <td><?= $v['version_no'] > 1 ? '<a href="' . base_url('process?id=' . $id . '&v=' . $v['version_no'] . '&changes=1') . '">What changed</a>' : '' ?></td></tr>
     <?php endforeach ?>
@@ -172,7 +172,7 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
   <?php foreach ($requests as $r): ?>
   <div class="req">
     <strong><?= h($r['title']) ?></strong> <span class="badge <?= $r['status'] === 'open' ? 'warn' : ($r['status'] === 'rejected' ? 'off' : '') ?>"><?= h(REQUEST_WORDS[$r['status']] ?? $r['status']) ?></span>
-    <div class="muted"><?= h($r['who']) ?> · <?= h($r['created_at']) ?></div><div><?= nl2br(h($r['details'])) ?></div>
+    <div class="muted"><?= h($r['who']) ?> · <?= h(short_date($r['created_at'], true)) ?></div><div><?= nl2br(h($r['details'])) ?></div>
     <?php if ($r['reply'] ?? ''): ?><p class="req-reply"><b>Answer:</b> <?= h($r['reply']) ?></p><?php endif ?>
     <?php if (is_admin($user) && in_array($r['status'], ['open', 'approved'], true)): ?>
     <form method="post" class="actions" style="margin:8px 0 0"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="id" value="<?= $id ?>">
@@ -211,8 +211,8 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
     <?php if ($snap['trigger']): ?><li><span class="ai"><?= icon('play') ?></span><span><small>Starts when</small><b><?= h($snap['trigger']) ?></b></span></li><?php endif ?>
     <li><span class="ai"><?= icon('repeat') ?></span><span><small>How often</small><span class="cad cad-<?= h($proc['cadence']) ?>"><?= h(CADENCE[$proc['cadence']] ?? 'As needed') ?></span><?= $snap['frequency'] ? ' <b>' . h($snap['frequency']) . '</b>' : '' ?></span></li>
     <?php if ($snap['duration']): ?><li><span class="ai"><?= icon('clock') ?></span><span><small>Takes</small><b><?= h($snap['duration']) ?></b></span></li><?php endif ?>
-    <li><span class="ai"><?= icon('layers') ?></span><span><small>Version</small><b><?= (int) $ver['version_no'] ?></b> <span class="muted">· <?= h(substr($ver['created_at'], 0, 10)) ?></span></span></li>
-    <li><span class="ai"><?= icon('shield') ?></span><span><small>Last checked as correct</small><?= $proc['last_reviewed_at'] ? '<b>' . h(substr($proc['last_reviewed_at'], 0, 10)) . '</b>' : '<span class="badge warn">Not checked yet</span>' ?></span></li>
+    <li><span class="ai"><?= icon('layers') ?></span><span><small>Version</small><b><?= (int) $ver['version_no'] ?></b> <span class="muted">· <?= h(short_date($ver['created_at'])) ?></span></span></li>
+    <li><span class="ai"><?= icon('shield') ?></span><span><small>Last checked as correct</small><?= $proc['last_reviewed_at'] ? '<b>' . h(short_date($proc['last_reviewed_at'])) . '</b>' : '<span class="badge warn">Not checked yet</span>' ?></span></li>
   </ul></div>
 </aside>
 </div></div>

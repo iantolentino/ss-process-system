@@ -12,7 +12,7 @@ if (!in_array($page, $pages, true)) {
 // Browser-side hardening. 'unsafe-inline' scripts remain because a few pages have small inline scripts; everything else is locked to this site + GSAP/fonts.
 header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
 header('X-Content-Type-Options: nosniff');
-header('Referrer-Policy: no-referrer');   // reset links carry a token in the URL
+header('Referrer-Policy: same-origin');   // reset links carry a token in the URL: never sent to other sites; our own pages see where you came from (Back links)
 header('X-Frame-Options: DENY');
 if (!empty($_SERVER['HTTPS'])) header('Strict-Transport-Security: max-age=31536000');
 if ($_SERVER['REQUEST_METHOD'] === 'POST') csrf_check();

@@ -67,10 +67,10 @@ usort($items, fn($x, $y) => strcmp($x[1]['at'], $y[1]['at']));
       <form method="post"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="kind" value="<?= $kind ?>"><input type="hidden" name="vid" value="<?= (int) $r['id'] ?>">
         <button class="btn inline sm" name="decision" value="approve">Approve</button></form>
       <button class="btn ghost inline sm" type="button" data-open="rej-<?= $kind . (int) $r['id'] ?>">Reject</button>
-      <dialog class="sheet sheet-sm" id="rej-<?= $kind . (int) $r['id'] ?>" aria-label="Reject">
+      <dialog class="sheet sheet-md" id="rej-<?= $kind . (int) $r['id'] ?>" aria-label="Reject">
         <h2>Reject this version?</h2>
         <form method="post"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="kind" value="<?= $kind ?>"><input type="hidden" name="vid" value="<?= (int) $r['id'] ?>">
-          <div class="form-group"><label class="form-label">Reason (the sender gets it by email)</label><textarea class="form-input" name="note" maxlength="500" rows="3" required></textarea></div>
+          <div class="form-group"><label class="form-label">Reason (the sender gets it by email)</label><textarea class="form-input" name="note" maxlength="500" rows="6" required placeholder="Say what needs to change, so they can fix it and send it again."></textarea><p class="help">Up to 500 characters.</p></div>
           <div class="sheet-buttons"><button type="button" class="btn ghost inline" data-close>Cancel</button><button class="btn inline" name="decision" value="reject">Reject</button></div>
         </form>
       </dialog></td>

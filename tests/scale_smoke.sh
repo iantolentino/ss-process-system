@@ -14,13 +14,13 @@ $M "INSERT INTO documents (type,title,status) SELECT 'policy', CONCAT('Bulk $S '
   || $M "INSERT INTO documents (type,title,status) SELECT 'policy', CONCAT('Bulk $S ', LPAD(a.n*10+b.n,3,'0')), 'active' FROM (SELECT 0 n UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9 UNION SELECT 10 UNION SELECT 11) a, (SELECT 0 n UNION SELECT 1 UNION SELECT 2 UNION SELECT 3 UNION SELECT 4 UNION SELECT 5 UNION SELECT 6 UNION SELECT 7 UNION SELECT 8 UNION SELECT 9) b"
 N=$($M "SELECT COUNT(*) FROM documents WHERE title LIKE 'Bulk $S %'")
 row(){ grep -c "Bulk $S " ; }
-P1=$(curl -s -b "$T/admin" "$B/policies?q=Bulk+$S" | row); P2=$(curl -s -b "$T/admin" "$B/policies?q=Bulk+$S&p=2" | row); P3=$(curl -s -b "$T/admin" "$B/policies?q=Bulk+$S&p=3" | row)
-check "page 1 shows 50" "$P1" 50
-check "page 2 shows 50" "$P2" 50
-check "page 3 shows the last 20" "$P3" 20
+P1=$(curl -s -b "$T/admin" "$B/policies?q=Bulk+$S" | row); P2=$(curl -s -b "$T/admin" "$B/policies?q=Bulk+$S&p=2" | row); P3=$(curl -s -b "$T/admin" "$B/policies?q=Bulk+$S&p=12" | row)
+check "page 1 shows 10" "$P1" 10
+check "page 2 shows 10" "$P2" 10
+check "page 12 shows the last 10" "$P3" 10
 check "inserted 120 rows" "$N" 120
 check "next link on page 1" "$(curl -s -b "$T/admin" "$B/policies?q=Bulk+$S" | grep -c 'Next →')" 1
-check "no next link on last page" "$(curl -s -b "$T/admin" "$B/policies?q=Bulk+$S&p=$(( (N + 49) / 50 ))" | grep -c 'Next →')" 0
+check "no next link on last page" "$(curl -s -b "$T/admin" "$B/policies?q=Bulk+$S&p=$(( (N + 9) / 10 ))" | grep -c 'Next →')" 0
 $M "DELETE FROM documents WHERE title LIKE 'Bulk $S %'"
 
 # users: search + edit by id works for anyone, even past page 1

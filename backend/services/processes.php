@@ -220,6 +220,24 @@ function add_department(array $user, string $name): string {
     return $slug;
 }
 
+// Deletes an empty department (admins only). Processes and documents are never deleted, and people would lose their
+// department, so anything still in it blocks the delete and is named in the message. The old row goes to audit_log first.
+function delete_department(array $user, int $deptId): void {
+    if (!is_admin($user)) throw new UserError('Only an admin can delete a department.');
+    $s = db()->prepare('SELECT * FROM departments WHERE id = ?');
+    $s->execute([$deptId]);
+    if (!($dept = $s->fetch())) throw new UserError('Department not found.');
+    $left = [];
+    foreach (['processes' => 'processes', 'documents' => 'documents', 'users' => 'people', 'positions' => 'positions',
+              'onboarding_items' => 'checklist items', 'glossary' => 'glossary terms'] as $table => $words) {
+        $n = (int) db()->query("SELECT COUNT(*) FROM $table WHERE department_id = $deptId")->fetchColumn();
+        if ($n) $left[] = "$n $words";
+    }
+    if ($left) throw new UserError('This department still has ' . implode(', ', $left) . '. Move them to another department (or remove them) first.');
+    audit((int) $user['id'], 'delete', 'department', $deptId, $dept, null);
+    db()->prepare('DELETE FROM departments WHERE id = ?')->execute([$deptId]);
+}
+
 function remove_position(array $user, int $deptId, int $id): void {
     $s = db()->prepare('SELECT * FROM positions WHERE id = ? AND department_id = ?');
     $s->execute([$id, $deptId]);

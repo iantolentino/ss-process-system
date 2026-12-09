@@ -40,12 +40,12 @@ if (($_GET['export'] ?? '') === 'csv') {
     exit;
 }
 
-$per = 50;
+const PER_PAGE = 50;
 $pageNo = max(1, (int) ($_GET['p'] ?? 1));
 $cnt = db()->prepare("SELECT COUNT(*) $from");
 $cnt->execute($args);
 $total = (int) $cnt->fetchColumn();
-$st = db()->prepare("SELECT $cols $from ORDER BY a.id DESC LIMIT $per OFFSET " . ($pageNo - 1) * $per);
+$st = db()->prepare("SELECT $cols $from ORDER BY a.id DESC LIMIT " . PER_PAGE . " OFFSET " . ($pageNo - 1) * PER_PAGE);
 $st->execute($args);
 $rows = $st->fetchAll();
 
@@ -158,11 +158,10 @@ require __DIR__ . '/../components/app_open.php';
   <?php endforeach; if (!$rows): ?><tr><td colspan="5" class="muted">No entries match these filters.</td></tr><?php endif ?>
 </table></div>
 
-<?php $pages = (int) ceil($total / $per); if ($pages > 1): ?>
-<p class="muted" style="margin-top:1rem">Page <?= $pageNo ?> of <?= $pages ?>
-  <?php if ($pageNo > 1): ?> · <a href="<?= base_url('audit?' . $qs(['p' => $pageNo - 1])) ?>">← Newer</a><?php endif ?>
-  <?php if ($pageNo < $pages): ?> · <a href="<?= base_url('audit?' . $qs(['p' => $pageNo + 1])) ?>">Older →</a><?php endif ?></p>
-<?php endif ?>
+<?php // shared page links: "Showing x-y of N" and page numbers, below the list only
+$pg = $pageNo; $pgTotal = $total; $pgMore = $pageNo * PER_PAGE < $total; $pgPath = 'audit';
+$pgParams = array_filter(array_diff_key($_GET, ['p' => 1, 'export' => 1]), fn($v) => $v !== '' && $v !== '0');
+require __DIR__ . '/../components/pager.php'; ?>
 </div>
 <?php
 // Right column: what happened today and this month (all activity; confidential items are counted, never named).

@@ -142,7 +142,7 @@ if ($doc['sharepoint_url']) $props[] = ['copy', 'SharePoint', '<a href="' . h($d
     <?php foreach ($versions as $v): ?>
     <tr>
       <td><?= h($v['version_no']) ?> <?= $v['approval'] !== 'approved' ? '<span class="badge ' . ($v['approval'] === 'pending' ? 'warn">waiting for approval' : 'off">rejected') . '</span>' : ($v['id'] == $doc['current_version_id'] ? '<span class="badge">current</span>' : '') ?></td>
-      <td><?= h($v['effective_date']) ?></td><td><?= h($v['uploaded_at']) ?></td><td><?= h($v['uploader']) ?></td>
+      <td><?= h(short_date($v['effective_date'])) ?></td><td><?= h(short_date($v['uploaded_at'], true)) ?></td><td><?= h($v['uploader']) ?></td>
       <td><?= h($v['changelog']) ?><?= $v['decision_note'] !== '' ? ' <span class="muted">(' . h($v['decision_note']) . ')</span>' : '' ?><?php if ($v !== end($versions)): ?> · <a href="<?= base_url('document?id=' . $id . '&compare=' . $v['id']) ?>#compare">Compare with previous</a><?php endif ?></td>
       <td><a href="<?= base_url('download?v=' . $v['id']) ?>"><?= h($v['original_name']) ?></a><?php if (strtolower(pathinfo($v['original_name'], PATHINFO_EXTENSION)) === 'pdf'): ?>
         · <a href="<?= base_url('download?v=' . $v['id'] . '&inline=1') ?>" target="_blank" rel="noopener">View</a><?php endif ?></td>
@@ -184,7 +184,7 @@ if ($doc['sharepoint_url']) $props[] = ['copy', 'SharePoint', '<a href="' . h($d
     <button class="btn ghost inline" type="button" onclick="print()"><?= icon('print') ?>Print</button>
   </div></div>
   <div class="panel"><h2>Activity</h2><ul class="mini-log">
-    <?php foreach ($timeline as $t): ?><li><?= h(ucfirst(str_replace('_', ' ', $t['action']))) ?><small><?= h($t['who'] ?? 'system') ?> · <?= h(substr($t['at'], 0, 16)) ?></small></li><?php endforeach ?>
+    <?php foreach ($timeline as $t): ?><li><?= h(ucfirst(str_replace('_', ' ', $t['action']))) ?><small><?= h($t['who'] ?? 'system') ?> · <?= h(short_date($t['at'], true)) ?></small></li><?php endforeach ?>
   </ul></div>
 </aside>
 </div>

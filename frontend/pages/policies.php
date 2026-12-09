@@ -39,7 +39,7 @@ $dir = ($_GET['dir'] ?? (in_array($sort, ['effective', 'updated'], true) ? 'desc
 $cnt = db()->prepare("SELECT COUNT(*) $from");
 $cnt->execute($args);
 $pgTotal = (int) $cnt->fetchColumn();
-const PER_PAGE = 50;
+const PER_PAGE = 10;   // owner, 8 Dec: 10 per page in each type list
 $pg = max(1, (int) ($_GET['p'] ?? 1));
 $st = db()->prepare("SELECT d.id, d.type, d.title, d.category, dp.name AS dept, d.status, d.visibility, d.review_due, d.expires_on, d.audience, v.version_no, v.effective_date,
                             COALESCE(v.decided_at, v.uploaded_at) AS updated $from ORDER BY " . SORTS[$sort] . " $dir, d.title LIMIT " . (PER_PAGE + 1) . ' OFFSET ' . ($pg - 1) * PER_PAGE);
@@ -73,7 +73,7 @@ $chip = fn(string $label, string $value, string $key) => '<a class="chip" href="
   <div class="landing-card">
     <span class="landing-icon"><?= icon('file') ?></span>
     <h1>Documents</h1>
-    <p class="lead">Company policies, memos, manuals and forms. Every older version is kept.</p>
+    <p class="lead">Company policies, memos, manuals and forms.</p>
     <div class="type-tiles">
       <?php foreach (DOC_TYPES as $k => $label): $col = ['policy' => 'blue', 'memo' => 'amber', 'manual' => 'violet', 'form' => 'green'][$k]; ?>
       <a class="type-tile c-<?= $col ?>" href="<?= base_url('policies?type=' . $k) ?>"><b><?= (int) ($tabCount[$k]['n'] ?? 0) ?></b><span class="type-badge"><?= h($label) ?></span>
@@ -154,19 +154,18 @@ $chip = fn(string $label, string $value, string $key) => '<a class="chip" href="
 </dialog>
 <?php endif ?>
 <?php if (!$landing): ?>
-<p class="muted count-line"><?= $pgTotal ? 'Showing ' . (($pg - 1) * PER_PAGE + 1) . '–' . min($pg * PER_PAGE, $pgTotal) . ' of ' . $pgTotal : 'No documents' ?></p>
 <div class="panel table-wrap tight"><table class="tbl">
   <tr><?= $th('title', 'Title') ?><?php if ($type === ''): ?><?= $th('type', 'Type') ?><?php endif ?><?= $th('dept', 'Department') ?><th>Version</th><?= $th('effective', 'Effective') ?><?= $th('updated', 'Last updated') ?><th>Review due</th></tr>
   <?php foreach ($docs as $d): $over = $d['review_due'] && $d['review_due'] < date('Y-m-d'); ?>
   <tr>
     <td><a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a><?= vis_badge($d['visibility']) ?>
       <?php if ($d['status'] !== 'active'): ?> <span class="badge off"><?= h(STATUS_WORDS[$d['status']] ?? $d['status']) ?></span><?php endif ?>
-      <?php if ($d['expires_on'] && $d['expires_on'] < date('Y-m-d')): ?> <span class="badge warn">expired <?= h($d['expires_on']) ?></span><?php endif ?>
+      <?php if ($d['expires_on'] && $d['expires_on'] < date('Y-m-d')): ?> <span class="badge warn">expired <?= h(short_date($d['expires_on'])) ?></span><?php endif ?>
       <?php if ($d['audience']): ?><div class="muted">For: <?= h($d['audience']) ?></div><?php endif ?></td>
     <?php if ($type === ''): ?><td><?= type_badge($d['type']) ?></td><?php endif ?>
     <td><?= h($d['dept'] ?? 'Company-wide') ?></td><td><?= h($d['version_no'] ?? '—') ?></td>
     <td class="num"><?= $d['effective_date'] ? h(date('j M Y', strtotime($d['effective_date']))) : '—' ?></td><td class="num"><?= $d['updated'] ? h(date('j M Y', strtotime($d['updated']))) : '—' ?></td>
-    <td><?= $d['review_due'] ? '<span class="badge ' . ($over ? 'warn' : '') . '">' . h($d['review_due']) . '</span>' : '—' ?></td>
+    <td><?= $d['review_due'] ? '<span class="badge ' . ($over ? 'warn' : '') . '">' . h(short_date($d['review_due'])) . '</span>' : '—' ?></td>
   </tr>
   <?php endforeach; if (!$docs): ?><tr><td colspan="7" class="muted">No <?= h(strtolower($type !== '' ? DOC_TYPES[$type] : 'documents')) ?> match<?= $filters !== ($type !== '' ? ['type' => $type] : []) ? ' these filters. Remove a filter above, or search for one shorter word.' : ' yet.' ?></td></tr><?php endif ?>
 </table></div>

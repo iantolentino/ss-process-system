@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $q = trim($_GET['q'] ?? '');
-const PER_PAGE = 25;
+const PER_PAGE = 10;
 $pg = max(1, (int) ($_GET['p'] ?? 1));
 $st = db()->prepare('SELECT g.*, d.name AS dept FROM glossary g LEFT JOIN departments d ON d.id = g.department_id
                      WHERE (? = \'\' OR g.term LIKE ? OR g.definition LIKE ?) ORDER BY g.term LIMIT ' . (PER_PAGE + 1) . ' OFFSET ' . ($pg - 1) * PER_PAGE);
@@ -24,6 +24,9 @@ $st->execute([$q, "%$q%", "%$q%"]);
 $terms = $st->fetchAll();
 $pgMore = count($terms) > PER_PAGE;   // pager.php: fetch one extra row to know if there is a next page
 $terms = array_slice($terms, 0, PER_PAGE);
+$c = db()->prepare("SELECT COUNT(*) FROM glossary g WHERE (? = '' OR g.term LIKE ? OR g.definition LIKE ?)");
+$c->execute([$q, "%$q%", "%$q%"]);
+$pgTotal = (int) $c->fetchColumn();
 $pgPath = 'glossary';
 $pgParams = array_filter(['q' => $q]);
 $depts = db()->query('SELECT id, name FROM departments ORDER BY sort')->fetchAll();

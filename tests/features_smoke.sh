@@ -53,6 +53,17 @@ post "$T/admin" "onboarding?dept=client-success" -d action=edit -d "item_id=$IO"
 check "admin edits an item" "$($M "SELECT CONCAT(title, '|', week_no) FROM onboarding_items WHERE id=$IO")" "Ongoing edited $S|3"
 check "edit is logged with before/after" "$($M "SELECT COUNT(*) FROM audit_log WHERE entity='onboarding_item' AND action='update' AND entity_id=$IO AND before_json LIKE '%Ongoing $S%'")" 1
 check "manager cannot edit items" "$(post "$T/po" "onboarding?dept=client-success" -d action=edit -d "item_id=$IO" -d "title=hack" | status)" 403
+# The same, in place on the department page's checklist tab (actions "ck_...", back to #checklist)
+DEPTP="process-library?dept=client-success"
+check "tab: admin adds an item and comes back to the tab" "$(curl -s -b "$T/admin" -o /dev/null -w "%{http_code} %{redirect_url}" --data-urlencode "csrf=$(tok "$T/admin" "$DEPTP")" -d action=ck_add -d "title=Tab item $S" -d week_no=4 "$B/$DEPTP")" "302 $B/$DEPTP#checklist"
+IT=$($M "SELECT id FROM onboarding_items WHERE title='Tab item $S'" | tr -d '\r')
+post "$T/admin" "$DEPTP" -d action=ck_edit -d "item_id=$IT" -d "title=Tab item edited $S" -d week_no=5 >/dev/null
+check "tab: admin edits it" "$($M "SELECT CONCAT(title, '|', week_no) FROM onboarding_items WHERE id=$IT" | tr -d '\r')" "Tab item edited $S|5"
+post "$T/ag" "$DEPTP" -d action=ck_toggle -d "item_id=$IT" -d done=1 >/dev/null
+check "tab: staff ticks it in place" "$($M "SELECT COUNT(*) FROM onboarding_progress WHERE item_id=$IT" | tr -d '\r')" 1
+check "tab: manager cannot edit" "$(post "$T/po" "$DEPTP" -d action=ck_edit -d "item_id=$IT" -d "title=hack" | status)" 403
+post "$T/admin" "$DEPTP" -d action=ck_delete -d "item_id=$IT" >/dev/null
+check "tab: admin deletes it" "$($M "SELECT COUNT(*) FROM onboarding_items WHERE id=$IT" | tr -d '\r')" 0
 post "$T/admin" "onboarding?dept=client-success" -d action=delete -d "item_id=$I1" >/dev/null
 check "deleting item removes its progress" "$($M "SELECT COUNT(*) FROM onboarding_progress WHERE item_id=$I1")" 0
 

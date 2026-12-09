@@ -1,4 +1,4 @@
-# Session Handoff
+﻿# Session Handoff
 
 ## Objective
 Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy Portal (+ document library). Repo: github.com/iantolentino/ss-process-system (public, code only). Owner works ALONE.
@@ -49,7 +49,7 @@ Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy P
 
 ## Git Baseline
 
-- Base commit: 2a0a697fc083b466fec9fd670ee41b5da672492f
-- Branch: main
-- Working tree at handoff: has uncommitted changes
+- Base commit: ec90134f2bdb111d788090e312ed2e85736f3c12
+- Branch: ui-round-3
+- Working tree at handoff: clean
 - Verification: [tests/checks run, or not yet run]

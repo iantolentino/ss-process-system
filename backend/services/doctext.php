@@ -49,7 +49,7 @@ function zip_xml_text(string $path, ?array $parts): string {
 
 function pdf_text(string $raw): string {
     $out = '';
-    preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $raw, $streams);
+    preg_match_all('/stream\r?\n(.*?)\r?\n?endstream/s', $raw, $streams);   // some writers (e.g. ReportLab) put no line break before endstream
     foreach ($streams[1] as $s) {
         $d = @gzuncompress($s);
         if ($d === false) $d = @gzinflate(substr($s, 2));

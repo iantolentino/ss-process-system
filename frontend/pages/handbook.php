@@ -61,7 +61,7 @@ require __DIR__ . '/../components/app_open.php';
     <?php if ($p['owner_position']): ?>Owner: <strong><?= h($p['owner_position']) ?></strong> · <?php endif ?>
     <?php if ($snap['frequency']): ?>Happens: <?= h($snap['frequency']) ?> · <?php endif ?>
     <?php if ($snap['duration']): ?>Takes: <?= h($snap['duration']) ?> · <?php endif ?>
-    Version <?= (int) $p['version_no'] ?> · Last checked: <?= h($p['last_reviewed_at'] ?? 'never') ?></p>
+    Version <?= (int) $p['version_no'] ?> · Last checked: <?= h(short_date($p['last_reviewed_at'], false, 'never')) ?></p>
   <?php if ($snap['trigger']): ?><p class="muted">Starts when: <?= h($snap['trigger']) ?></p><?php endif ?>
   <?php $facts = ['Needed before starting' => $snap['inputs'] ?? '', 'How we know it went well' => $snap['kpi'] ?? '', 'What can go wrong' => $snap['exceptions'] ?? '', 'Who to ask when stuck' => $snap['escalation'] ?? '']; if (array_filter($facts)): ?>
   <dl class="facts" style="margin:12px 0"><?php foreach ($facts as $k => $v): if ($v === '') continue; ?><div><dt><?= h($k) ?></dt><dd><?= nl2br(h($v)) ?></dd></div><?php endforeach ?></dl><?php endif ?>

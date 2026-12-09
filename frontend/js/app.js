@@ -44,9 +44,13 @@ document.querySelectorAll('.side-more').forEach(btn => btn.addEventListener('cli
   }
 }));
 
-// The account box stays at the bottom of the menu; a shadow on it shows when more menu items are below.
+// The logo + search stay at the top of the menu and the account box at the bottom; shadows show there is more to scroll.
 const sideBar = document.getElementById('sidebar'), sideFoot = sideBar?.querySelector('.side-foot');
-const footShade = () => sideFoot?.classList.toggle('more-above', sideBar.scrollTop + sideBar.clientHeight < sideBar.scrollHeight - 2);
+const sideHead = sideBar?.querySelector('.side-head');
+const footShade = () => {   // shadows show there is more menu above (under the logo) or below (behind the account box)
+  sideFoot?.classList.toggle('more-above', sideBar.scrollTop + sideBar.clientHeight < sideBar.scrollHeight - 2);
+  sideHead?.classList.toggle('scrolled', sideBar.scrollTop > 2);
+};
 sideBar?.addEventListener('scroll', footShade); addEventListener('resize', footShade); footShade();
 
 // Handbook: the Contents list marks the part you are reading.
@@ -61,6 +65,18 @@ if (tocLinks.length && 'IntersectionObserver' in window) {
 
 // Start pages (Processes, Documents): the card's parts rise in gently, one after another.
 if (window.gsap && !calm) gsap.from('.landing-card > *', { y: 14, opacity: 0, duration: 0.45, stagger: 0.07, ease: 'power2.out', clearProps: 'all' });
+
+// Back links marked data-history return to the page the person came from on this site (keeps its page, filters and scroll).
+document.querySelectorAll('a.back[data-history]').forEach(a => a.addEventListener('click', e => {
+  const from = document.referrer && new URL(document.referrer);
+  if (from && from.origin === location.origin && from.pathname + from.search !== location.pathname + location.search) { e.preventDefault(); history.back(); }
+}));
+
+// Home "Needs you today": "Show all" unfolds the rows past the first 5.
+document.querySelector('[data-todo-more]')?.addEventListener('click', e => {
+  document.querySelectorAll('#todo [data-more]').forEach(li => { li.hidden = false; });
+  e.currentTarget.remove();
+});
 
 // Tabs: <div class="tabs" data-tabs> with buttons [data-tab=name] and panels [data-tabpanel=name]. Without JS every panel simply shows.
 document.querySelectorAll('[data-tabs]').forEach(bar => {
@@ -147,4 +163,5 @@ document.querySelector('[data-help-filter]')?.addEventListener('input', e => {
     g.hidden = !shown; any ||= shown > 0;
   });
   document.querySelector('[data-help-none]').hidden = any;
+  document.querySelectorAll('[data-help-hide]').forEach(x => { x.hidden = words.length > 0; });   // while searching, only the matching questions show
 });

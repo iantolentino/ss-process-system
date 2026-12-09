@@ -7,7 +7,7 @@ Reviewed: routing, access rules, every POST handler's role check, SQL (all user 
 |---|---|
 | **Reset-link poisoning**: link was built from the request's Host header, so an attacker could request a reset for a victim and steer the email link to their own site | Link now comes from `APP_URL`. **Set `APP_URL` in production `.env`.** |
 | Reset emails could be flooded at one person | Max 3 reset emails per account per hour; reply stays identical |
-| Reset token could leak through Referer to the font host | `Referrer-Policy: no-referrer` |
+| Reset token could leak through Referer to another site | `Referrer-Policy: same-origin` (sent only to this site, for Back links; never to other hosts) |
 | Old reset links stayed valid after a new one was used | Using one link kills all of that user's others |
 | Login lockout was per-email only (one IP could try unlimited emails) | Added per-IP limit: 20 failures / 15 min |
 | Sessions never expired; session ids could be forced | 8-hour idle timeout; `use_strict_mode`; cookie `Secure` always in production |

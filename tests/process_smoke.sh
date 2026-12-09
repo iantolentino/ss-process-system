@@ -70,5 +70,10 @@ check "new department is logged" "$($M "SELECT COUNT(*) FROM audit_log a JOIN de
 check "same name is refused" "$(post "$T/admin" process-library -d which=new -d "new_name=Smoke Dept $S" | tail -1 | cut -d' ' -f1)" 200
 post "$T/po" process-library -d which=new -d "new_name=Sneaky Dept $S" >/dev/null
 check "manager cannot add a department" "$($M "SELECT COUNT(*) FROM departments WHERE slug='sneaky-dept-$S'" | tr -d '')" 0
-$M "DELETE FROM departments WHERE slug='smoke-dept-$S'"   # keep the test database at its 12 departments
+# Delete department: admins only, and only when it is empty (this also keeps the test database at 12 departments)
+check "department with processes cannot be deleted" "$(post "$T/admin" "process-library?dept=client-success" -d action=delete_department | grep -c 'still has')" 1
+post "$T/po" "process-library?dept=smoke-dept-$S" -d action=delete_department >/dev/null
+check "manager cannot delete a department" "$($M "SELECT COUNT(*) FROM departments WHERE slug='smoke-dept-$S'" | tr -d '\r')" 1
+check "admin deletes an empty department" "$(post "$T/admin" "process-library?dept=smoke-dept-$S" -d action=delete_department | tail -1)" "302 $B/process-library"
+check "deleted department is gone and logged" "$($M "SELECT (SELECT COUNT(*) FROM departments WHERE slug='smoke-dept-$S'), (SELECT COUNT(*) FROM audit_log WHERE entity='department' AND action='delete' AND before_json LIKE '%smoke-dept-$S%')" | tr -d '\r' | tr '\t' ' ')" "0 1"
 rm -rf "$T"; exit $fail

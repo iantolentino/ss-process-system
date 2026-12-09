@@ -56,6 +56,9 @@ require __DIR__ . '/../components/app_open.php';
 <?php
 $hour = (int) date('G');
 $todo = count($waiting) + count($toRead) + count($mentions) + ($isDocEditor ? count($due) : 0);
+// The to-do list shows 5 rows; the rest fold away behind "Show all" (still in the page).
+$rowN = 0;
+$more = function () use (&$rowN) { return ++$rowN > 5 ? ' hidden data-more' : ''; };
 $btn = fn(string $href, string $label, bool $main = false) => '<a class="btn ' . ($main ? '' : 'ghost ') . 'inline sm" href="' . h(base_url($href)) . '">' . h($label) . '</a>';
 ?>
 <div class="page-head home-head"><div>
@@ -65,23 +68,26 @@ $btn = fn(string $href, string $label, bool $main = false) => '<a class="btn ' .
 
 <div class="with-side"><div>
 <div class="panel todo" id="todo">
-  <h2>Needs you today <?= $todo ? status_label((string) $todo, 'bad') : '' ?></h2>
+  <h2>Needs you today <?= $todo ? status_label((string) $todo) : '' ?></h2>
   <?php if ($todo): ?>
   <ul class="plain rows">
   <?php foreach ($waiting as $w): ?>
-    <li data-todo="approve"><span class="todo-kind"><?= status_label('Approve', 'bad') ?></span><span class="todo-what"><b><?= h($w['title']) ?></b> <span class="muted">· <?= h($w['type']) ?> v<?= h($w['version_no']) ?> from <?= h($w['who']) ?></span></span><?= $btn('approvals', 'Review', true) ?></li>
+    <li data-todo="approve"<?= $more() ?>><span class="todo-kind"><?= status_label('Approve', 'warn') ?></span><span class="todo-what"><b><?= h($w['title']) ?></b> <span class="muted">· <?= h($w['type']) ?> v<?= h($w['version_no']) ?> from <?= h($w['who']) ?></span></span><?= $btn('approvals', 'Review', true) ?></li>
   <?php endforeach ?>
   <?php foreach ($toRead as $d): ?>
-    <li data-todo="read"><span class="todo-kind"><?= status_label('Read & confirm') ?></span><span class="todo-what"><?= type_badge($d['type']) ?> <a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a></span><?= $btn('document?id=' . $d['id'], 'Read') ?></li>
+    <li data-todo="read"<?= $more() ?>><span class="todo-kind"><?= status_label('Read & confirm') ?></span><span class="todo-what"><?= type_badge($d['type']) ?> <a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a></span><?= $btn('document?id=' . $d['id'], 'Read') ?></li>
   <?php endforeach ?>
   <?php foreach ($mentions as $m): ?>
-    <li data-todo="mention" data-results="mentions"><span class="todo-kind"><?= status_label('Mention', 'ok') ?></span><span class="todo-what"><b><?= h($m['who']) ?></b> mentioned you on <a href="<?= base_url($m['entity'] . '?id=' . $m['entity_id'] . '#comments') ?>"><?= h($m['title']) ?></a> <span class="muted">· <?= h(date('j M, H:i', strtotime($m['created_at']))) ?></span></span><?= $btn($m['entity'] . '?id=' . $m['entity_id'] . '#comments', 'Open') ?></li>
+    <li data-todo="mention" data-results="mentions"<?= $more() ?>><span class="todo-kind"><?= status_label('Mention', 'ok') ?></span><span class="todo-what"><b><?= h($m['who']) ?></b> mentioned you on <a href="<?= base_url($m['entity'] . '?id=' . $m['entity_id'] . '#comments') ?>"><?= h($m['title']) ?></a> <span class="muted">· <?= h(date('j M, H:i', strtotime($m['created_at']))) ?></span></span><?= $btn($m['entity'] . '?id=' . $m['entity_id'] . '#comments', 'Open') ?></li>
   <?php endforeach ?>
   <?php if ($isDocEditor) foreach ($due as $d): ?>
-    <li data-todo="review"><span class="todo-kind"><?= status_label(($d['overdue'] ? 'Overdue ' : 'Check by ') . date('j M', strtotime($d['review_due'])), 'warn') ?></span><span class="todo-what"><?= type_badge($d['type']) ?> <a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a></span><?= $btn('document?id=' . $d['id'], 'Open') ?></li>
+    <li data-todo="review"<?= $more() ?>><span class="todo-kind"><?= status_label(($d['overdue'] ? 'Overdue ' : 'Check by ') . date('j M', strtotime($d['review_due'])), $d['overdue'] ? 'bad' : 'warn') ?></span><span class="todo-what"><?= type_badge($d['type']) ?> <a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a></span><?= $btn('document?id=' . $d['id'], 'Open') ?></li>
   <?php endforeach ?>
   </ul>
-  <?php if (count($waiting) === 5 && (int) ($waitingCount ?? 0) > 5): ?><p class="muted"><a href="<?= base_url('approvals') ?>">See all <?= (int) $waitingCount ?> waiting for approval</a></p><?php endif ?>
+  <div class="todo-foot">
+    <?php if ($todo > 5): ?><button class="btn ghost inline sm" type="button" data-todo-more>Show all <?= $todo ?></button><?php endif ?>
+    <?php if ((int) ($waitingCount ?? 0)): ?><a class="btn inline sm" href="<?= base_url('approvals') ?>">See all <?= (int) $waitingCount ?> waiting for approval</a><?php endif ?>
+  </div>
   <?php else: ?><?= empty_state('You are all caught up. Nothing needs you today.') ?><?php endif ?>
 </div>
 
@@ -108,18 +114,12 @@ if (!is_admin($user) && is_creator($user)) {   // managers and officers: their o
 }
 ?>
 <aside class="side-panel" aria-label="Library at a glance">
-  <div class="panel"><h2>Library at a glance</h2>
-    <div class="glance-grid">
-      <a href="<?= base_url('policies?type=policy') ?>"><b><?= $libDocs ?></b><span>documents</span></a>
-      <a href="<?= base_url('overview') ?>"><b><?= $libProcs ?></b><span>processes</span></a>
-      <?php if (is_admin($user)): ?><a href="<?= base_url('approvals') ?>"><b><?= (int) $waitingCount ?></b><span>waiting for approval</span></a>
-      <?php elseif (isset($myWaiting)): ?><div><b><?= $myWaiting ?></b><span>your changes waiting</span></div>
-      <?php else: ?><div><b><?= count($fresh) ?></b><span>new this week</span></div><?php endif ?>
-      <a href="<?= base_url('glossary') ?>"><b><?= $libTerms ?></b><span>glossary terms</span></a>
-    </div></div>
-  <div class="panel" id="new"><h2>New this week</h2>
-    <?php if ($fresh): ?><ul class="plain rows" data-results="fresh"><?php foreach ($fresh as $n): ?><li><?= $n['kind'] === 'document' ? type_badge($n['type']) : '<span class="badge">Process</span>' ?> <a href="<?= base_url($n['kind'] . '?id=' . $n['id']) ?>"><?= h($n['title']) ?></a> <span class="muted meta"><?= h(date('j M', strtotime($n['at']))) ?></span></li><?php endforeach ?></ul>
-    <?php else: ?><p class="muted" style="margin:0">Nothing new in the last 7 days.</p><?php endif ?></div>
+  <?= glance('Library at a glance', array_merge([['Published documents', $libDocs], ['Published processes', $libProcs]],
+      is_admin($user) ? [['Waiting for approval', (int) $waitingCount]] : (isset($myWaiting) ? [['Your changes waiting for approval', $myWaiting]] : []),
+      [['Glossary terms', $libTerms]])) ?>
+  <?= glance('New this week', $fresh
+      ? array_map(fn($n) => [h(($n['kind'] === 'document' ? ucfirst($n['type']) : 'Process') . ' · ' . date('j M', strtotime($n['at']))), '<a href="' . h(base_url($n['kind'] . '?id=' . $n['id'])) . '">' . h($n['title']) . '</a>'], $fresh)
+      : [['Last 7 days', 'Nothing new']], true) ?>
 </aside>
 </div>
 <?php require __DIR__ . '/../components/app_close.php';

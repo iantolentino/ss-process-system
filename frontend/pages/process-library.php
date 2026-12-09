@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../backend/services/processes.php';
 require_once __DIR__ . '/../../backend/services/documents.php';
+require_once __DIR__ . '/../../backend/services/onboarding.php';   // checklist tab: add / edit / delete / tick in place
 $user = require_login();
 
 $slug = trim($_GET['dept'] ?? '');
@@ -29,7 +30,28 @@ if (!$dept && $_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = $e->getMessage();
     }
 }
-if ($dept && $_SERVER['REQUEST_METHOD'] === 'POST') {
+// Onboarding checklist tab: actions start with "ck_" and come back to the tab.
+if ($dept && $_SERVER['REQUEST_METHOD'] === 'POST' && str_starts_with($_POST['action'] ?? '', 'ck_')) {
+    try {
+        $ckAct = substr($_POST['action'], 3);
+        if ($ckAct === 'toggle' && (int) $user['department_id'] === (int) $dept['id']) set_item_done($user, (int) $_POST['item_id'], !empty($_POST['done']));
+        elseif (is_admin($user) && $ckAct === 'add') { add_item($user, (int) $dept['id'], $_POST); flash('Checklist item added.'); }
+        elseif (is_admin($user) && $ckAct === 'edit') { update_item($user, (int) $dept['id'], (int) $_POST['item_id'], $_POST); flash('Checklist item saved.'); }
+        elseif (is_admin($user) && $ckAct === 'delete') { delete_item($user, (int) $dept['id'], (int) $_POST['item_id']); flash('Checklist item deleted.'); }
+        else error_page(403, 'You do not have access to this action.');
+        redirect('process-library?dept=' . $dept['slug'] . '#checklist');
+    } catch (UserError $e) {
+        $error = $e->getMessage();
+    }
+} else if ($dept && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete_department') {
+    try {
+        delete_department($user, (int) $dept['id']);   // admins only, and only when empty (checked inside)
+        flash('Department "' . $dept['name'] . '" deleted.');
+        redirect('process-library');
+    } catch (UserError $e) {
+        $error = $e->getMessage();
+    }
+} elseif ($dept && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$canEdit) { error_page(403, 'You do not have access to this action.'); }
     try {
         if (($_POST['action'] ?? '') === 'remove_position') remove_position($user, (int) $dept['id'], (int) $_POST['id']);
@@ -72,11 +94,25 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
     $ds = db()->prepare("SELECT d.id, d.type, d.title, d.status, d.visibility FROM documents d WHERE d.department_id = ? AND $vis2 ORDER BY FIELD(d.type, 'policy','manual','form','memo'), d.title");
     $ds->execute([$dept['id'], ...$visArgs]);
     $deptDocs = $ds->fetchAll();
+    // Onboarding checklist tab: this department's items, week by week (ticking and editing stay on the checklist page).
+    $ck = db()->prepare("SELECT i.*, po.title AS position, pr.id AS process_id, pr.name AS process_name, d.id AS document_id, d.title AS doc_title
+        FROM onboarding_items i LEFT JOIN positions po ON po.id = i.position_id
+        LEFT JOIN processes pr ON pr.id = i.process_id AND pr.status = 'active' LEFT JOIN documents d ON d.id = i.document_id AND d.status = 'active'
+        WHERE i.department_id = ? ORDER BY (i.week_no = 0), i.week_no, i.id");
+    $ck->execute([$dept['id']]);
+    $ckItems = $ck->fetchAll();
+    $mineDept = (int) $user['department_id'] === (int) $dept['id'];
+    $ckDone = $mineDept ? array_column(items_for($user), 'done_at', 'id') : [];   // this person's ticks (their position's items only)
+    if (is_admin($user)) {   // lists for the add / edit form, and how far the team is
+        $ckProcs = db()->query("SELECT id, name FROM processes WHERE status = 'active' AND kind = 'process' AND department_id = " . (int) $dept['id'] . " AND " . secret_sql($user, 'processes', 'created_by') . " ORDER BY name")->fetchAll();
+        $ckDocs = db()->query("SELECT id, type, title FROM documents WHERE status = 'active' AND " . secret_sql($user, 'documents', 'owner_id') . " ORDER BY type, title")->fetchAll();
+        $ckTeam = team_progress((int) $dept['id']);
+    }
     $color = dept_color((int) $dept['id']);
     $initials = dept_initials($dept['name']);
   ?>
   <div class="c-<?= $color ?>">
-  <?= back_link('overview', 'All departments') ?>
+  <?= back_link('process-library', 'Processes') ?>
   <div class="dept-head"><span class="swatch" aria-hidden="true"><?= h($initials) ?></span><h1 class="title"><?= h($dept['name']) ?></h1></div>
   <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
   <div class="with-side"><div>
@@ -84,6 +120,7 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
     <button type="button" role="tab" data-tab="processes"><?= icon('flow') ?>Processes <span class="n"><?= count($rows) ?></span></button>
     <button type="button" role="tab" data-tab="documents"><?= icon('file') ?>Documents <span class="n"><?= count($deptDocs) ?></span></button>
     <button type="button" role="tab" data-tab="people"><?= icon('users') ?>People <span class="n"><?= count($positions) ?></span></button>
+    <button type="button" role="tab" data-tab="checklist"><?= icon('check') ?>Onboarding checklist <span class="n"><?= count($ckItems) ?></span></button>
   </div>
   <?php
     // One table of processes: name + purpose, owner, how long, steps, last checked. $showCadence adds the cadence badge (used for editor lists).
@@ -96,7 +133,7 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
           <?php if ($r['status'] !== 'active'): ?><span class="badge off"><?= h(STATUS_WORDS[$r['status']] ?? $r['status']) ?></span><?php endif ?>
           <?php if ($showCadence): ?> <span class="cad cad-<?= h($r['cadence']) ?>"><?= h(CADENCE[$r['cadence']]) ?></span><?php endif ?>
           <div class="muted"><?= h(mb_strimwidth($r['purpose'], 0, 90, '…')) ?></div></td>
-        <td><?= h($r['owner_position'] ?: '—') ?></td><td><?= (int) $r['steps'] ?></td><td><?= $r['last_reviewed_at'] ? h(substr($r['last_reviewed_at'], 0, 10)) : '<span class="muted">not yet</span>' ?></td>
+        <td><?= h($r['owner_position'] ?: '—') ?></td><td><?= (int) $r['steps'] ?></td><td><?= $r['last_reviewed_at'] ? h(short_date($r['last_reviewed_at'])) : '<span class="muted">not yet</span>' ?></td>
       </tr>
       <?php endforeach ?>
     </table></div>
@@ -151,6 +188,54 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
     <?php endif ?>
   </div>
   </section>
+
+  <section data-tabpanel="checklist">
+  <div class="panel">
+    <h2>What a new person in <?= h($dept['name']) ?> does, week by week</h2>
+    <?php if ($mineDept): ?><p class="muted">Tick each item when it is done. It is saved at once and your manager sees your progress.</p><?php endif ?>
+    <?php $lastWeek = null; $ckAdmin = is_admin($user); if ($ckAdmin) require_once __DIR__ . '/../components/checklist_form.php';
+      $ckFailed = $error && str_starts_with($_POST['action'] ?? '', 'ck_'); ?>
+    <?php if ($ckItems): ?><ul class="plain rows">
+    <?php foreach ($ckItems as $i): $w = (int) $i['week_no']; if ($w !== $lastWeek): $lastWeek = $w; ?></ul><h3 class="form-section-title"><?= $w === 0 ? 'Ongoing' : "Week $w" ?></h3><ul class="plain rows"><?php endif ?>
+      <li>
+        <?php if (array_key_exists($i['id'], $ckDone)): // one of this person's items: tick it right here ?>
+        <form method="post" class="ck-tick"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="action" value="ck_toggle"><input type="hidden" name="item_id" value="<?= (int) $i['id'] ?>">
+          <input type="checkbox" name="done" value="1" aria-label="Done: <?= h($i['title']) ?>" <?= $ckDone[$i['id']] ? 'checked' : '' ?> onchange="this.form.submit()"></form>
+        <?php endif ?>
+        <span class="todo-what"><span class="<?= !empty($ckDone[$i['id']]) ? 'done' : '' ?>"><?= h($i['title']) ?></span>
+        <?php if ($i['position']): ?> <span class="badge off">For: <?= h($i['position']) ?></span><?php endif ?>
+        <?php if ($i['process_name']): ?><span class="muted"> · Process: <a href="<?= base_url('process?id=' . $i['process_id']) ?>"><?= h($i['process_name']) ?></a></span><?php endif ?>
+        <?php if ($i['doc_title']): ?><span class="muted"> · Read: <a href="<?= base_url('document?id=' . $i['document_id']) ?>"><?= h($i['doc_title']) ?></a></span><?php endif ?>
+        <?php if ($i['detail']): ?><div class="muted"><?= nl2br(h($i['detail'])) ?></div><?php endif ?></span>
+        <?php if ($ckAdmin): ?>
+        <div class="row-actions">
+          <button class="btn ghost inline" type="button" data-open="ck-<?= (int) $i['id'] ?>">Edit</button>
+          <form method="post" onsubmit="return confirm('Delete this item for everyone?')"><input type="hidden" name="csrf" value="<?= csrf_token() ?>">
+            <input type="hidden" name="action" value="ck_delete"><input type="hidden" name="item_id" value="<?= (int) $i['id'] ?>"><button class="btn ghost inline danger" type="submit">Delete</button></form>
+        </div>
+        <dialog class="sheet" id="ck-<?= (int) $i['id'] ?>" aria-labelledby="ckh-<?= (int) $i['id'] ?>"<?= $ckFailed && ($_POST['action'] ?? '') === 'ck_edit' && (int) ($_POST['item_id'] ?? 0) === (int) $i['id'] ? ' data-autoopen' : '' ?>>
+          <h2 id="ckh-<?= (int) $i['id'] ?>">Edit checklist item</h2><?php checklist_item_form($positions, $ckProcs, $ckDocs, $i, 'ck_') ?></dialog>
+        <?php endif ?>
+      </li>
+    <?php endforeach ?>
+    </ul>
+    <?php else: ?><p class="muted">No checklist yet for this department.</p><?php endif ?>
+    <?php if ($ckAdmin): ?>
+    <div class="toolbar" style="margin:14px 0 0"><button class="btn inline" type="button" data-open="ck-new"><?= icon('plus') ?>Add an item</button></div>
+    <dialog class="sheet" id="ck-new" aria-labelledby="ckh-new"<?= $ckFailed && ($_POST['action'] ?? '') === 'ck_add' ? ' data-autoopen' : '' ?>>
+      <h2 id="ckh-new">Add a checklist item</h2><?php checklist_item_form($positions, $ckProcs, $ckDocs, [], 'ck_') ?></dialog>
+    <?php endif ?>
+  </div>
+  <?php if ($ckAdmin): ?>
+  <div class="panel">
+    <h2>Team progress</h2>
+    <div class="table-wrap"><table class="tbl"><tr><th>Person</th><th>Position</th><th>Progress</th><th>Done</th></tr>
+      <?php foreach ($ckTeam as $m): ?><tr><td><?= h($m['name']) ?></td><td><?= h($m['position'] ?? '—') ?></td><td><span class="mini-bar"><span style="width:<?= $m['total'] ? (int) round($m['done'] / $m['total'] * 100) : 0 ?>%"></span></span></td><td><?= (int) $m['done'] ?> / <?= (int) $m['total'] ?></td></tr>
+      <?php endforeach; if (!$ckTeam): ?><tr><td colspan="4" class="muted">No one is in this department yet (People &amp; roles).</td></tr><?php endif ?>
+    </table></div>
+  </div>
+  <?php endif ?>
+  </section>
   </div>
 
   <aside class="side-panel noprint" aria-label="Actions">
@@ -158,7 +243,9 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
       <?php if ($canEdit): ?><a class="btn inline" href="<?= base_url('process-edit?dept=' . $dept['slug']) ?>"><?= icon('plus') ?>New process</a><?php endif ?>
       <?php if (can_edit_docs($user)): ?><a class="btn ghost inline" href="<?= base_url('policies?add=1&dept=' . $dept['id']) ?>"><?= icon('upload') ?>Add a document</a><?php endif ?>
       <a class="btn ghost inline" href="<?= base_url('handbook?dept=' . $dept['slug']) ?>"><?= icon('print') ?>Print handbook</a>
-      <a class="btn ghost inline" href="<?= base_url('onboarding?dept=' . $dept['slug']) ?>"><?= icon('check') ?>Onboarding checklist</a>
+      <?php if (is_admin($user)): ?><form method="post" onsubmit="return confirm('Delete the department <?= h(addslashes($dept['name'])) ?>? This works only when it is empty.')">
+        <input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="action" value="delete_department">
+        <button class="btn ghost inline danger" type="submit"><?= icon('archive') ?>Delete department</button></form><?php endif ?>
     </div></div>
     <?php $lastUpd = db()->prepare("SELECT MAX(v.created_at) FROM processes p JOIN process_versions v ON v.id = p.current_version_id WHERE p.department_id = ? AND p.status = 'active'");
           $lastUpd->execute([$dept['id']]); $lastUpd = $lastUpd->fetchColumn(); ?>
@@ -177,7 +264,7 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
     <div class="landing-card">
       <span class="landing-icon"><?= icon('flow') ?></span>
       <h1>Processes</h1>
-      <p class="lead">How each job is done, step by step, and who does each step.</p>
+      <p class="lead">How each department's processes work, step by step.</p>
       <div class="landing-stats">
         <div><b><?= $nPub ?></b><span>published processes</span></div>
         <div><b><?= count($allDepts) ?></b><span>departments</span></div>

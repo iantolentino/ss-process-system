@@ -218,7 +218,8 @@ Same database as pps-test, cleared after the demos (`deliverables/pps-test/DATAB
 - [x] Add new process: Existing department or New department (admins; logged; tests in process_smoke)
 - [x] Bigger avatar circles (menu 40px, lists 30px); Approvals is one list (oldest first) with Approve / Reject-with-reason
 - [x] Home page: owner chose A ("Today's to-do") from `docs/mockups/home-options.html`; built with the site's own panels, badges, colours and themes
-- [ ] Demo documents are .txt (seed scripts), so "Open PDF" never shows; regenerate them as PDFs (reportlab) in the showcase DB + pps-test package? (asked 8 Dec)
+- [x] Demo documents are real-looking files now (8 Dec): 27 PDF (letterhead, document control box, numbered sections, revision history), 4 Word forms, 2 Excel forms; made by `database/demo_files/make_demo_files.py`, applied with `apply_demo_files.php` (also run by `make_showcase.sh`). Search reads them (PDF reader fixed: no line break before `endstream`; check `tests/doctext_check.php`)
+- [x] pps-test rebuilt 8 Dec: `pps_test_database.sql` re-exported (19 tables, 29 documents, 69 processes, 13 migrations; checked by importing into a fresh DB) and `upload/` has today's code + the 33 new files
 - [x] Small screens: hamburger icon opens the menu; X (or Esc, or a tap outside) closes it
 - [x] Approvals: right-side boxes removed; Settings: one list (Activity log first, Password, Theme, Email for the developer), each opens a pop-up; "ask nobody" note removed
 - [x] My department (handbook): each process is a numbered box, section titles have a line, Contents marks the part you are reading
@@ -227,3 +228,18 @@ Same database as pps-test, cleared after the demos (`deliverables/pps-test/DATAB
 - [x] Document opened from a department's Documents tab: Back returns to that department (Documents tab open)
 - [x] "Onboarding checklist" button in each department's Actions; Help: "Find the onboarding checklist"
 - [x] Checklist items: Edit (pop-up, logged before/after, admin only; tests in features_smoke). Glossary Edit also a pop-up. Edit/Delete/Remove buttons: one right-aligned pair site-wide, delete in red
+- [x] Right-side boxes all in the "Your account" style (Home's Library at a glance + New this week changed); Home department tiles equal height; Documents/Processes start-card wording; menu logo + search stick to the top with a shadow when scrolled; bigger reject-reason box; Glossary 10 per page with "Showing x–y of N" + page numbers (shared pager); every pop-up fades in
+- [x] Right-side boxes: none taller than "Your account" (420px); long ones (document Activity, handbook Contents) scroll inside with the title kept visible
+- [x] Documents: 10 per page in each type list (Policies, Memos, Manuals, Forms)
+- [x] Department page Back returns to the page you came from (Referrer-Policy now same-origin: still never sent to other sites)
+- [x] Help rebuilt again: "Start here" steps by role, "Where things are" menu map, answers updated to the current menu; search hides the rest while typing
+- [x] Page links: "Showing x–y of N" once, below every list (Documents, Glossary, People & roles, Activity log); numbers hidden when there is one page; People & roles 10 per page
+- [x] Home "Needs you today": first 5 rows, then "Show all N" (unfolds in place) and, for admins, "See all N waiting for approval"
+- [x] One button size site-wide (36px, 16px text): small buttons, link-buttons, Edit toggles, pager and menu ☰/✕ all match (sign-in page keeps its larger button); to-do footer buttons centred
+- [x] Help: "Start here" and "Where things are" are one-column lists in one box (like Settings), buttons on the right
+- [x] Help is one column of lists: Start here, Where things are, Questions, Words, Who can do what, About you, Ask an admin (with Email buttons); no right-hand boxes
+- [x] UI review fixes (8 Dec): one date style "21 Nov 2026" everywhere (`short_date()`); Approvals as cards on phones; all buttons one lighter size (32px); every Back link reads "Back" and returns where you came from; Home to-do colours calmer (red only for overdue)
+- [x] Department page: Onboarding checklist is a 4th tab (opens in place, week by week; buttons to tick / edit); admins can Delete department, only when empty (logged; tests in process_smoke)
+- [x] Department checklist tab: admins add / edit / delete items in place (pop-ups) and see team progress; staff tick their items in place; back to #checklist after each change. Shared form `frontend/components/checklist_form.php` (also used by the checklist page, whose Add is now a pop-up too)
+- [x] 8 Dec: cPanel database `sscomadmin_pps` + user `sscomadmin_pps_admin` created, demo data imported (204 queries). Package now goes straight to **/pps** (not pps-test): `deliverables/pps-test/pps.zip` (115 files, `.env` set for /pps; only DB_PASS to fill on the server). Guide: `deliverables/pps-test/UPLOAD_STEPS.md`. After the demo: clear data in place, no move.
+- [x] Favicon: the Strata icon only (no words), cut from the logo: favicon.ico (root), frontend/assets/favicon.png + apple-touch-icon.png, linked in components/head.php (every page and sign-in). In pps.zip; update zip deliverables/pps-test/pps-favicon-update.zip
