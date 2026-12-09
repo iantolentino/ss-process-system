@@ -170,6 +170,16 @@ function decide_process_version(array $user, int $vid, bool $approve, string $no
 }
 
 // Active documents for a list of ids (silently drops archived/deleted ones and those this person may not see).
+// The other direction: published processes whose current version links this document (only those this person may see).
+function processes_using_document(array $user, int $docId): array {
+    $s = db()->prepare("SELECT p.id, p.name, d.name AS dept FROM processes p JOIN process_versions v ON v.id = p.current_version_id
+        JOIN departments d ON d.id = p.department_id
+        WHERE p.status = 'active' AND p.kind = 'process' AND " . secret_sql($user, 'p', 'created_by') . "
+          AND JSON_CONTAINS(JSON_EXTRACT(v.snapshot, '$.docs'), ?) ORDER BY d.sort, p.name");
+    $s->execute([(string) $docId]);
+    return $s->fetchAll();
+}
+
 function related_documents(array $user, array $ids): array {
     $ids = array_values(array_filter(array_map('intval', $ids)));
     if (!$ids) return [];

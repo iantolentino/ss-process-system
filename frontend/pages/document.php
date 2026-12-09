@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../backend/services/documents.php';
 require_once __DIR__ . '/../../backend/services/comments.php';
+require_once __DIR__ . '/../../backend/services/processes.php';   // "Used in processes" box
 $user = require_login();
 $id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
 
@@ -85,6 +86,7 @@ $itemId = $id;
 $commentsOpen = $doc['status'] === 'active';
 $depts = db()->query('SELECT id, name FROM departments ORDER BY sort')->fetchAll();
 $deptName = array_column($depts, 'name', 'id')[$doc['department_id']] ?? null;
+$usedIn = processes_using_document($user, $id);   // processes that link this document (right column)
 $title = $doc['title'];
 require __DIR__ . '/../components/app_open.php';
 ?>
@@ -183,6 +185,9 @@ if ($doc['sharepoint_url']) $props[] = ['copy', 'SharePoint', '<a href="' . h($d
     <button class="btn ghost inline" type="button" data-open="sheet-edit"><?= icon('edit') ?>Edit details or archive</button>
     <button class="btn ghost inline" type="button" onclick="print()"><?= icon('print') ?>Print</button>
   </div></div>
+  <?= glance('Used in processes', $usedIn
+      ? array_map(fn($p) => [h($p['dept']), '<a href="' . h(base_url('process?id=' . $p['id'])) . '">' . h($p['name']) . '</a>'], $usedIn)
+      : [['Processes', 'Not linked to any process yet']], true) ?>
   <div class="panel"><h2>Activity</h2><ul class="mini-log">
     <?php foreach ($timeline as $t): ?><li><?= h(ucfirst(str_replace('_', ' ', $t['action']))) ?><small><?= h($t['who'] ?? 'system') ?> · <?= h(short_date($t['at'], true)) ?></small></li><?php endforeach ?>
   </ul></div>
@@ -248,6 +253,9 @@ if ($doc['sharepoint_url']) $props[] = ['copy', 'SharePoint', '<a href="' . h($d
     <a class="btn inline" href="<?= base_url('download?v=' . $doc['current_version_id']) ?>"><?= icon('file') ?>Download</a>
     <?php endif ?>
   </div></div>
+  <?= glance('Used in processes', $usedIn
+      ? array_map(fn($p) => [h($p['dept']), '<a href="' . h(base_url('process?id=' . $p['id'])) . '">' . h($p['name']) . '</a>'], $usedIn)
+      : [['Processes', 'Not linked to any process yet']], true) ?>
 </aside>
 </div>
 <?php endif ?>

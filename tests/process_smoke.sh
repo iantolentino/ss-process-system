@@ -63,6 +63,14 @@ check "owner adds position" "$($M "SELECT COUNT(*) FROM positions WHERE title='S
 post "$T/px" "process-library?dept=client-success" -d "title=Sneaky" >/dev/null
 check "other dept cannot add position" "$($M "SELECT COUNT(*) FROM positions WHERE title='Sneaky'")" 0
 check "audit has create+version+review+2 approvals" "$($M "SELECT COUNT(*) FROM audit_log WHERE entity='process' AND entity_id=$PID")" 5
+# "Used in processes": a document page lists the published processes that link it
+LD=$($M "SELECT id FROM documents WHERE status='active' AND visibility='everyone' ORDER BY id LIMIT 1" | tr -d '\r')
+post "$T/admin" "process-edit?$NEW" -d "dept=client-success" -d "name=Linked $S" -d "purpose=Uses a document" -d "status=active" -d "docs[]=$LD" -d "steps[0][title]=Read it" >/dev/null
+LP=$($M "SELECT id FROM processes WHERE name='Linked $S'" | tr -d '\r')
+DOCPAGE=$(curl -s -b "$T/em" "$B/document?id=$LD")
+check "document page shows the process that uses it" "$(echo "$DOCPAGE" | grep -c "process?id=$LP\">Linked $S<")" 1
+check "box is titled Used in processes" "$(echo "$DOCPAGE" | grep -c '<h2>Used in processes</h2>')" 1
+
 # Add new process: existing department, or a new one (admins only)
 check "existing department goes to the editor" "$(post "$T/po" process-library -d which=existing -d dept=client-success | tail -1)" "302 $B/process-edit?dept=client-success"
 check "admin adds a new department" "$(post "$T/admin" process-library -d which=new -d "new_name=Smoke Dept $S" | tail -1)" "302 $B/process-edit?dept=smoke-dept-$S"
