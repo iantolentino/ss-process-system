@@ -20,7 +20,8 @@ require __DIR__ . '/../components/auth_open.php';
     <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
     <input type="hidden" name="token" value="<?= htmlspecialchars($token) ?>">
     <div class="form-group"><label class="form-label" for="password">New password (8+ characters)</label>
-      <input class="form-input" id="password" name="password" type="password" minlength="8" required autofocus></div>
+      <div class="pw-wrap"><input class="form-input" id="password" name="password" type="password" minlength="8" required autofocus>
+        <button class="pw-eye" type="button" data-reveal aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
     <button class="btn" type="submit">Update password</button>
   </form>
 <?php endif ?>

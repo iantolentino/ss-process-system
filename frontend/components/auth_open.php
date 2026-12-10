@@ -1,10 +1,8 @@
+<?php // Sign-in layout (owner approved option 5, 10 Dec): library photo fading into the page, frosted form card. Sign-in pages are always light. ?>
 <div class="auth">
-  <div class="panel-left">
-    <div>
-      <h1 class="hero-title">Process &amp; Policy<br>Library System</h1>
-    </div>
-  </div>
+  <div class="auth-hero"><div>
+    <span class="auth-tag">Process &amp; Policy Library System</span>
+    <h1 class="hero-title">Every process.<br>Every policy.<br>One place.</h1>
+  </div></div>
   <div class="panel-right"><div class="auth-box">
-    <img class="auth-logo logo-light" src="<?= base_url('frontend/assets/logo.png') ?>" alt="Strata Staff" width="963" height="221">
-    <img class="auth-logo logo-dark" src="<?= base_url('frontend/assets/logo-dark.png') ?>" alt="Strata Staff" width="963" height="221">
-    <p class="auth-system">Process &amp; Policy Library System</p>
+    <img class="auth-logo" src="<?= base_url('frontend/assets/logo.png') ?>" alt="Strata Staff" width="963" height="221">

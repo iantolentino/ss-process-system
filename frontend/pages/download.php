@@ -12,7 +12,7 @@ if (!$v || !can_see($user, $v, 'owner_id') || (($v['status'] !== 'active' || $v[
 // ?inline=1 shows a PDF in the browser's own viewer instead of saving it. Every other file type is always a download.
 $inline = isset($_GET['inline']) && strtolower(pathinfo($path, PATHINFO_EXTENSION)) === 'pdf';
 audit((int) $user['id'], $inline ? 'view' : 'download', 'document', (int) $v['document_id'], null, ['version_id' => (int) $v['id']]);
-if ($inline) header_remove('Content-Security-Policy');   // the page policy (no plugins) can stop the built-in PDF viewer; a PDF is not a web page
+if ($inline) { header_remove('Content-Security-Policy'); header('X-Frame-Options: SAMEORIGIN'); }   // the page policy can stop the built-in PDF viewer; SAMEORIGIN lets the document page show it as a preview
 header('Content-Type: ' . ($inline ? 'application/pdf' : 'application/octet-stream'));
 header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . str_replace(['"', "\r", "\n"], '', $v['original_name']) . '"');
 header('Content-Length: ' . filesize($path));

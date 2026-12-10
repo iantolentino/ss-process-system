@@ -97,21 +97,35 @@ document.querySelectorAll('dialog[data-close-href]').forEach(d => d.addEventList
 // Filter bars marked data-autosubmit apply a drop-down or tick box as soon as it changes (text still applies on Enter).
 document.querySelectorAll('form[data-autosubmit]').forEach(f => f.addEventListener('change', e => { if (e.target.matches('select, input[type=checkbox]')) f.requestSubmit(); }));
 
-// Settings > Select Theme: theme and light/dark, saved in this browser (head.php applies them before the page draws).
+// Settings > Select Theme: theme and light/dark, saved in this browser per account (head.php applies them before the page draws).
+const themeKey = k => k + ':' + (document.documentElement.dataset.uid || 0);
 document.querySelectorAll('[data-palette-pick]').forEach(r => {
-  r.checked = r.value === (localStorage.getItem('palette') || 'default');
-  r.addEventListener('change', () => { localStorage.setItem('palette', r.value); location.reload(); });
+  r.checked = r.value === (localStorage.getItem(themeKey('palette')) || 'default');
+  r.addEventListener('change', () => { localStorage.setItem(themeKey('palette'), r.value); location.reload(); });
 });
 document.querySelectorAll('[data-mode-pick]').forEach(r => {
   r.checked = r.value === document.documentElement.dataset.theme;
-  r.addEventListener('change', () => { localStorage.setItem('theme', r.value); document.documentElement.dataset.theme = r.value; });
+  r.addEventListener('change', () => { localStorage.setItem(themeKey('theme'), r.value); document.documentElement.dataset.theme = r.value; });
 });
 
-// Dark / light mode: remembered in this browser (head.php applies it before the page draws).
+// Document page: the PDF preview loads only when it is opened (each load is logged as a view).
+document.querySelectorAll('details.preview').forEach(d => d.addEventListener('toggle', () => {
+  const f = d.querySelector('iframe'); if (d.open && !f.src) f.src = f.dataset.src;
+}));
+
+// Sign-in pages: show or hide the password (the eye button next to the field).
+document.querySelectorAll('[data-reveal]').forEach(b => b.addEventListener('click', () => {
+  const i = b.previousElementSibling, show = i.type === 'password';
+  i.type = show ? 'text' : 'password';
+  b.setAttribute('aria-pressed', show); b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+}));
+if (window.gsap && !calm) gsap.from('.auth-hero > div > *, .auth-box', { y: 20, opacity: 0, duration: 0.6, stagger: 0.1, ease: 'power3.out', clearProps: 'all' });
+
+// Dark / light mode: remembered in this browser per account (head.php applies it before the page draws).
 document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   document.documentElement.dataset.theme = next;
-  localStorage.setItem('theme', next);
+  localStorage.setItem(themeKey('theme'), next);
 });
 
 // Comments: "Mention someone" adds "@Full Name " to the comment box you last typed in (or the new-comment box).

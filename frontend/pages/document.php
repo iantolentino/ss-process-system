@@ -94,17 +94,29 @@ require __DIR__ . '/../components/app_open.php';
 $from = null;
 if (($_GET['from'] ?? '') !== '') { $f = db()->prepare('SELECT name, slug FROM departments WHERE slug = ?'); $f->execute([$_GET['from']]); $from = $f->fetch() ?: null; } ?>
 <?= $from ? back_link('process-library?dept=' . $from['slug'] . '#documents', $from['name']) : back_link('policies?type=' . $doc['type'], DOC_TYPES[$doc['type']]) ?>
+<?php
+$cur = current(array_filter($versions, fn($v) => $v['id'] == $doc['current_version_id'])) ?: null;
+$isPdf = $cur && strtolower(pathinfo($cur['original_name'], PATHINFO_EXTENSION)) === 'pdf';
+$docNo = ['policy' => 'POL', 'memo' => 'MEM', 'manual' => 'MAN', 'form' => 'FRM'][$doc['type']] . '-' . str_pad((string) $id, 4, '0', STR_PAD_LEFT);
+?>
 <p class="kicker"><?= type_badge($doc['type']) ?></p>
 <h1 class="title"><?= h($doc['title']) ?><?= $doc['status'] !== 'active' ? ' <span class="badge off">' . h(STATUS_WORDS[$doc['status']] ?? $doc['status']) . '</span>' : '' ?><?= vis_badge($doc['visibility']) ?></h1>
+<?php // Document control strip: the facts people look for first. ?>
+<dl class="doc-ctl">
+  <div><dt>Document no.</dt><dd><?= $docNo ?></dd></div>
+  <div><dt>Version</dt><dd><?= $cur ? h($cur['version_no']) : '—' ?></dd></div>
+  <div><dt>Effective</dt><dd><?= $cur ? h(date('j M Y', strtotime($cur['effective_date']))) : '—' ?></dd></div>
+  <div><dt>Owner</dt><dd><?= h($doc['owner'] ?? '—') ?></dd></div>
+</dl>
+<nav class="doc-jump noprint" aria-label="On this page">
+  <?php if ($isPdf): ?><a href="#preview">Preview</a><?php endif ?><a href="#versions">Versions (<?= count($versions) ?>)</a><a href="#comments">Comments</a><?php if ($canEdit): ?><a href="#activity">Activity</a><?php endif ?>
+</nav>
 <?php
-// Properties of the version in force (Notion-style rows). Status is always in words.
-$cur = current(array_filter($versions, fn($v) => $v['id'] == $doc['current_version_id'])) ?: null;
+// Other properties (Notion-style rows). Status is always in words.
 $today = date('Y-m-d');
 $props = [['layers', 'Status', status_label(STATUS_WORDS[$doc['status']] ?? $doc['status'], ['active' => 'ok', 'draft' => 'warn'][$doc['status']] ?? '') . ($doc['status'] === 'active' ? ' <span class="muted">current version</span>' : '')]];
-if ($cur) { $props[] = ['copy', 'Version', h($cur['version_no'])]; $props[] = ['cal', 'Effective', h(date('j M Y', strtotime($cur['effective_date'])))]; }
 $props[] = ['grid', 'Department', h($deptName ?? 'Company-wide')];
 $props[] = ['tagi', 'Category', h($doc['category'] ?: 'No category')];
-$props[] = ['user', 'Owner', h($doc['owner'] ?? '—')];
 if ($doc['review_due']) $props[] = ['clock', 'Check again by', h(date('j M Y', strtotime($doc['review_due']))) . ($doc['review_due'] < $today ? ' ' . status_label('Overdue', 'bad') : '')];
 if ($doc['memo_from']) $props[] = ['user', 'Memo from', h($doc['memo_from'])];
 if ($doc['audience']) $props[] = ['users', 'For', h($doc['audience'])];
@@ -137,7 +149,13 @@ if ($doc['sharepoint_url']) $props[] = ['copy', 'SharePoint', '<a href="' . h($d
 </div></div>
 <?php endif ?>
 
-<div class="panel">
+<?php if ($isPdf): // Preview loads only when opened, so a page visit is not logged as a "view". ?>
+<details class="panel preview noprint" id="preview"><summary><h2>Preview</h2><span class="muted"><?= h($cur['original_name']) ?></span></summary>
+  <iframe title="Preview of <?= h($doc['title']) ?>" data-src="<?= base_url('download?v=' . $cur['id'] . '&inline=1') ?>"></iframe>
+</details>
+<?php endif ?>
+
+<div class="panel" id="versions">
   <h2>Versions</h2>
   <div class="table-wrap"><table class="tbl">
     <tr><th>Version</th><th>Applies from</th><th>Uploaded</th><th>By</th><th>What changed</th><th>File</th></tr>
@@ -175,7 +193,7 @@ if ($doc['sharepoint_url']) $props[] = ['copy', 'SharePoint', '<a href="' . h($d
 </div>
 <aside class="side-panel noprint" aria-label="Actions">
   <div class="panel panel-actions" role="region" aria-label="Actions"><h2>Actions</h2><div class="side-actions">
-<?php if ($cur && strtolower(pathinfo($cur['original_name'], PATHINFO_EXTENSION)) === 'pdf'): ?>
+<?php if ($isPdf): ?>
     <a class="btn inline" href="<?= base_url('download?v=' . $cur['id'] . '&inline=1') ?>" target="_blank" rel="noopener"><?= icon('eye') ?>Open PDF</a>
     <a class="btn ghost inline" href="<?= base_url('download?v=' . $doc['current_version_id']) ?>"><?= icon('download') ?>Download</a>
     <?php else: ?>
@@ -188,7 +206,7 @@ if ($doc['sharepoint_url']) $props[] = ['copy', 'SharePoint', '<a href="' . h($d
   <?= glance('Used in processes', $usedIn
       ? array_map(fn($p) => [h($p['dept']), '<a href="' . h(base_url('process?id=' . $p['id'])) . '">' . h($p['name']) . '</a>'], $usedIn)
       : [['Processes', 'Not linked to any process yet']], true) ?>
-  <div class="panel"><h2>Activity</h2><ul class="mini-log">
+  <div class="panel" id="activity"><h2>Activity</h2><ul class="mini-log">
     <?php foreach ($timeline as $t): ?><li><?= h(ucfirst(str_replace('_', ' ', $t['action']))) ?><small><?= h($t['who'] ?? 'system') ?> · <?= h(short_date($t['at'], true)) ?></small></li><?php endforeach ?>
   </ul></div>
 </aside>
@@ -246,7 +264,7 @@ if ($doc['sharepoint_url']) $props[] = ['copy', 'SharePoint', '<a href="' . h($d
 </div>
 <aside class="side-panel noprint" aria-label="Actions">
   <div class="panel panel-actions" role="region" aria-label="Actions"><h2>Actions</h2><div class="side-actions">
-<?php if ($cur && strtolower(pathinfo($cur['original_name'], PATHINFO_EXTENSION)) === 'pdf'): ?>
+<?php if ($isPdf): ?>
     <a class="btn inline" href="<?= base_url('download?v=' . $cur['id'] . '&inline=1') ?>" target="_blank" rel="noopener"><?= icon('eye') ?>Open PDF</a>
     <a class="btn ghost inline" href="<?= base_url('download?v=' . $doc['current_version_id']) ?>"><?= icon('download') ?>Download</a>
     <?php else: ?>

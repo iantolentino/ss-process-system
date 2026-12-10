@@ -4,9 +4,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script>/* theme and look before first paint: saved choice, else the computer setting */
-document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-document.documentElement.dataset.palette = localStorage.getItem("palette") || "default";</script>
+<script>/* theme and look before first paint: this account's saved choice (per user id), else light. Sign-in pages are always light. */
+document.documentElement.dataset.uid = "<?= (int) ($user['id'] ?? 0) ?>";
+document.documentElement.dataset.theme = localStorage.getItem("theme:<?= (int) ($user['id'] ?? 0) ?>") || "light";
+document.documentElement.dataset.palette = localStorage.getItem("palette:<?= (int) ($user['id'] ?? 0) ?>") || "default";</script>
 <title><?= htmlspecialchars($title) ?> — Strata Staff</title>
 <link rel="icon" type="image/png" href="<?= base_url('frontend/assets/favicon.png') ?>">
 <link rel="apple-touch-icon" href="<?= base_url('frontend/assets/apple-touch-icon.png') ?>">

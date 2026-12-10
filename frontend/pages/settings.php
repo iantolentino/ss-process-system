@@ -49,7 +49,7 @@ $roleWord = $user['role'] === 'support' ? 'Staff' : ucfirst($user['role']);
     <span class="set-text"><b>Password</b><span class="muted">Change the password you sign in with.</span></span>
     <button class="btn ghost inline" type="button" data-open="sheet-password">Change password</button></li>
   <li id="look"><span class="set-ico c-violet"><?= icon('layers') ?></span>
-    <span class="set-text"><b>Theme</b><span class="muted">Colours, and light or dark mode. Saved in this browser.</span></span>
+    <span class="set-text"><b>Theme</b><span class="muted">Colours, and light or dark mode. Saved for your account in this browser.</span></span>
     <button class="btn ghost inline" type="button" data-open="sheet-theme">Select theme</button></li>
   <?php if (can_edit_mail($user)): ?>
   <li id="email"><span class="set-ico c-green"><?= icon('at') ?></span>
@@ -73,7 +73,7 @@ $roleWord = $user['role'] === 'support' ? 'Staff' : ucfirst($user['role']);
 <dialog class="sheet" id="sheet-theme" aria-labelledby="th-h">
   <button class="btn ghost sm inline sheet-close" type="button" data-close>Close</button>
   <h2 id="th-h">Select theme</h2>
-  <p class="help" style="margin:-4px 0 12px">Saved in this browser. Every theme has a light and a dark version.</p>
+  <p class="help" style="margin:-4px 0 12px">Saved for your account in this browser. Every theme has a light and a dark version.</p>
   <div class="look-choices" role="radiogroup" aria-label="Theme">
     <?php foreach (['default' => ['Default', 'Clean and light, Strata blue', ['#F7F7F5', '#FFFFFF', '#094BC1']],
                     'gold' => ['Navy & gold', 'Navy menu, gold highlights, serif titles', ['#0B1F3A', '#F7F3EC', '#C9A84C']],

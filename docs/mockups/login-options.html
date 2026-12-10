@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign-in page: bold options, round 3 (static mockup)</title>
+<!-- Static mockup only: nothing is wired up. Round 3 (10 Dec): bolder, modern, logo on top of the form, start fresh. GSAP is the copy already in the project. -->
+<style>
+  :root { --ink: #0F172A; --muted: #64748B; --line: #E2E8F0; --bg: #fff;
+    --blue: #094BC1; --blue-hi: #2F7BFF; --green: #00544E; --mint: #19C3A6; --navy: #06122A;
+    --t-xs: 15px; --t-sm: 16px; --t-md: 18px; --t-xl: 24px; --t-2xl: 30px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: var(--t-md)/1.55 ui-sans-serif, "Segoe UI", Helvetica, Arial, sans-serif; color: var(--ink); }
+  h1, h2, p { margin: 0; }
+  .switch { position: sticky; top: 0; z-index: 20; display: flex; gap: 8px; align-items: center; padding: 10px 16px; background: #111; color: #fff; font-size: var(--t-sm); }
+  .switch button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid #555; background: none; color: #fff; cursor: pointer; }
+  .switch button[aria-pressed="true"] { background: #fff; color: #111; }
+  .switch span { margin-left: auto; color: #aaa; font-size: var(--t-xs); }
+  .opt { display: none; position: relative; overflow: hidden; min-height: calc(100vh - 50px); } .opt.show { display: grid; }
+
+  /* shared form card, logo on top */
+  .card { position: relative; z-index: 2; width: 100%; max-width: 430px; padding: 40px; border-radius: 22px; background: var(--bg); color: var(--ink); box-shadow: 0 30px 80px rgba(2,8,23,.35); }
+  .card .logo { display: block; width: 210px; height: auto; margin-bottom: 28px; }
+  .card h2 { font-size: var(--t-2xl); font-weight: 800; letter-spacing: -.02em; }
+  .card .sub { color: var(--muted); font-size: var(--t-sm); margin: 6px 0 26px; }
+  label { display: block; font-size: var(--t-sm); font-weight: 600; margin: 0 0 6px; }
+  .lbl-row { display: flex; justify-content: space-between; align-items: baseline; }
+  .lbl-row a { color: var(--blue); font-size: var(--t-xs); font-weight: 600; text-decoration: none; }
+  .in { display: flex; align-items: center; height: 50px; padding: 0 16px; margin-bottom: 18px; border: 1.5px solid var(--line); border-radius: 12px; background: #F8FAFC; color: var(--muted); font-size: var(--t-sm); }
+  .in.focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 4px rgba(9,75,193,.14); color: var(--ink); }
+  .in svg { margin-left: auto; width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 1.8; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 52px; margin-top: 6px; border: 0; border-radius: 12px; color: #fff; font: 700 var(--t-md) inherit; cursor: pointer;
+    background: linear-gradient(90deg, var(--blue), var(--blue-hi)); box-shadow: 0 10px 24px rgba(9,75,193,.35); }
+  .btn span { transition: transform .2s; } .btn:hover span { transform: translateX(4px); }
+  .note { margin-top: 20px; color: var(--muted); font-size: var(--t-xs); text-align: center; }
+
+  /* 1 · Aurora: deep navy, moving colour glow, card in the middle */
+  #o1 { place-items: center; padding: 48px 20px; background: var(--navy); }
+  #o1 .blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .75; }
+  #o1 .b1 { width: 520px; height: 520px; background: var(--blue-hi); left: 8%; top: 4%; }
+  #o1 .b2 { width: 460px; height: 460px; background: var(--mint); right: 6%; bottom: 0; }
+  #o1 .b3 { width: 320px; height: 320px; background: #6D4CFF; right: 30%; top: 10%; opacity: .45; }
+  #o1 .grain { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 48px 48px; mask-image: radial-gradient(circle at center, #000 30%, transparent 75%); }
+  #o1 .tag { position: absolute; z-index: 2; left: 0; right: 0; bottom: 26px; text-align: center; color: rgba(255,255,255,.65); font-size: var(--t-xs); letter-spacing: .14em; text-transform: uppercase; }
+
+  /* 2 · Big type: huge words on brand blue, floating document cards, form card on the right */
+  #o2 { grid-template-columns: 1.15fr 1fr; align-items: center; gap: 24px; padding: 40px clamp(24px, 5vw, 80px); background: var(--blue); color: #fff; }
+  #o2::before { content: ""; position: absolute; width: 900px; height: 900px; right: -260px; top: -300px; border-radius: 50%; background: radial-gradient(circle, var(--blue-hi), transparent 60%); }
+  #o2::after { content: ""; position: absolute; width: 700px; height: 700px; left: -260px; bottom: -380px; border-radius: 50%; background: radial-gradient(circle, var(--mint), transparent 62%); opacity: .55; }
+  #o2 .words { position: relative; z-index: 2; }
+  #o2 .kick { display: inline-block; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.14); font-size: var(--t-xs); font-weight: 600; margin-bottom: 22px; }
+  #o2 h1 { font-size: clamp(2.6rem, 6vw, 5.2rem); line-height: .98; font-weight: 900; letter-spacing: -.04em; }
+  #o2 h1 em { font-style: normal; color: #9FF2E3; }
+  #o2 .float { position: absolute; z-index: 1; padding: 12px 16px; border-radius: 14px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(8px); font-size: var(--t-xs); font-weight: 600; white-space: nowrap; }
+  #o2 .float b { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 6px; background: #fff; color: var(--blue); font-size: 13px; }
+  #o2 .f1 { left: 6%; bottom: 14%; } #o2 .f2 { left: 30%; bottom: 6%; } #o2 .f3 { left: 40%; top: 12%; }
+  #o2 .card { justify-self: center; }
+
+  /* 3 · Shapes: white page, big overlapping brand shapes behind the card */
+  #o3 { grid-template-columns: 1fr 1fr; align-items: center; background: #F1F5FB; }
+  #o3 .art { position: relative; height: 100%; min-height: 560px; }
+  #o3 .s { position: absolute; }
+  #o3 .s1 { width: 70%; aspect-ratio: 1; left: -10%; top: 6%; border-radius: 50%; background: linear-gradient(140deg, var(--blue), var(--blue-hi)); }
+  #o3 .s2 { width: 46%; aspect-ratio: 1; left: 38%; top: 40%; border-radius: 40px; background: linear-gradient(140deg, var(--mint), var(--green)); transform: rotate(18deg); }
+  #o3 .s3 { width: 22%; aspect-ratio: 1; left: 50%; top: 10%; border-radius: 50%; border: 22px solid #FFB547; }
+  #o3 .s4 { width: 30%; height: 18px; left: 8%; bottom: 10%; border-radius: 9px; background: var(--navy); }
+  #o3 .big { position: absolute; z-index: 2; left: 8%; top: 32%; color: #fff; font-size: clamp(2.2rem, 4.4vw, 4rem); line-height: 1; font-weight: 900; letter-spacing: -.04em; text-shadow: 0 6px 30px rgba(2,8,23,.25); }
+  #o3 .right { display: grid; place-items: center; padding: 40px 24px; }
+  #o3 .card { box-shadow: 0 24px 60px rgba(9,75,193,.16); }
+
+  /* 4 · Shapes, one piece: no split. Shapes fade out toward the form, text centred in the left half */
+  #o4 { grid-template-columns: 1fr 1fr; align-items: center; background: #F1F5FB; }
+  #o4 .art { position: absolute; inset: 0; z-index: 0; -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent 68%); mask-image: linear-gradient(90deg, #000 30%, transparent 68%); }
+  #o4 .s { position: absolute; }
+  #o4 .s1 { width: 44vw; aspect-ratio: 1; left: -8vw; top: 50%; transform: translateY(-50%); border-radius: 50%; background: linear-gradient(140deg, var(--blue), var(--blue-hi)); }
+  #o4 .s2 { width: 22vw; aspect-ratio: 1; left: 30vw; top: 54%; border-radius: 40px; background: linear-gradient(140deg, var(--mint), var(--green)); transform: rotate(18deg); }
+  #o4 .s3 { width: 11vw; aspect-ratio: 1; left: 30vw; top: 12%; border-radius: 50%; border: 20px solid #FFB547; }
+  #o4 .words { position: relative; z-index: 1; display: grid; place-items: center; height: 100%; padding: 40px; text-align: center; color: #fff; }
+  #o4 .words h1 { font-size: clamp(2.2rem, 4.6vw, 4.2rem); line-height: 1; font-weight: 900; letter-spacing: -.04em; text-shadow: 0 6px 30px rgba(2,8,23,.25); }
+  #o4 .words p { margin-top: 14px; font-size: var(--t-md); color: #E4EEFF; }
+  #o4 .right { position: relative; z-index: 1; display: grid; place-items: center; padding: 40px 24px; }
+  #o4 .card { box-shadow: 0 24px 60px rgba(9,75,193,.16); }
+
+  /* 5 · Photo fade, one piece: the library photo fades into white toward the form, text centred in the left half */
+  #o5 { grid-template-columns: 1fr 1fr; align-items: center; background: #F4F6FA; font-family: "Segoe UI Variable Display", "Segoe UI", ui-sans-serif, Helvetica, Arial, sans-serif; }   /* same font as the app */
+  #o5::before { content: ""; position: absolute; inset: 0; z-index: 0;
+    background: linear-gradient(90deg, rgba(6,18,42,.88), rgba(9,75,193,.55)), url('../../frontend/assets/login-bg.jpg') left center / cover;
+    -webkit-mask-image: linear-gradient(90deg, #000 40%, rgba(0,0,0,.35) 70%, transparent 92%); mask-image: linear-gradient(90deg, #000 40%, rgba(0,0,0,.35) 70%, transparent 92%); }
+  #o5 .words { position: relative; z-index: 1; display: grid; place-items: center; height: 100%; padding: 40px; text-align: left; color: #fff; }   /* block centred in the half, lines start left */
+  #o5 .words .kick { display: inline-block; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.16); font-size: var(--t-xs); font-weight: 600; margin-bottom: 18px; }
+  #o5 .words h1 { font-size: clamp(2.2rem, 4.2vw, 3.8rem); line-height: 1.08; font-weight: 700; letter-spacing: -.02em; text-shadow: 0 4px 24px rgba(0,0,0,.4); }
+  #o5 .words p { margin-top: 16px; max-width: 420px; color: #D7E3F7; font-size: var(--t-md); }
+  #o5 .card h2 { font-weight: 700; letter-spacing: -.01em; }
+  /* Notion touch (same tokens as base.css): warm ink, thin grey borders, small radius, flat solid button, grey tag */
+  #o5 { --ink: #37352F; --muted: #787774; --line: #E9E9E7; --line-2: #DADAD7; }
+  #o5 .words .kick { border-radius: 4px; padding: 2px 8px; background: rgba(255,255,255,.18); font-weight: 500; }
+  #o5 .card { color: var(--ink); border-radius: 12px; padding: 36px; }
+  #o5 .card .logo { width: 190px; margin-bottom: 26px; }
+  #o5 .card h2 { font-size: var(--t-xl); }
+  #o5 .card .sub { margin: 4px 0 22px; }
+  #o5 label { font-weight: 500; color: var(--muted); font-size: var(--t-xs); margin-bottom: 4px; }
+  #o5 .lbl-row a { color: var(--muted); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
+  #o5 .in { height: 40px; padding: 0 10px; margin-bottom: 14px; border-radius: 6px; border-width: 1px; font-size: var(--t-sm); }
+  #o5 .in.focus { box-shadow: 0 0 0 3px rgba(9,75,193,.18); }
+  #o5 .btn { height: 40px; border-radius: 6px; background: var(--blue); box-shadow: none; font-weight: 600; font-size: var(--t-sm); }
+  #o5 .btn:hover { background: #073C9A; }
+  #o5 .btn span { display: none; }
+  #o5 .note { color: var(--muted); }
+  /* frosted card: lets the faded photo show through so form and background read as one */
+  #o5 .card { background: rgba(255,255,255,.72); -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid var(--line); box-shadow: rgba(15,15,15,.04) 0 0 0 1px, rgba(15,15,15,.06) 0 6px 18px; }
+  #o5 .card .in { background: rgba(247,247,245,.85); border-color: rgba(15,15,15,.1); color: var(--muted); }
+  #o5 .card .in.focus { background: #fff; border-color: var(--blue); }
+  #o5 .right { position: relative; z-index: 1; display: grid; place-items: center; padding: 40px 24px; }
+
+  @media (max-width: 860px) {
+    #o4, #o5 { grid-template-columns: 1fr; }
+    #o4 .art, #o5::before { -webkit-mask-image: linear-gradient(180deg, #000 20%, transparent 45%); mask-image: linear-gradient(180deg, #000 20%, transparent 45%); }
+    #o4 .s1 { width: 90vw; top: 0; transform: none; } #o4 .s2, #o4 .s3 { display: none; }
+    #o4 .words, #o5 .words { padding: 32px 16px 8px; }
+    #o4 .words p { color: var(--blue); text-shadow: none; }
+    #o2, #o3 { grid-template-columns: 1fr; padding: 24px 16px; }
+    #o2 .float { display: none; } #o2 h1 { font-size: 2.4rem; margin-bottom: 8px; }
+    #o3 .art { min-height: 200px; } #o3 .s4 { display: none; } #o3 .big { font-size: 2rem; top: 34%; }
+    .card { padding: 28px 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="switch" role="group" aria-label="Choose an option">
+  <button type="button" data-o="o1" aria-pressed="true">1 · Aurora glow</button>
+  <button type="button" data-o="o2" aria-pressed="false">2 · Big type</button>
+  <button type="button" data-o="o3" aria-pressed="false">3 · Bold shapes</button>
+  <button type="button" data-o="o4" aria-pressed="false">4 · Shapes, one piece</button>
+  <button type="button" data-o="o5" aria-pressed="false">5 · Photo fade</button>
+  <span>Static mockup, round 3</span>
+</div>
+
+<!-- form card used by every option (copied in by the script below) -->
+<template id="card">
+  <div class="card">
+    <img class="logo" src="../../frontend/assets/logo.png" alt="Strata Staff">
+    <h2>Welcome back</h2>
+    <p class="sub">Sign in to the Process &amp; Policy Library.</p>
+    <label>Email</label>
+    <div class="in focus">name@stratastaff.com</div>
+    <div class="lbl-row"><label>Password</label><a href="#">Forgot password?</a></div>
+    <div class="in">••••••••<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
+    <button class="btn" type="button">Sign in <span>→</span></button>
+    <p class="note">Need an account? Ask an admin.</p>
+  </div>
+</template>
+
+<section class="opt show" id="o1">
+  <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="grain"></span>
+  <div data-card></div>
+  <p class="tag">Strata Staff · Process &amp; Policy Library System</p>
+</section>
+
+<section class="opt" id="o2">
+  <div class="words">
+    <span class="kick">Process &amp; Policy Library System</span>
+    <h1>Every process.<br>Every policy.<br><em>One place.</em></h1>
+  </div>
+  <div data-card></div>
+  <span class="float f1"><b>Policy</b>Annual Leave · v1.0</span>
+  <span class="float f2"><b>Process</b>Client onboarding</span>
+  <span class="float f3"><b>Form</b>Leave request · v2.1</span>
+</section>
+
+<section class="opt" id="o3">
+  <div class="art" aria-hidden="true">
+    <span class="s s1"></span><span class="s s2"></span><span class="s s3"></span><span class="s s4"></span>
+    <p class="big">How we<br>work,<br>together.</p>
+  </div>
+  <div class="right"><div data-card></div></div>
+</section>
+
+<section class="opt" id="o4">
+  <div class="art" aria-hidden="true"><span class="s s1"></span><span class="s s2"></span><span class="s s3"></span></div>
+  <div class="words"><div><h1>How we<br>work,<br>together.</h1><p>Process &amp; Policy Library System</p></div></div>
+  <div class="right"><div data-card></div></div>
+</section>
+
+<section class="opt" id="o5">
+  <div class="words"><div><span class="kick">Process &amp; Policy Library System</span><h1>Every process.<br>Every policy.<br>One place.</h1></div></div>
+  <div class="right"><div data-card></div></div>
+</section>
+
+<script src="../../frontend/js/vendor/gsap.min.js"></script>
+<script>
+document.querySelectorAll('[data-card]').forEach(s => s.replaceWith(document.getElementById('card').content.cloneNode(true)));
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !window.gsap;
+function play(id) {
+  if (calm) return;
+  const o = document.getElementById(id);
+  gsap.killTweensOf('*');
+  gsap.from(o.querySelector('.card'), { y: 30, opacity: 0, duration: .7, ease: 'power3.out' });
+  if (id === 'o1') o.querySelectorAll('.blob').forEach((b, i) => gsap.to(b, { x: i % 2 ? -90 : 90, y: i ? 60 : -50, scale: 1.15, duration: 7 + i * 2, ease: 'sine.inOut', yoyo: true, repeat: -1 }));
+  if (id === 'o2') { gsap.from(o.querySelectorAll('h1, .kick'), { x: -40, opacity: 0, duration: .8, stagger: .12, ease: 'power3.out' });
+    o.querySelectorAll('.float').forEach((f, i) => gsap.to(f, { y: -14, duration: 2.4 + i * .5, ease: 'sine.inOut', yoyo: true, repeat: -1 })); }
+  if (id === 'o4' || id === 'o5') gsap.from(o.querySelectorAll('.words > div > *'), { y: 24, opacity: 0, duration: .8, stagger: .12, ease: 'power3.out' });
+  if (id === 'o4') gsap.to(o.querySelector('.s2'), { rotate: 30, duration: 6, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+  if (id === 'o3') { gsap.from(o.querySelectorAll('.s'), { scale: 0, opacity: 0, duration: .9, stagger: .1, ease: 'back.out(1.6)' });
+    gsap.to(o.querySelector('.s2'), { rotate: 30, duration: 6, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+    gsap.to(o.querySelector('.s3'), { y: 20, duration: 4, ease: 'sine.inOut', yoyo: true, repeat: -1 }); }
+}
+document.querySelectorAll('[data-o]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-o]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  document.querySelectorAll('.opt').forEach(o => o.classList.toggle('show', o.id === b.dataset.o));
+  play(b.dataset.o);
+}));
+play('o1');
+</script>
+</body>
+</html>
