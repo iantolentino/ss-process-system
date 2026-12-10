@@ -188,7 +188,7 @@ function error_page(int $code, string $msg): void {
     $base = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? ''), '/\\');
     $css = $base . '/frontend/css/base.css';
     echo '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-        . '<title>' . h($titles[$code] ?? 'Error') . ' — Strata Staff</title><link rel="stylesheet" href="' . h($css) . '"></head><body>'
+        . '<title>' . h($titles[$code] ?? 'Error') . ' - PPS</title><link rel="stylesheet" href="' . h($css) . '"></head><body>'
         . '<main style="max-width:440px;margin:15vh auto;padding:0 16px"><div class="panel"><p class="muted">' . $code . '</p>'
         . '<h1 class="title">' . h($titles[$code] ?? 'Something went wrong') . '</h1><p class="lead" style="margin:8px 0 20px">' . h($msg) . '</p>'
         . '<a class="btn inline" href="' . h($base . '/dashboard') . '">Go to Home</a></div></main></body></html>';

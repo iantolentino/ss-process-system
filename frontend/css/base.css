@@ -521,22 +521,22 @@ dialog.sheet-right .grid2 { grid-template-columns: 1fr 1fr; }
 .seg label:has(input:focus-visible) { outline: 2px solid var(--brand-blue); }
 .sheet-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 
-/* ---------- 16. Sign-in: library photo fading into the page, frosted Notion-style card (option 5, 10 Dec) ---------- */
-.auth { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: 100vh; background: #F4F6FA; overflow: hidden; }
-.auth::before { content: ""; position: absolute; inset: 0;
-  background: linear-gradient(90deg, rgba(6,18,42,.88), rgba(9,75,193,.55)), url('../assets/login-bg.jpg') left center / cover no-repeat;
-  -webkit-mask-image: linear-gradient(90deg, #000 40%, rgba(0,0,0,.35) 70%, transparent 92%); mask-image: linear-gradient(90deg, #000 40%, rgba(0,0,0,.35) 70%, transparent 92%); }
-.auth-hero { position: relative; display: grid; place-items: center; height: 100%; padding: 40px; color: #fff; }
-.auth-tag { display: inline-block; margin-bottom: 18px; padding: 2px 8px; border-radius: 4px; background: rgba(255,255,255,.18); font-size: var(--t-xs); font-weight: 500; }
-.hero-title { margin: 0; font-size: clamp(2.2rem, 4.2vw, 3.8rem); font-weight: 700; line-height: 1.08; letter-spacing: -.02em; color: #fff; text-shadow: 0 4px 24px rgba(0,0,0,.4); }
+/* ---------- 16. Sign-in: library photo washed out to near-white, fading toward a white Notion-style card (option 5 + background A, 10 Dec) ---------- */
+.auth { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: 100vh; background: #fff; overflow: hidden; }
+.auth::before { content: ""; position: absolute; inset: 0; filter: grayscale(.6);
+  background: radial-gradient(ellipse 45% 40% at 28% 50%, rgba(255,255,255,.75), transparent 70%),   /* lighter behind the headline */
+    linear-gradient(90deg, rgba(255,255,255,.55), rgba(247,247,245,.75)), url('../assets/login-bg.jpg') left center / cover no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 85%); mask-image: linear-gradient(90deg, #000 40%, transparent 85%); }
+.auth-hero { position: relative; display: grid; place-items: center; height: 100%; padding: 40px; }
+.auth-tag { display: inline-block; margin-bottom: 18px; padding: 2px 8px; border-radius: 4px; background: var(--blue-bg); color: var(--blue-tx); font-size: var(--t-xs); font-weight: 500; }   /* same colours as the blue badges inside (e.g. Policy) */
+.hero-title { margin: 0; font-size: clamp(2.2rem, 4.2vw, 3.8rem); font-weight: 700; line-height: 1.08; letter-spacing: -.02em; color: var(--ink); }
 .panel-right { position: relative; display: grid; place-items: center; padding: 40px 24px; }
-.auth-box { width: 100%; max-width: 430px; padding: 36px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255,255,255,.72);
-  -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); box-shadow: rgba(15,15,15,.04) 0 0 0 1px, rgba(15,15,15,.06) 0 6px 18px; }
-.auth-logo { display: block; width: 190px; height: auto; margin: 0 0 26px; }
-.auth-box h2 { font-size: var(--t-xl); font-weight: 700; margin-bottom: 4px; }
-.auth-box > p, .auth-sub { font-size: var(--t-sm); color: var(--muted); margin-bottom: 22px; }
+.auth-box { width: 100%; max-width: 430px; padding: 36px; border: 1px solid var(--line); border-top: 3px solid var(--brand-blue); border-radius: 12px; background: #fff; box-shadow: rgba(15,15,15,.04) 0 0 0 1px, rgba(15,15,15,.06) 0 6px 18px; }
+.auth-logo { display: block; width: 240px; max-width: 100%; height: auto; margin: 0 auto 28px; }
+.auth-box h2 { font-size: var(--t-xl); font-weight: 700; margin-bottom: 4px; text-align: center; }
+.auth-box > p, .auth-sub { font-size: var(--t-sm); color: var(--muted); margin-bottom: 22px; text-align: center; }
 .auth-box .form-label { font-size: var(--t-xs); font-weight: 500; color: var(--muted); }
-.auth-box .form-input { min-height: 40px; background: rgba(247,247,245,.85); }
+.auth-box .form-input { min-height: 40px; background: var(--side); }
 .auth-box .form-input:focus { background: #fff; }
 .auth-box .btn[type=submit] { width: 100%; min-height: 40px; }
 .auth-box .link { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
@@ -547,7 +547,6 @@ dialog.sheet-right .grid2 { grid-template-columns: 1fr 1fr; }
 .pw-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 4px; background: none; color: var(--muted); cursor: pointer; }
 .pw-eye:hover { background: var(--hover); }
 .pw-eye svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
-.auth-note { margin-top: 18px; text-align: center; color: var(--muted); font-size: var(--t-xs); }
 .quick-login { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
 
 /* ---------- 16b. Themes (Settings > Select Theme). Each theme has a light and a dark version (the moon button). ---------- */
@@ -646,7 +645,7 @@ dialog.sheet-right .grid2 { grid-template-columns: 1fr 1fr; }
   .doc-ctl > div:nth-child(3) { border-left: 0; }
   .doc-ctl > div:nth-child(n+3) { border-top: 1px solid var(--line); }
   .auth { grid-template-columns: 1fr; align-content: start; }
-  .auth::before { -webkit-mask-image: linear-gradient(180deg, #000 20%, transparent 45%); mask-image: linear-gradient(180deg, #000 20%, transparent 45%); }
+  .auth::before { -webkit-mask-image: linear-gradient(180deg, #000 20%, transparent 50%); mask-image: linear-gradient(180deg, #000 20%, transparent 50%); }
   .auth-hero { padding: 32px 16px 8px; }
   .hero-title { font-size: 2rem; }
   .panel-right { padding: 16px 16px 40px; }

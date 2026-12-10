@@ -8,7 +8,7 @@
 document.documentElement.dataset.uid = "<?= (int) ($user['id'] ?? 0) ?>";
 document.documentElement.dataset.theme = localStorage.getItem("theme:<?= (int) ($user['id'] ?? 0) ?>") || "light";
 document.documentElement.dataset.palette = localStorage.getItem("palette:<?= (int) ($user['id'] ?? 0) ?>") || "default";</script>
-<title><?= htmlspecialchars($title) ?> — Strata Staff</title>
+<title><?= htmlspecialchars($title) ?> - PPS</title>
 <link rel="icon" type="image/png" href="<?= base_url('frontend/assets/favicon.png') ?>">
 <link rel="apple-touch-icon" href="<?= base_url('frontend/assets/apple-touch-icon.png') ?>">
 <link rel="shortcut icon" href="<?= base_url('favicon.ico') ?>">

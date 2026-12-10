@@ -1,4 +1,4 @@
-<?php // Sign-in layout (owner approved option 5, 10 Dec): library photo fading into the page, frosted form card. Sign-in pages are always light. ?>
+<?php // Sign-in layout (owner approved option 5 + background A, 10 Dec): library photo washed out to near-white, fading toward a white Notion-style card. Sign-in pages are always light. ?>
 <div class="auth">
   <div class="auth-hero"><div>
     <span class="auth-tag">Process &amp; Policy Library System</span>

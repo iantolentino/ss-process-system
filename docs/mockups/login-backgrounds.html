@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign-in page: background options (static mockup)</title>
+<!-- Static mockup only, 10 Dec. Same approved layout (option 5) and Notion card; only the background changes so it matches the light, flat system inside.
+     Every background here is CSS or the photo already in the project: nothing new to download. -->
+<style>
+  :root { --ink: #37352F; --ink-2: #55534E; --muted: #787774; --line: #E9E9E7; --line-2: #DADAD7; --soft: #F7F7F5; --bg: #fff;
+    --blue: #094BC1; --blue-bg: #E7F0FB; --green: #00544E;
+    --t-xs: 15px; --t-sm: 16px; --t-md: 18px; --t-xl: 24px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: var(--t-md)/1.55 "Segoe UI Variable Display", "Segoe UI", ui-sans-serif, Helvetica, Arial, sans-serif; color: var(--ink); }
+  h1, h2, p { margin: 0; }
+  .switch { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; background: #111; color: #fff; font-size: var(--t-sm); }
+  .switch button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid #555; background: none; color: #fff; cursor: pointer; }
+  .switch button[aria-pressed="true"] { background: #fff; color: #111; }
+  .switch span { margin-left: auto; color: #aaa; font-size: var(--t-xs); }
+
+  /* approved layout: text block centred in the left half (lines start left), card on the right */
+  .auth { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: calc(100vh - 50px); overflow: hidden; background: var(--bg); }
+  .auth::before { content: ""; position: absolute; inset: 0; }
+  .hero { position: relative; display: grid; place-items: center; height: 100%; padding: 40px; }
+  .tag { display: inline-block; margin-bottom: 18px; padding: 2px 8px; border-radius: 4px; background: var(--blue-bg); color: var(--blue); font-size: var(--t-xs); font-weight: 500; }
+  .hero h1 { font-size: clamp(2.2rem, 4.2vw, 3.8rem); font-weight: 700; line-height: 1.08; letter-spacing: -.02em; color: var(--ink); }
+  .right { position: relative; display: grid; place-items: center; padding: 40px 24px; }
+
+  /* Notion card, solid white like the panels inside the system */
+  .card { width: 100%; max-width: 430px; padding: 36px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); box-shadow: rgba(15,15,15,.04) 0 0 0 1px, rgba(15,15,15,.06) 0 6px 18px; }
+  .card .logo { display: block; width: 190px; height: auto; margin-bottom: 26px; }
+  .card h2 { font-size: var(--t-xl); font-weight: 700; }
+  .card .sub { color: var(--muted); font-size: var(--t-sm); margin: 4px 0 22px; }
+  label { display: block; color: var(--muted); font-size: var(--t-xs); font-weight: 500; margin-bottom: 4px; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .row a { color: var(--muted); font-size: var(--t-xs); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
+  .in { display: flex; align-items: center; height: 40px; padding: 0 10px; margin-bottom: 14px; border: 1px solid rgba(15,15,15,.1); border-radius: 6px; background: var(--soft); color: var(--muted); font-size: var(--t-sm); }
+  .in.focus { background: #fff; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(9,75,193,.18); color: var(--ink); }
+  .in svg { margin-left: auto; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 1.8; }
+  .btn { display: block; width: 100%; height: 40px; border: 0; border-radius: 6px; background: var(--blue); color: #fff; font: 600 var(--t-sm) inherit; }
+  .note { margin-top: 18px; text-align: center; color: var(--muted); font-size: var(--t-xs); }
+
+  /* A · Light photo: same library photo, washed out to near-white, fading into the page */
+  .bg-a::before { background: linear-gradient(90deg, rgba(255,255,255,.55), rgba(247,247,245,.75)), url('../../frontend/assets/login-bg.jpg') left center / cover;
+    filter: grayscale(.6); -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 85%); mask-image: linear-gradient(90deg, #000 40%, transparent 85%); }
+
+  /* B · Paper grid: Notion-like page, faint dot grid and a soft brand glow behind the words */
+  .bg-b { background: var(--soft); }
+  .bg-b::before { background:
+      radial-gradient(circle at 22% 45%, rgba(9,75,193,.10), transparent 38%),
+      radial-gradient(circle at 38% 80%, rgba(0,84,78,.08), transparent 32%),
+      radial-gradient(rgba(55,53,47,.16) 1px, transparent 1.2px) 0 0 / 22px 22px;
+    -webkit-mask-image: linear-gradient(90deg, #000 45%, transparent 90%); mask-image: linear-gradient(90deg, #000 45%, transparent 90%); }
+
+  /* C · Document pages: a stack of light "pages" (like the app's documents) drawn in CSS behind the words */
+  .bg-c { background: var(--soft); }
+  .bg-c::before { background: radial-gradient(circle at 25% 50%, rgba(9,75,193,.08), transparent 45%); }
+  .pages { position: absolute; inset: 0; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 80%); mask-image: linear-gradient(90deg, #000 40%, transparent 80%); }
+  .pg { position: absolute; width: 230px; height: 300px; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: rgba(15,15,15,.05) 0 8px 24px; padding: 22px 20px; }
+  .pg i { display: block; height: 9px; margin-bottom: 10px; border-radius: 5px; background: #EFEFED; }
+  .pg i:first-child { width: 40%; height: 14px; margin-bottom: 18px; background: var(--blue-bg); }
+  .pg i:nth-child(3) { width: 85%; } .pg i:nth-child(5) { width: 70%; } .pg i:nth-child(7) { width: 55%; }
+  .pg.p1 { left: 3%; top: 8%; transform: rotate(-8deg); }
+  .pg.p2 { left: 24%; top: 54%; transform: rotate(6deg); }
+  .pg.p3 { left: 38%; top: 4%; transform: rotate(4deg); opacity: .8; }
+  .pg.p4 { left: -2%; top: 62%; transform: rotate(10deg); opacity: .8; }
+  .pg.p5 { left: 14%; top: -14%; transform: rotate(14deg); opacity: .7; }
+  .pg.p6 { left: 44%; top: 46%; transform: rotate(-10deg); opacity: .75; }
+  .pg.p7 { left: 12%; top: 30%; transform: rotate(-3deg); opacity: .6; }
+  .pg.p8 { left: 30%; top: 84%; transform: rotate(-12deg); opacity: .7; }
+  .pg.p9 { left: 52%; top: -10%; transform: rotate(-6deg); opacity: .6; }
+  .pg.p10 { left: -6%; top: 28%; transform: rotate(4deg); opacity: .65; }
+  .bg-c .hero > div { padding: 24px 28px; border-radius: 12px; background: rgba(247,247,245,.82); }
+
+  @media (max-width: 860px) {
+    .auth { grid-template-columns: 1fr; align-content: start; }
+    .auth::before, .pages { -webkit-mask-image: linear-gradient(180deg, #000 20%, transparent 50%); mask-image: linear-gradient(180deg, #000 20%, transparent 50%); }
+    .hero { padding: 32px 16px 8px; } .hero h1 { font-size: 2rem; }
+    .right { padding: 16px 16px 40px; } .card { padding: 28px 22px; }
+    .pg { width: 140px; height: 180px; } .pg.p2, .pg.p4, .pg.p6, .pg.p8 { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="switch" role="group" aria-label="Choose a background">
+  <button type="button" data-bg="bg-a" aria-pressed="true">A · Light photo</button>
+  <button type="button" data-bg="bg-b" aria-pressed="false">B · Paper grid</button>
+  <button type="button" data-bg="bg-c" aria-pressed="false">C · Document pages</button>
+  <span>Same layout, only the background changes</span>
+</div>
+
+<section class="auth bg-a" id="page">
+  <div class="pages" aria-hidden="true" hidden>
+    <div class="pg p1"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="pg p2"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="pg p3"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="pg p4"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="pg p5"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="pg p6"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="pg p7"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="pg p8"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="pg p9"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="pg p10"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div class="hero"><div>
+    <span class="tag">Process &amp; Policy Library System</span>
+    <h1>Every process.<br>Every policy.<br>One place.</h1>
+  </div></div>
+  <div class="right">
+    <div class="card">
+      <img class="logo" src="../../frontend/assets/logo.png" alt="Strata Staff">
+      <h2>Welcome back</h2>
+      <p class="sub">Sign in to the Process &amp; Policy Library.</p>
+      <label>Email</label>
+      <div class="in focus">name@stratastaff.com</div>
+      <div class="row"><label>Password</label><a href="#">Forgot password?</a></div>
+      <div class="in">••••••••<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></div>
+      <button class="btn" type="button">Sign in</button>
+    </div>
+  </div>
+</section>
+
+<script>
+const page = document.getElementById('page');
+document.querySelectorAll('[data-bg]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-bg]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  page.className = 'auth ' + b.dataset.bg;
+  page.querySelector('.pages').hidden = b.dataset.bg !== 'bg-c';
+}));
+</script>
+</body>
+</html>

@@ -7,7 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$error) redirect('dashboard');
 }
 
-$title = 'Sign in';
+$title = 'Sign In';
 require __DIR__ . '/../components/head.php';
 require __DIR__ . '/../components/auth_open.php';
 ?>
@@ -23,7 +23,6 @@ require __DIR__ . '/../components/auth_open.php';
       <button class="pw-eye" type="button" data-reveal aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
   <button class="btn" type="submit">Sign in</button>
 </form>
-<p class="auth-note">Need an account? Ask an admin.</p>
 <?php if (env('APP_ENV') === 'local' && env('QUICK_LOGIN', '1') !== '0'): require ROOT . '/authentication/local_accounts.php'; ?>   <?php /* local only; QUICK_LOGIN=0 hides it for a demo */ ?>
 <div class="quick-login">
   <p class="help">Test accounts (this computer only)</p>
