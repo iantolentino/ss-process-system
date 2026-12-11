@@ -4,7 +4,7 @@ Internal site for company processes (drawn as swimlane flowcharts) and policies,
 PHP 8 + MySQL, no framework. Internal only: no public pages.
 
 ## Folders
-
+ 
 | Folder | What is in it |
 |---|---|
 | `index.php` | The router: every page goes through it |
