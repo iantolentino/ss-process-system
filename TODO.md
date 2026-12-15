@@ -173,15 +173,15 @@ process/
 - [x] One account per role with temporary passwords; every older account locked (their passwords are public in the repo)
 - [x] Each copy keeps its own sign-in (cookie path + session tied to the copy), so pps-test and pps can share the domain
 - [x] Settings page: own password; Select Theme (5 themes, light and dark); developer-only Email (SMTP), password stored encrypted (`APP_KEY`), see `docs/SMTP_SETUP.md`
-- [ ] Owner: make the real database `<cpaneluser>_pps` and import the demo data (DATABASE_PREP.md), upload (UPLOAD_STEPS.md), hand out accounts
+- [x] Owner: make the real database `<cpaneluser>_pps` and import the demo data (DATABASE_PREP.md), upload (UPLOAD_STEPS.md), hand out accounts
 - [ ] After the Fri 11 Dec demo: clear the demo data (`pps_clear_demo_data.sql`, checked locally), delete demo files, make the Superadmin real
 - [ ] Mailbox + SMTP on the Settings page (with Claude)
 
 ## Dates (owner, 7 Dec)
-- [ ] Tue 8 Dec: pps-test on cPanel with the demo data and demo accounts; link + accounts to testers = beta / prototype test (learn what users need); the 6 role accounts are shared, testers keep the passwords (owner, 7 Dec)
-- [ ] 8-10 Dec: add testers' UI requests and features
-- [ ] Fri 11 Dec: full demo with the demo data; after it, clear the database (`pps_clear_demo_data.sql`) and start adding real data
-- [ ] Next week: more real data
+- [x] Tue 8 Dec: pps-test on cPanel with the demo data and demo accounts; link + accounts to testers = beta / prototype test (learn what users need); the 6 role accounts are shared, testers keep the passwords (owner, 7 Dec)
+- [x] 8-10 Dec: add testers' UI requests and features
+- [x] Fri 11 Dec: full demo with the demo data (week 4 done, owner confirmed 14 Dec)
+- [ ] Week 5: clear the database (`pps_clear_demo_data.sql`) and add real data
 - [ ] Fri 18 Dec: MVP
 
 ## Later: the real copy at https://stratastaff.com/pps (owner decides when)

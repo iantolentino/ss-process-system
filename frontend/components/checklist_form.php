@@ -9,7 +9,7 @@ function checklist_item_form(array $positions, array $procs, array $docs, array 
       <div class="form-group"><label class="form-label">In which week?</label><input class="form-input" type="number" name="week_no" min="0" max="12" value="<?= (int) ($i['week_no'] ?? 1) ?>"><p class="help">0 = ongoing</p></div>
       <div class="form-group"><label class="form-label">For whom?</label>
         <select class="form-input" name="position_id"><option value="">Everyone in the department</option>
-          <?php foreach ($positions as $p): ?><option value="<?= $p['id'] ?>" <?= ($i['position_id'] ?? '') == $p['id'] ? 'selected' : '' ?>><?= h($p['title']) ?></option><?php endforeach ?></select></div>
+          <?php foreach ($positions as $p): ?><option value="<?= $p['id'] ?>" <?= ($i['position_id'] ?? '') == $p['id'] ? 'selected' : '' ?>><?= h($p['title']) ?><?= !empty($p['holder_name']) ? ' — ' . h($p['holder_name']) : '' ?></option><?php endforeach ?></select></div>
       <div class="form-group"><label class="form-label">Process to read (optional)</label>
         <select class="form-input" name="process_id"><option value="">—</option>
           <?php foreach ($procs as $p): ?><option value="<?= $p['id'] ?>" <?= ($i['process_id'] ?? '') == $p['id'] ? 'selected' : '' ?>><?= h($p['name']) ?></option><?php endforeach ?></select></div>

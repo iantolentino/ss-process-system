@@ -28,6 +28,7 @@ check "employee blocked from /users" "$(code "$T/emp" users)" 403
 up(){ curl -s -c "$1" -b "$1" -o /dev/null -w '%{http_code} %{redirect_url}' -F "csrf=$(tok "$1" policies)" "${@:2}"; }
 R=$(up "$T/own" -F type=policy -F "title=Smoke Policy $S" -F category=Test -F version_no=1.0 -F effective_date=2026-01-01 -F review_due=2020-01-01 -F "file=@$T/a.txt" "$B/policies")
 check "owner creates document" "${R%% *}" 302
+check "Add form without a version field still creates (starts at 1.0)" "$(up "$T/own" -F type=memo -F "title=No Version $S" -F effective_date=2026-01-01 -F "file=@$T/a.txt" "$B/policies" | cut -d' ' -f1)" 302
 DOC=$(echo "$R" | grep -o 'id=[0-9]*' | cut -d= -f2)
 # A policy owner's upload waits for an admin: approve whatever is waiting for this document.
 approve(){ curl -s -c "$T/admin" -b "$T/admin" -o /dev/null -d "csrf=$(tok "$T/admin" approvals)&kind=document&decision=approve&vid=$(/c/xampp/mysql/bin/mysql.exe -uroot ss_process -N -e "SELECT id FROM document_versions WHERE document_id=$DOC AND approval='pending'")" "$B/approvals"; }

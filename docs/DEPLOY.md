@@ -102,12 +102,7 @@ Never make them world-writable (777).
 
 ## 7. HTTPS
 
-*SSL/TLS Status* → run *AutoSSL* for the domain. Then force HTTPS by uncommenting the block near the top of `.htaccess`:
-
-```apache
-# RewriteCond %{HTTPS} off
-# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
-```
+*SSL/TLS Status* → run *AutoSSL* for the domain. `.htaccess` already sends every `http://` request to `https://` (except `localhost` and AutoSSL's `.well-known` check). Confirm: `curl -sI http://<domain>/<folder>/login | head -1` gives `301`.
 
 Session cookies are marked `Secure` automatically when the site is served over HTTPS.
 

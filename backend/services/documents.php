@@ -171,6 +171,7 @@ function create_document(array $user, array $in, array $file): int {
     if ($title === '') throw new UserError('Title is required.');
     if ($sp !== '' && !preg_match('#^https?://#i', $sp)) throw new UserError('SharePoint link must start with http:// or https://');
     if (trim($in['changelog'] ?? '') === '') $in['changelog'] = 'Initial version';
+    if (trim($in['version_no'] ?? '') === '') $in['version_no'] = '1.0';   // the Add form has no version field: a new document starts at 1.0
 
     $pdo = db();
     $memo = memo_fields($type, $in);

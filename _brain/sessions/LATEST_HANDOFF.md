@@ -40,6 +40,7 @@ Strata Process System (PHP 8 + MySQL, cPanel): merged Process Library + Policy P
 ## Next
 - pps-test package ready in deliverables/pps-test/ (owner uploads: UPLOAD_STEPS.md). Then SMTP via Settings > Email (docs/SMTP_SETUP.md). Nothing from 7 Dec committed yet (owner: prepare only).
 - LATER (not before the demo, owner decides when): put PPS on the company cPanel at https://stratastaff.com/pps (folder `pps`); DB + migrations 001-012 by hand in phpMyAdmin; first Superadmin without committing a password. Steps: TODO.md "Later: put PPS on cPanel".
+- 2026-12-14 week 5 (MVP week, 14-18 Dec) started; weeks 0-4 done (owner). Drafted deliverables/MVP_Announcement.txt and RESTART_NOTES_4JAN.md. Open, all owner/cPanel side: feedback list, before-MVP fixes, clear demo data + real Superadmin, real data, SMTP, host rehearsal, MVP Fri 18 Dec. Week 5 checklist in WEEKLY_TRACKER.md.
 - 2026-12-07 week 4: all six role walkthroughs done, P14-P18 fixed, 14 suites pass, not committed. Left this week: process-to-document links on document pages, sample data (roles on steps, real PDFs), demo script + announcement for Fri 11 Dec.
 - 2026-12-04 MVP improvements done (document list, search inside files via migration 012 + database/backfill_text.php, Open PDF); not committed. Deploy: migrate.php then backfill_text.php.
 - Owner checks the new look on the real app; then commit (frontend, tests/portal+handbook, docs/REDESIGN.md, docs/mockups/merged.html) and rebuild the upload zip.

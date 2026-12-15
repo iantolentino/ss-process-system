@@ -44,7 +44,7 @@ if ($manage) {
     $all->execute([$deptId]);
     $allItems = $all->fetchAll();
     $team = team_progress($deptId);
-    $pos = db()->prepare('SELECT id, title FROM positions WHERE department_id = ? ORDER BY title');
+    $pos = db()->prepare('SELECT id, title, holder_name FROM positions WHERE department_id = ? ORDER BY title');
     $pos->execute([$deptId]);
     $positions = $pos->fetchAll();
     $procs = db()->query("SELECT id, name FROM processes WHERE status = 'active' AND kind = 'process' AND department_id = $deptId AND " . secret_sql($user, 'processes', 'created_by') . " ORDER BY name")->fetchAll();

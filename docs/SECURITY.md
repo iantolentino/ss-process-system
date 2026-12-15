@@ -29,4 +29,4 @@ Approval before publishing: only an admin can make new content visible to staff 
 - Sessions are server files; "sign out everywhere" after a password change is not implemented.
 
 ## Before go-live
-`APP_URL` set · `APP_ENV=production`, `APP_DEBUG=0` · HTTPS on and the redirect in `.htaccess` uncommented · the first admin password changed from any test value · `.env` not world-readable.
+`APP_URL` set · `APP_ENV=production`, `APP_DEBUG=0` · HTTPS on (`.htaccess` redirects http to https, except localhost) · the first admin password changed from any test value · `.env` not world-readable.

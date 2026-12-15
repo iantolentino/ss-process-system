@@ -31,7 +31,8 @@ if (mb_strlen($q) >= 2) {
     $st = db()->prepare("SELECT p.id, p.name, p.purpose, p.status, d.name AS dept FROM processes p JOIN departments d ON d.id = p.department_id
                          LEFT JOIN process_versions v ON v.id = p.current_version_id
                          WHERE p.status IN (" . (is_admin($user) ? "'active','draft'" : "'active'") . ") AND p.kind = 'process' AND " . secret_sql($user, 'p', 'created_by') . "
-                         AND (p.name LIKE ? OR p.purpose LIKE ? OR v.snapshot LIKE ?) ORDER BY p.name LIMIT 30");
+                         AND (p.name LIKE ? OR p.purpose LIKE ? OR CONVERT(v.snapshot USING utf8mb4) LIKE ?) ORDER BY p.name LIMIT 30");
+    // JSON columns compare byte for byte (case-sensitive); CONVERT gives the normal case-insensitive text match.
     $st->execute([$like, $like, $like]);
     $procs = $st->fetchAll();
     $st = db()->prepare('SELECT term, definition FROM glossary WHERE term LIKE ? OR definition LIKE ? ORDER BY term LIMIT 30');
