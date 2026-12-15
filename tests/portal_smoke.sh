@@ -6,7 +6,7 @@ S=$RANDOM; EMP="emp$S@example.test"; OWN="own$S@example.test"; PW='SmokePass123'
 T=$(mktemp -d); fail=0
 check(){ [ "$2" = "$3" ] && echo "ok   $1" || { echo "FAIL $1 (got '$2', want '$3')"; fail=1; }; }
 # usage: tok <jar> <path>
-tok(){ curl -s -c "$1" -b "$1" "$B/$2" | grep -o 'name="csrf" value="[a-f0-9]*"' | head -1 | sed 's/.*value="//;s/"//'; }
+tok(){ { curl -s -c "$1" -b "$1" "$B/$2"; curl -s -c "$1" -b "$1" "$B/settings"; } | grep -o 'name="csrf" value="[a-f0-9]*"' | head -1 | sed 's/.*value="//;s/"//'; }
 login(){ curl -s -c "$1" -b "$1" -o /dev/null -d "csrf=$(tok "$1" login)&email=$2&password=$3" "$B/login"; }
 code(){ curl -s -c "$1" -b "$1" -o /dev/null -w '%{http_code}' "${@:3}" "$B/$2"; }
 

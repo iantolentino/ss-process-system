@@ -6,7 +6,7 @@ S=$RANDOM; PW='SmokePass123'; T=$(mktemp -d); fail=0
 M="/c/xampp/mysql/bin/mysql.exe -uroot ss_process -N -e"
 LOG="$(dirname "$0")/../logs/app-$(cd "$(dirname "$0")/.." && /c/xampp/php/php.exe -r 'require "backend/bootstrap.php"; echo date("Y-m-d");').log"   # the app's clock (APP_TIMEZONE), not php.ini's
 check(){ [ "$2" = "$3" ] && echo "ok   $1" || { echo "FAIL $1 (got '$2', want '$3')"; fail=1; }; }
-tok(){ curl -s -c "$1" -b "$1" "$B/$2" | grep -o 'name="csrf" value="[a-f0-9]*"' | head -1 | sed 's/.*value="//;s/"//'; }
+tok(){ { curl -s -c "$1" -b "$1" "$B/$2"; curl -s -c "$1" -b "$1" "$B/settings"; } | grep -o 'name="csrf" value="[a-f0-9]*"' | head -1 | sed 's/.*value="//;s/"//'; }
 login(){ curl -s -c "$1" -b "$1" -o /dev/null -d "csrf=$(tok "$1" login)&email=$2&password=$3" "$B/login"; }
 post(){ curl -s -c "$1" -b "$1" -w '\n%{http_code}' --data-urlencode "csrf=$(tok "$1" "$2")" "${@:3}" "$B/$2"; }
 

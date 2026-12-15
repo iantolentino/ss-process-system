@@ -122,28 +122,12 @@ if (is_admin($user)) {
       <a class="side-link" href="<?= base_url('help') ?>"<?= $here === 'help' ? ' aria-current="page"' : '' ?>><?= icon('help') ?>Help</a></div>
   </nav>
   <div class="side-foot">
-    <div class="me">
+    <a class="me" href="<?= base_url('settings') ?>" title="Settings: theme, password, sign out">
       <span class="avatar" aria-hidden="true"><?= h(mb_strtoupper(mb_substr($user['first_name'], 0, 1) . mb_substr($user['last_name'], 0, 1))) ?></span>
       <span class="me-text"><span class="who"><?= h($user['first_name'] . ' ' . $user['last_name']) ?></span>
         <span class="role"><?= h($user['role'] === 'support' ? 'Staff' : ucfirst($user['role'])) ?></span></span>
-    </div>
-    <div class="foot-actions">
-      <button type="button" class="btn ghost sm inline" data-open="sheet-signout">Sign out</button>
-      <button type="button" class="btn ghost sm inline theme-toggle" data-theme-toggle aria-label="Switch dark or light mode" title="Dark / light mode">
-        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>
-        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-      </button>
-    </div>
+    </a>
   </div>
-  <dialog class="sheet sheet-sm" id="sheet-signout" aria-labelledby="so-h">
-    <h2 id="so-h">Sign out?</h2>
-    <p class="muted">Are you sure you want to sign out?</p>
-    <form method="post" action="<?= base_url('logout') ?>" class="sheet-buttons">
-      <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
-      <button type="button" class="btn ghost inline" data-close>Cancel</button>
-      <button type="submit" class="btn inline">Yes, sign out</button>
-    </form>
-  </dialog>
 </aside>
 <div class="content">
 <div class="mobilebar"><button class="icon-btn" type="button" id="navbtn" aria-controls="sidebar" aria-expanded="false" aria-label="Open the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><strong><?= h($title) ?></strong></div>

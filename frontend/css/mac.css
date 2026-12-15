@@ -1,0 +1,76 @@
+/* Notion + Mac (owner approved 15 Dec 2026): base.css stays the Notion look (white pages, thin lines);
+   this layer adds the iPhone / Mac touch for every page: see-through menu with a pill on the current page,
+   rounder corners, segmented tabs, switches for yes/no fields, softer pop-ups. Settings page: section 3. */
+
+/* ---------- 1. Tokens ---------- */
+:root { --danger: #C0392B; --radius: 12px; --seg-bg: rgba(118,118,128,.12); --seg-on: #fff; --seg-shadow: 0 1px 3px rgba(0,0,0,.14); --sw-off: rgba(120,120,128,.32); }
+[data-theme="dark"] { --danger: #FF6B60; --seg-bg: rgba(118,118,128,.24); --seg-on: #48484A; --seg-shadow: none; --sw-off: rgba(142,142,147,.55); }
+
+/* ---------- 2. Every page ---------- */
+.sidebar { --sbg: color-mix(in srgb, var(--sb-bg, var(--side)) 84%, transparent); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); }
+:is(.side-head, .side-foot) { backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); }
+.side-link { border-radius: 8px; min-height: 32px; }
+.side-search .form-input { border-radius: 10px; border-color: transparent; background: var(--seg-bg); }
+.mobilebar { background: color-mix(in srgb, var(--page, var(--bg)) 80%, transparent); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); }
+/* Current menu item: a tinted pill (the coloured-menu themes keep their own highlight) */
+:is([data-palette="default"], [data-palette="gray"]) .side-link[aria-current] { background: color-mix(in srgb, var(--brand-blue) 14%, transparent); color: var(--brand-blue); }
+:is([data-palette="default"], [data-palette="gray"]) .side-link[aria-current] svg { stroke: var(--brand-blue); }
+[data-theme="dark"]:is([data-palette="default"], [data-palette="gray"]) .side-link[aria-current] { color: #8FB4FF; }
+
+:is(.btn, .linkbtn, .icon-btn, .back, .form-input, details:not(.panel) > summary.muted) { border-radius: 9px; }
+.btn:not(.ghost) { box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+:is(.badge, .type-badge, .cad, .status) { border-radius: 6px; }
+:is(.alert, .callout) { border-radius: 12px; }
+
+/* Tabs: a segmented control */
+:is(.tabs, .dept-nav) { display: flex; flex-wrap: wrap; overflow: visible; width: fit-content; max-width: 100%; gap: 2px; padding: 3px; border: 0; border-radius: 10px; background: var(--seg-bg); }
+:is(.tabs, .dept-nav) :is(a, button) { margin: 0; border: 0; border-radius: 8px; padding: 6px 14px; color: var(--ink-2); }
+:is(.tabs a.active, .tabs [aria-selected="true"], .dept-nav [aria-selected="true"], .dept-nav a.active) { background: var(--seg-on); box-shadow: var(--seg-shadow); color: var(--ink); border-bottom-color: transparent; }
+
+/* Yes/no fields in forms: switches (lists of tick boxes stay tick boxes) */
+:is(.form-group > label, label.help) > input[type=checkbox] {
+  appearance: none; -webkit-appearance: none; position: relative; width: 38px; height: 22px; margin: 0 8px 0 0; vertical-align: -6px; border-radius: 11px;
+  background: var(--sw-off); cursor: pointer; transition: background-color .2s; flex: none; }
+:is(.form-group > label, label.help) > input[type=checkbox]::before {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+:is(.form-group > label, label.help) > input[type=checkbox]:checked { background: var(--brand-blue); }
+:is(.form-group > label, label.help) > input[type=checkbox]:checked::before { transform: translateX(16px); }
+
+dialog.sheet { border: 0; border-radius: 16px; box-shadow: 0 24px 70px rgba(0,0,0,.28); }
+dialog.sheet::backdrop { background: rgba(0,0,0,.32); backdrop-filter: blur(3px); }
+dialog.sheet-right { border-radius: 16px 0 0 16px; }
+
+/* ---------- 3. Settings: grouped rows, like iPhone Settings ---------- */
+.settings { max-width: 720px; display: grid; gap: 26px; }
+.set-me { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 14px; background: var(--soft); flex-wrap: wrap; }
+.set-me .avatar { width: 56px; height: 56px; font-size: var(--t-lg); background: var(--brand-blue); color: var(--btn-ink, #fff); }
+.set-me .who { flex: 1; min-width: 200px; display: grid; }
+.set-me .who b { font-size: var(--t-lg); }
+.set-me .who span, .set-me small { color: var(--muted); font-size: var(--t-xs); }
+.set-group h2 { margin: 0 0 6px 16px; font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.set-box { border-radius: 14px; background: var(--soft); overflow: hidden; }
+.set-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 10px 16px; border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--t-sm); text-align: left; text-decoration: none; }
+.set-row + .set-row { box-shadow: inset 0 1px 0 var(--line-2); }
+:is(a, button).set-row { cursor: pointer; }
+:is(a, button).set-row:hover { background: var(--hover); }
+.set-row .set-ico { width: 30px; height: 30px; border-radius: 8px; background: var(--c); color: #fff; }
+.set-row .set-ico svg { width: 17px; height: 17px; stroke-width: 2; }
+.set-row .grow { flex: 1; min-width: 0; }
+.set-row .val { color: var(--muted); }
+.set-row .chev { width: 14px; height: 14px; flex: none; background: var(--faint); -webkit-mask: var(--chev) center / contain no-repeat; mask: var(--chev) center / contain no-repeat; }
+.set-note { margin: 6px 16px 0; font-size: var(--t-xs); color: var(--muted); }
+.set-row.wrap { flex-wrap: wrap; }
+/* Light / Dark / Auto: segmented; themes: round swatches with their names */
+.mode-seg { display: inline-flex; padding: 2px; border-radius: 9px; background: var(--seg-bg); }
+.mode-seg label { position: relative; }
+.mode-seg input, .swatches input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.mode-seg span { display: block; min-width: 72px; padding: 5px 14px; border-radius: 7px; text-align: center; font-size: var(--t-xs); font-weight: 500; }
+.mode-seg input:checked + span { background: var(--seg-on); box-shadow: var(--seg-shadow); }
+.mode-seg input:focus-visible + span, .swatches input:focus-visible + i { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.swatches label { position: relative; display: grid; justify-items: center; gap: 4px; width: 64px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.swatches i { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); box-shadow: 0 0 0 1px rgba(0,0,0,.12); border: 3px solid var(--bg); }
+.swatches input:checked + i { box-shadow: 0 0 0 2px var(--brand-blue); }
+.swatches input:checked ~ span { color: var(--ink); font-weight: 600; }
+.set-out { min-height: 48px; width: 100%; border: 0; border-radius: 14px; background: var(--soft); color: var(--danger); font: 500 var(--t-sm) var(--font); cursor: pointer; }
+.set-out:hover { background: var(--hover); }

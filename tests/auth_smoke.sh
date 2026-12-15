@@ -2,7 +2,7 @@
 # Smoke test for auth against a LOCAL server. Usage: tests/auth_smoke.sh http://localhost/process admin@example.test 'Password'
 B=${1:?base url}; EMAIL=${2:?email}; PW=${3:?password}
 J=$(mktemp); fail=0
-tok(){ curl -s -c "$J" -b "$J" "$B/$1" | grep -o 'name="csrf" value="[a-f0-9]*"' | head -1 | sed 's/.*value="//;s/"//'; }
+tok(){ { curl -s -c "$J" -b "$J" "$B/$1"; curl -s -c "$J" -b "$J" "$B/settings"; } | grep -o 'name="csrf" value="[a-f0-9]*"' | head -1 | sed 's/.*value="//;s/"//'; }
 check(){ [ "$2" = "$3" ] && echo "ok   $1" || { echo "FAIL $1 (got '$2', want '$3')"; fail=1; }; }
 
 check "POST without csrf rejected" "$(curl -s -o /dev/null -w '%{http_code}' -d x=1 "$B/login")" 400

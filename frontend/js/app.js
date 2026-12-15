@@ -103,9 +103,14 @@ document.querySelectorAll('[data-palette-pick]').forEach(r => {
   r.checked = r.value === (localStorage.getItem(themeKey('palette')) || 'default');
   r.addEventListener('change', () => { localStorage.setItem(themeKey('palette'), r.value); location.reload(); });
 });
+// Light, Dark or Auto (Auto follows the device's setting, see head.php)
 document.querySelectorAll('[data-mode-pick]').forEach(r => {
-  r.checked = r.value === document.documentElement.dataset.theme;
-  r.addEventListener('change', () => { localStorage.setItem(themeKey('theme'), r.value); document.documentElement.dataset.theme = r.value; });
+  r.checked = r.value === document.documentElement.dataset.mode;
+  r.addEventListener('change', () => {
+    localStorage.setItem(themeKey('theme'), r.value);
+    document.documentElement.dataset.mode = r.value;
+    document.documentElement.dataset.theme = r.value === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : r.value;
+  });
 });
 
 // Document page: the PDF preview loads only when it is opened (each load is logged as a view).
@@ -120,13 +125,6 @@ document.querySelectorAll('[data-reveal]').forEach(b => b.addEventListener('clic
   b.setAttribute('aria-pressed', show); b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
 }));
 if (window.gsap && !calm) gsap.from('.auth-hero > div > *, .auth-box', { y: 20, opacity: 0, duration: 0.6, stagger: 0.1, ease: 'power3.out', clearProps: 'all' });
-
-// Dark / light mode: remembered in this browser per account (head.php applies it before the page draws).
-document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => {
-  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = next;
-  localStorage.setItem(themeKey('theme'), next);
-});
 
 // Comments: "Mention someone" adds "@Full Name " to the comment box you last typed in (or the new-comment box).
 (function () {

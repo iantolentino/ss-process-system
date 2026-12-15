@@ -218,16 +218,35 @@ function add_position(array $user, int $deptId, array $in): void {
 // New department (admins only), added at the end of the list. Returns its slug for the address bar.
 function add_department(array $user, string $name): string {
     if (!is_admin($user)) throw new UserError('Only an admin can add a department.');
+    [$name, $slug] = department_name($name, 0);
+    db()->prepare('INSERT INTO departments (name, slug, sort) SELECT ?, ?, COALESCE(MAX(sort), 0) + 1 FROM departments')->execute([$name, $slug]);
+    audit((int) $user['id'], 'create', 'department', (int) db()->lastInsertId(), null, ['name' => $name]);
+    return $slug;
+}
+
+// Renames a department (admins only). The address (slug) follows the new name; everything in it stays linked by id.
+function rename_department(array $user, int $deptId, string $name): string {
+    if (!is_admin($user)) throw new UserError('Only an admin can rename a department.');
+    $s = db()->prepare('SELECT id, name, slug FROM departments WHERE id = ?');
+    $s->execute([$deptId]);
+    if (!($dept = $s->fetch())) throw new UserError('Department not found.');
+    [$name, $slug] = department_name($name, $deptId);
+    if ($name === $dept['name']) return $dept['slug'];
+    db()->prepare('UPDATE departments SET name = ?, slug = ? WHERE id = ?')->execute([$name, $slug, $deptId]);
+    audit((int) $user['id'], 'update', 'department', $deptId, ['name' => $dept['name']], ['name' => $name]);
+    return $slug;
+}
+
+// Checks a department name and makes its slug. $exceptId = the department being renamed (0 when adding).
+function department_name(string $name, int $exceptId): array {
     $name = trim(preg_replace('/\s+/', ' ', $name));
     if (mb_strlen($name) < 2 || mb_strlen($name) > 120) throw new UserError('Give the department a name (2 to 120 characters).');
     $slug = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($name)), '-');
     if ($slug === '') throw new UserError('Use letters or numbers in the department name.');
-    $dup = db()->prepare('SELECT COUNT(*) FROM departments WHERE name = ? OR slug = ?');
-    $dup->execute([$name, $slug]);
-    if ($dup->fetchColumn()) throw new UserError('That department already exists: pick it under “Existing department”.');
-    db()->prepare('INSERT INTO departments (name, slug, sort) SELECT ?, ?, COALESCE(MAX(sort), 0) + 1 FROM departments')->execute([$name, $slug]);
-    audit((int) $user['id'], 'create', 'department', (int) db()->lastInsertId(), null, ['name' => $name]);
-    return $slug;
+    $dup = db()->prepare('SELECT COUNT(*) FROM departments WHERE (name = ? OR slug = ?) AND id <> ?');
+    $dup->execute([$name, $slug, $exceptId]);
+    if ($dup->fetchColumn()) throw new UserError('A department with that name already exists.');
+    return [$name, $slug];
 }
 
 // Deletes an empty department (admins only). Processes and documents are never deleted, and people would lose their

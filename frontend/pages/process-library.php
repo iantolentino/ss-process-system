@@ -43,6 +43,14 @@ if ($dept && $_SERVER['REQUEST_METHOD'] === 'POST' && str_starts_with($_POST['ac
     } catch (UserError $e) {
         $error = $e->getMessage();
     }
+} else if ($dept && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'rename_department') {
+    try {
+        $go = rename_department($user, (int) $dept['id'], (string) ($_POST['name'] ?? ''));   // admins only (checked inside)
+        flash('Department renamed.');
+        redirect('process-library?dept=' . $go);
+    } catch (UserError $e) {
+        $error = $e->getMessage();
+    }
 } else if ($dept && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete_department') {
     try {
         delete_department($user, (int) $dept['id']);   // admins only, and only when empty (checked inside)
@@ -243,7 +251,11 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
       <?php if ($canEdit): ?><a class="btn inline" href="<?= base_url('process-edit?dept=' . $dept['slug']) ?>"><?= icon('plus') ?>New process</a><?php endif ?>
       <?php if (can_edit_docs($user)): ?><a class="btn ghost inline" href="<?= base_url('policies?add=1&dept=' . $dept['id']) ?>"><?= icon('upload') ?>Add a document</a><?php endif ?>
       <a class="btn ghost inline" href="<?= base_url('handbook?dept=' . $dept['slug']) ?>"><?= icon('print') ?>Print handbook</a>
-      <?php if (is_admin($user)): ?><form method="post" onsubmit="return confirm('Delete the department <?= h(addslashes($dept['name'])) ?>? This works only when it is empty.')">
+      <?php if (is_admin($user)): ?><details class="rename-dept"<?= ($_POST['action'] ?? '') === 'rename_department' ? ' open' : '' ?>><summary class="btn ghost" style="white-space:normal;min-height:32px;height:auto">Rename department</summary>
+        <form method="post" style="margin-top:8px"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="action" value="rename_department">
+          <label class="form-label" for="dept-name">New name</label><input class="form-input" id="dept-name" name="name" required minlength="2" maxlength="120" value="<?= h($_POST['name'] ?? $dept['name']) ?>">
+          <button class="btn inline" type="submit" style="margin-top:8px">Save name</button></form></details>
+      <form method="post" onsubmit="return confirm('Delete the department <?= h(addslashes($dept['name'])) ?>? This works only when it is empty.')">
         <input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="action" value="delete_department">
         <button class="btn ghost inline danger" type="submit"><?= icon('archive') ?>Delete department</button></form><?php endif ?>
     </div></div>

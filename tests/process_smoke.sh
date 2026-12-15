@@ -5,7 +5,7 @@ B=${1:?base url}; ADMIN=${2:?admin email}; APW=${3:?admin password}
 S=$RANDOM; PW='SmokePass123'; T=$(mktemp -d); fail=0
 M="/c/xampp/mysql/bin/mysql.exe -uroot ss_process -N -e"
 check(){ [ "$2" = "$3" ] && echo "ok   $1" || { echo "FAIL $1 (got '$2', want '$3')"; fail=1; }; }
-tok(){ curl -s -c "$1" -b "$1" "$B/$2" | grep -o 'name="csrf" value="[a-f0-9]*"' | head -1 | sed 's/.*value="//;s/"//'; }
+tok(){ { curl -s -c "$1" -b "$1" "$B/$2"; curl -s -c "$1" -b "$1" "$B/settings"; } | grep -o 'name="csrf" value="[a-f0-9]*"' | head -1 | sed 's/.*value="//;s/"//'; }
 login(){ curl -s -c "$1" -b "$1" -o /dev/null -d "csrf=$(tok "$1" login)&email=$2&password=$3" "$B/login"; }
 code(){ curl -s -c "$1" -b "$1" -o /dev/null -w '%{http_code}' "${@:3}" "$B/$2"; }
 post(){ curl -s -c "$1" -b "$1" -w '\n%{http_code} %{redirect_url}' --data-urlencode "csrf=$(tok "$1" "$2")" "${@:3}" "$B/$2"; }
@@ -79,6 +79,13 @@ check "new department is logged" "$($M "SELECT COUNT(*) FROM audit_log a JOIN de
 check "same name is refused" "$(post "$T/admin" process-library -d which=new -d "new_name=Smoke Dept $S" | tail -1 | cut -d' ' -f1)" 200
 post "$T/po" process-library -d which=new -d "new_name=Sneaky Dept $S" >/dev/null
 check "manager cannot add a department" "$($M "SELECT COUNT(*) FROM departments WHERE slug='sneaky-dept-$S'" | tr -d '')" 0
+# Rename department: admins only; the address follows the name; a name already in use is refused
+check "admin renames a department" "$(post "$T/admin" "process-library?dept=smoke-dept-$S" -d action=rename_department -d "name=Renamed Dept $S" | tail -1)" "302 $B/process-library?dept=renamed-dept-$S"
+check "rename is logged with old and new name" "$($M "SELECT COUNT(*) FROM audit_log WHERE entity='department' AND action='update' AND before_json LIKE '%Smoke Dept $S%' AND after_json LIKE '%Renamed Dept $S%'" | tr -d '\r')" 1
+check "rename to a name in use is refused" "$(post "$T/admin" "process-library?dept=renamed-dept-$S" -d action=rename_department -d "name=Client Success" | grep -c 'already exists')" 1
+post "$T/po" "process-library?dept=renamed-dept-$S" -d action=rename_department -d "name=Sneaky Name $S" >/dev/null
+check "manager cannot rename a department" "$($M "SELECT COUNT(*) FROM departments WHERE slug='renamed-dept-$S'" | tr -d '\r')" 1
+post "$T/admin" "process-library?dept=renamed-dept-$S" -d action=rename_department -d "name=Smoke Dept $S" >/dev/null
 # Delete department: admins only, and only when it is empty (this also keeps the test database at 12 departments)
 check "department with processes cannot be deleted" "$(post "$T/admin" "process-library?dept=client-success" -d action=delete_department | grep -c 'still has')" 1
 post "$T/po" "process-library?dept=smoke-dept-$S" -d action=delete_department >/dev/null

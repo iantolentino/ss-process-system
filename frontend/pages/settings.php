@@ -37,26 +37,68 @@ $roleWord = $user['role'] === 'support' ? 'Staff' : ucfirst($user['role']);
 ?>
 <?php $errOn = fn(string $a) => $error && ($_POST['action'] ?? '') === $a;   // which pop-up a failed save reopens ?>
 <div class="page-head"><h1 class="title">Settings</h1></div>
-<div class="with-side"><div>
+<div class="settings">
 
-<ul class="panel set-list">
-  <?php if (is_admin($user)): $act = db()->query("SELECT COUNT(*), SUM(at >= CURDATE()), SUM(at >= CURDATE() AND action NOT IN ('login','logout','download','view','export')) FROM audit_log")->fetch(PDO::FETCH_NUM); ?>
-  <li id="activity"><span class="set-ico c-rose"><?= icon('clock') ?></span>
-    <span class="set-text"><b>Activity log</b><span class="muted">Every sign-in, upload, approval and change, with who and when. Today: <?= (int) $act[1] ?> entries, <?= (int) $act[2] ?> changes.</span></span>
-    <a class="btn ghost inline" href="<?= base_url('audit') ?>">Open activity log</a></li>
-  <?php endif ?>
-  <li id="password"><span class="set-ico c-blue"><?= icon('shield') ?></span>
-    <span class="set-text"><b>Password</b><span class="muted">Change the password you sign in with.</span></span>
-    <button class="btn ghost inline" type="button" data-open="sheet-password">Change password</button></li>
-  <li id="look"><span class="set-ico c-violet"><?= icon('layers') ?></span>
-    <span class="set-text"><b>Theme</b><span class="muted">Colours, and light or dark mode. Saved for your account in this browser.</span></span>
-    <button class="btn ghost inline" type="button" data-open="sheet-theme">Select theme</button></li>
-  <?php if (can_edit_mail($user)): ?>
-  <li id="email"><span class="set-ico c-green"><?= icon('at') ?></span>
-    <span class="set-text"><b>Email (SMTP)</b><span class="muted">The mailbox the site sends from. Only you see this (SETTINGS_DEV_EMAILS in .env).</span></span>
-    <button class="btn ghost inline" type="button" data-open="sheet-email">Set up email</button></li>
-  <?php endif ?>
-</ul>
+<section class="set-me" aria-label="Your account">
+  <span class="avatar" aria-hidden="true"><?= h(mb_strtoupper(mb_substr($user['first_name'], 0, 1) . mb_substr($user['last_name'], 0, 1))) ?></span>
+  <span class="who"><b><?= h($user['first_name'] . ' ' . $user['last_name']) ?></b><span><?= h($user['email']) ?> · <?= h($roleWord) ?></span></span>
+  <small>Last sign-in <?= $acct['last_login_at'] ? date('j M Y, H:i', strtotime($acct['last_login_at'])) : 'never' ?></small>
+</section>
+
+<section class="set-group" id="look" aria-labelledby="g-look">
+  <h2 id="g-look">Appearance</h2>
+  <div class="set-box">
+    <div class="set-row wrap"><span class="grow">Mode</span>
+      <span class="mode-seg" role="radiogroup" aria-label="Light, dark or automatic">
+        <?php foreach (['light' => 'Light', 'dark' => 'Dark', 'auto' => 'Auto'] as $k => $lab): ?>
+        <label><input type="radio" name="mode" value="<?= $k ?>" data-mode-pick><span><?= $lab ?></span></label>
+        <?php endforeach ?></span></div>
+    <div class="set-row wrap"><span class="grow">Theme</span>
+      <span class="swatches" role="radiogroup" aria-label="Theme">
+        <?php foreach (['default' => ['Default', 'Clean and light, Strata blue', '#094BC1', '#F7F7F5'],
+                        'gold' => ['Navy & gold', 'Navy menu, gold highlights, serif titles', '#0B1F3A', '#C9A84C'],
+                        'forest' => ['Forest', 'The green of the Strata logo', '#0B3B36', '#7BD3B6'],
+                        'wine' => ['Wine', 'Burgundy menu, warm sand highlights', '#4A1C26', '#E3B58A'],
+                        'gray' => ['Gray', 'Calm neutral grays', '#374151', '#F3F4F6']] as $k => [$name, $what, $c1, $c2]): ?>
+        <label title="<?= $what ?>"><input type="radio" name="palette" value="<?= $k ?>" data-palette-pick aria-label="<?= $name ?>: <?= $what ?>"><i style="--a:<?= $c1 ?>;--b:<?= $c2 ?>"></i><span aria-hidden="true"><?= $name ?></span></label>
+        <?php endforeach ?></span></div>
+  </div>
+  <p class="set-note">Saved for your account in this browser. Auto follows your device's light or dark setting.</p>
+</section>
+
+<section class="set-group" aria-labelledby="g-acc">
+  <h2 id="g-acc">Account and security</h2>
+  <div class="set-box">
+    <button class="set-row" id="password" type="button" data-open="sheet-password"><span class="set-ico c-blue"><?= icon('shield') ?></span><span class="grow">Change password</span><span class="chev" aria-hidden="true"></span></button>
+    <div class="set-row"><span class="set-ico c-green"><?= icon('users') ?></span><span class="grow">Department</span><span class="val"><?= h($acct['dept'] ?? 'None') ?></span></div>
+  </div>
+</section>
+
+<?php if (is_admin($user) || can_edit_mail($user)): ?>
+<section class="set-group" aria-labelledby="g-admin">
+  <h2 id="g-admin">Admin</h2>
+  <div class="set-box">
+    <?php if (is_admin($user)): $act = db()->query("SELECT COUNT(*), SUM(at >= CURDATE()), SUM(at >= CURDATE() AND action NOT IN ('login','logout','download','view','export')) FROM audit_log")->fetch(PDO::FETCH_NUM); ?>
+    <a class="set-row" id="activity" href="<?= base_url('audit') ?>"><span class="set-ico c-rose"><?= icon('clock') ?></span><span class="grow">Activity log</span><span class="val"><?= (int) $act[1] ?> today, <?= (int) $act[2] ?> changes</span><span class="chev" aria-hidden="true"></span></a>
+    <?php endif ?>
+    <?php if (can_edit_mail($user)): ?>
+    <button class="set-row" id="email" type="button" data-open="sheet-email"><span class="set-ico c-amber"><?= icon('at') ?></span><span class="grow">Email (SMTP)</span><span class="val"><?= mail_setting('SMTP_HOST') !== '' ? 'Set up' : 'Not set up' ?></span><span class="chev" aria-hidden="true"></span></button>
+    <?php endif ?>
+  </div>
+  <?php if (can_edit_mail($user)): ?><p class="set-note">Email (SMTP) is shown to the developer only (SETTINGS_DEV_EMAILS in .env).</p><?php endif ?>
+</section>
+<?php endif ?>
+
+<button class="set-out" type="button" data-open="sheet-signout">Sign out</button>
+<dialog class="sheet sheet-sm" id="sheet-signout" aria-labelledby="so-h">
+  <h2 id="so-h">Sign out?</h2>
+  <p class="muted">Are you sure you want to sign out?</p>
+  <form method="post" action="<?= base_url('logout') ?>" class="sheet-buttons">
+    <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
+    <button type="button" class="btn ghost inline" data-close>Cancel</button>
+    <button type="submit" class="btn inline">Yes, sign out</button>
+  </form>
+</dialog>
 
 <dialog class="sheet sheet-sm" id="sheet-password" aria-labelledby="pw-h"<?= $errOn('password') ? ' data-autoopen' : '' ?>>
   <h2 id="pw-h">Change your password</h2>
@@ -68,27 +110,6 @@ $roleWord = $user['role'] === 'support' ? 'Staff' : ucfirst($user['role']);
     <div class="form-group"><label class="form-label">New password again</label><input class="form-input" type="password" name="confirm" required minlength="8" autocomplete="new-password"></div>
     <div class="sheet-buttons"><button type="button" class="btn ghost inline" data-close>Cancel</button><button class="btn inline" type="submit">Change password</button></div>
   </form>
-</dialog>
-
-<dialog class="sheet" id="sheet-theme" aria-labelledby="th-h">
-  <button class="btn ghost sm inline sheet-close" type="button" data-close>Close</button>
-  <h2 id="th-h">Select theme</h2>
-  <p class="help" style="margin:-4px 0 12px">Saved for your account in this browser. Every theme has a light and a dark version.</p>
-  <div class="look-choices" role="radiogroup" aria-label="Theme">
-    <?php foreach (['default' => ['Default', 'Clean and light, Strata blue', ['#F7F7F5', '#FFFFFF', '#094BC1']],
-                    'gold' => ['Navy & gold', 'Navy menu, gold highlights, serif titles', ['#0B1F3A', '#F7F3EC', '#C9A84C']],
-                    'forest' => ['Forest', 'The green of the Strata logo', ['#0B3B36', '#F3F7F5', '#7BD3B6']],
-                    'wine' => ['Wine', 'Burgundy menu, warm sand highlights', ['#4A1C26', '#FAF6F2', '#E3B58A']],
-                    'gray' => ['Gray', 'Calm neutral grays', ['#F3F4F6', '#FAFAFA', '#374151']]] as $k => [$name, $what, $sw]): ?>
-    <label class="look-choice"><input type="radio" name="palette" value="<?= $k ?>" data-palette-pick>
-      <span class="look-swatch" aria-hidden="true"><?php foreach ($sw as $col): ?><i style="background:<?= $col ?>"></i><?php endforeach ?></span>
-      <span><b><?= $name ?></b><span class="muted"><?= $what ?></span></span></label>
-    <?php endforeach ?>
-  </div>
-  <div class="mode-choices" role="radiogroup" aria-label="Light or dark">
-    <label class="look-choice"><input type="radio" name="mode" value="light" data-mode-pick><b>Light</b></label>
-    <label class="look-choice"><input type="radio" name="mode" value="dark" data-mode-pick><b>Dark</b></label>
-  </div>
 </dialog>
 
 <?php if (can_edit_mail($user)): ?>
@@ -117,11 +138,5 @@ $roleWord = $user['role'] === 'support' ? 'Staff' : ucfirst($user['role']);
     <button class="btn ghost inline" type="submit">Send a test email to me</button></form>
 </dialog>
 <?php endif ?>
-</div>
-
-<aside class="side-panel" aria-label="Your account">
-  <?= glance('Your account', [['Name', $user['first_name'] . ' ' . $user['last_name']], ['Email', $user['email']], ['Role', $roleWord],
-      ['Department', $acct['dept'] ?? 'None'], ['Last sign-in', $acct['last_login_at'] ? date('j M Y, H:i', strtotime($acct['last_login_at'])) : 'Never']]) ?>
-</aside>
 </div>
 <?php require __DIR__ . '/../components/app_close.php';
