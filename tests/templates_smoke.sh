@@ -38,7 +38,7 @@ LIB=$(curl -s -b "$T/em" "$B/process-library?dept=information-technology")
 check "department page shows how often" "$(echo "$LIB" | grep -c 'class="cad cad-daily"' | sed 's/^[1-9][0-9]*$/yes/')" yes
 check "process listed under it" "$(echo "$LIB" | grep -c "Backups $S")" 1
 check "templates are not listed as live processes" "$(echo "$LIB" | grep -c 'Weekly routine')" 0
-check "templates not in search" "$(curl -s -b "$T/em" "$B/process-library?q=Weekly+routine" | grep -c 'href="[^"]*process?id=')" 0
+check "templates not in search" "$(curl -s -b "$T/em" "$B/process-library?q=Weekly+routine" | grep -c 'No processes match')" 1
 check "templates not counted in onboarding picks" "$(curl -s -b "$T/admin" "$B/onboarding?dept=information-technology" | grep -c 'Weekly routine')" 0
 check "handbook has the cadence heading" "$(curl -s -b "$T/em" "$B/handbook" | grep -c 'Daily processes')" 1
 

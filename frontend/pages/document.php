@@ -99,6 +99,10 @@ $cur = current(array_filter($versions, fn($v) => $v['id'] == $doc['current_versi
 $isPdf = $cur && strtolower(pathinfo($cur['original_name'], PATHINFO_EXTENSION)) === 'pdf';
 $docNo = ['policy' => 'POL', 'memo' => 'MEM', 'manual' => 'MAN', 'form' => 'FRM'][$doc['type']] . '-' . str_pad((string) $id, 4, '0', STR_PAD_LEFT);
 ?>
+<?php $mustConfirm = $askAck && !$myAck && !($cur && (int) $cur['uploaded_by'] === (int) $user['id']); ?>
+<?php if ($mustConfirm): ?><div class="doc-banner noprint" role="status"><?= icon('clock') ?><span><b>Please read and confirm this document.</b><?= $cur && $cur['changelog'] !== '' ? ' Version ' . h($cur['version_no']) . ': ' . h($cur['changelog']) : '' ?></span><a class="btn inline sm" href="#confirm">Go to confirm</a></div><?php endif ?>
+<div class="with-side"><div>
+<article class="panel doc-sheet">
 <p class="kicker"><?= type_badge($doc['type']) ?></p>
 <h1 class="title"><?= h($doc['title']) ?><?= $doc['status'] !== 'active' ? ' <span class="badge off">' . h(STATUS_WORDS[$doc['status']] ?? $doc['status']) . '</span>' : '' ?><?= vis_badge($doc['visibility']) ?></h1>
 <?php // Document control strip: the facts people look for first. ?>
@@ -124,35 +128,37 @@ if ($doc['expires_on']) $props[] = ['clock', 'Expires', h(date('j M Y', strtotim
 if ($doc['visibility'] !== 'everyone') $props[] = ['eye', 'Who can see it', h(VISIBILITY[$doc['visibility']])];
 if ($doc['sharepoint_url']) $props[] = ['copy', 'SharePoint', '<a href="' . h($doc['sharepoint_url']) . '" target="_blank" rel="noopener">Open in SharePoint ↗</a>'];
 ?>
-<div class="with-side"><div>
 <dl class="props"><?php foreach ($props as [$ic, $label, $value]): ?><div class="prop"><dt><?= icon($ic) ?><?= h($label) ?></dt><dd><?= $value ?></dd></div><?php endforeach ?></dl>
 <?php if ($cur && $cur['approval'] === 'approved' && $cur['changelog'] !== ''): ?>
-<div class="callout blue"><?= icon('layers') ?><div><b>What changed in <?= h($cur['version_no']) ?></b><?= h($cur['changelog']) ?></div></div>
+<details class="doc-changes"><summary>What changed in version <?= h($cur['version_no']) ?></summary><p><?= h($cur['changelog']) ?></p></details>
 <?php endif ?>
+</article>
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 <?php if ($canEdit && $versions && $versions[0]['approval'] === 'rejected'): ?><div class="alert error noprint"><b>Version <?= h($versions[0]['version_no']) ?> was not approved.</b> <?= $versions[0]['decision_note'] !== '' ? 'Reason: ' . h($versions[0]['decision_note']) . '. ' : '' ?><?= $cur && $cur['approval'] === 'approved' ? 'Staff still see version ' . h($cur['version_no']) . '. ' : '' ?>Upload a new version to try again.</div><?php endif ?>
 <?php if (array_filter($versions, fn($v) => $v['approval'] === 'pending')): ?><div class="alert ok">A version is waiting for approval<?= $doc['visibility'] === 'everyone' ? ' by an admin' : ' by the Superadmin' ?>. Staff do not see it yet.<?php if (can_approve($user, $doc['visibility'])): ?> <a href="<?= base_url('approvals') ?>">Go to approvals</a><?php endif ?></div><?php endif ?>
 
+
+<?php if ($isPdf): // Preview loads only when opened, so a page visit is not logged as a "view". ?>
+<details class="panel preview noprint" id="preview"><summary><h2>Preview</h2><span class="muted"><?= h($cur['original_name']) ?></span></summary>
+  <iframe title="Preview of <?= h($doc['title']) ?>" data-src="<?= base_url('download?v=' . $cur['id'] . '&inline=1') ?>"></iframe>
+</details>
+<?php endif ?>
+
 <?php if ($askAck): ?>
-<div class="callout yellow"><?= icon('eye') ?><div>
-  <b>Read and confirm</b>
+<div class="panel doc-confirm" id="confirm"><div>
+  <h2>Read &amp; confirm</h2>
   <?php if ($cur && (int) $cur['uploaded_by'] === (int) $user['id']): ?><p class="muted">You uploaded this version, so you are not asked to confirm it.</p>
   <?php elseif ($myAck): ?><p class="muted">You confirmed on <?= h(date('j M Y, H:i', strtotime($myAck))) ?> that you have read the current version.</p>
   <?php else: ?><p class="muted" style="margin:2px 0 10px">Please read the current version, then confirm. Your confirmation is saved with the date.</p>
-  <form method="post"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="ack">
-    <button class="btn inline" type="submit">I have read and understood this</button></form>
+  <form method="post" class="ack-form"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="action" value="ack">
+    <label><input type="checkbox" required> I have read and understood version <?= $cur ? h($cur['version_no']) : '' ?>.</label>
+    <button class="btn go inline" type="submit">Confirm I have read it</button></form>
   <?php endif ?>
   <?php if ($notYet !== null): ?>
   <details style="margin-top:12px"><summary><?= $people - count($notYet) ?> of <?= $people ?> people have confirmed the current version</summary>
     <p class="help" style="margin-top:8px"><?= $notYet ? 'Not yet: ' . h(implode(', ', $notYet)) : 'Everyone has confirmed.' ?></p></details>
   <?php endif ?>
 </div></div>
-<?php endif ?>
-
-<?php if ($isPdf): // Preview loads only when opened, so a page visit is not logged as a "view". ?>
-<details class="panel preview noprint" id="preview"><summary><h2>Preview</h2><span class="muted"><?= h($cur['original_name']) ?></span></summary>
-  <iframe title="Preview of <?= h($doc['title']) ?>" data-src="<?= base_url('download?v=' . $cur['id'] . '&inline=1') ?>"></iframe>
-</details>
 <?php endif ?>
 
 <div class="panel" id="versions">

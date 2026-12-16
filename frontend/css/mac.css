@@ -41,7 +41,6 @@ dialog.sheet::backdrop { background: rgba(0,0,0,.32); backdrop-filter: blur(3px)
 dialog.sheet-right { border-radius: 16px 0 0 16px; }
 
 /* ---------- 3. Settings: grouped rows, like iPhone Settings ---------- */
-.settings { max-width: 720px; display: grid; gap: 26px; }
 .set-me { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 14px; background: var(--soft); flex-wrap: wrap; }
 .set-me .avatar { width: 56px; height: 56px; font-size: var(--t-lg); background: var(--brand-blue); color: var(--btn-ink, #fff); }
 .set-me .who { flex: 1; min-width: 200px; display: grid; }
@@ -74,3 +73,93 @@ dialog.sheet-right { border-radius: 16px 0 0 16px; }
 .swatches input:checked ~ span { color: var(--ink); font-weight: 600; }
 .set-out { min-height: 48px; width: 100%; border: 0; border-radius: 14px; background: var(--soft); color: var(--danger); font: 500 var(--t-sm) var(--font); cursor: pointer; }
 .set-out:hover { background: var(--hover); }
+
+/* ---------- 4. Prototype layer (owner approved 15 Dec 2026): grey window, white rounded cards ---------- */
+[data-theme="light"][data-palette="default"] { --page: #F5F5F7; }
+[data-theme="dark"][data-palette="default"] { --page: #0E0E10; }
+[data-theme="light"][data-palette="gray"] { --page: #F3F4F6; }
+.panel, .card, .dept-tile { border: 0; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 0 0 1px rgba(0,0,0,.02); }
+[data-theme="dark"] :is(.panel, .card, .dept-tile) { box-shadow: 0 0 0 1px var(--line); }
+.dept-tile:hover { box-shadow: 0 0 0 2px var(--c); }
+.empty { border-radius: 14px; }
+/* Approve and Confirm are always green, everywhere */
+:root { --go: #1E7B34; --go-2: #17642A; }
+[data-theme="dark"] { --go: #2E9A4A; --go-2: #36AD55; }
+.btn.go { background: var(--go); border-color: var(--go); color: #fff; }
+.btn.go:hover { background: var(--go-2); border-color: var(--go-2); }
+/* Breadcrumbs (replace "Back") */
+.crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; font-size: var(--t-xs); color: var(--muted); }
+.crumbs a { color: var(--brand-blue); text-decoration: none; } .crumbs a:hover { text-decoration: underline; }
+.crumbs [aria-current] { color: var(--ink); }
+[data-theme="dark"] .crumbs a { color: color-mix(in srgb, var(--brand-blue) 55%, #fff); }
+.todo-btns { flex: none; display: flex; gap: 6px; } .todo-btns form { margin: 0; }
+/* Settings, two panes like Mac System Settings (owner, 15 Dec) */
+.settings2 { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; }
+.set-nav { flex: 1 1 260px; max-width: 320px; display: grid; gap: 14px; }
+.set-pane { flex: 999 1 420px; min-width: 0; max-width: 760px; display: grid; gap: 22px; }
+.pane-title { margin: 0; font-size: var(--t-xl); font-weight: 600; }
+:is(.set-me, .set-box, .set-out) { background: var(--bg); box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+[data-theme="dark"] :is(.set-me, .set-box, .set-out) { box-shadow: 0 0 0 1px var(--line); }
+a.set-me { color: var(--ink); text-decoration: none; }
+.set-nav .set-me .avatar { width: 46px; height: 46px; font-size: var(--t-md); }
+a.set-row[aria-current] { background: color-mix(in srgb, var(--brand-blue) 12%, transparent); font-weight: 600; }
+.set-h { margin: 0 0 6px 16px; font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.set-preview { display: flex; height: 210px; border-radius: 14px; overflow: hidden; background: var(--page, var(--bg)); box-shadow: 0 0 0 1px var(--line); }
+.pv-side { flex: none; width: 130px; display: flex; flex-direction: column; gap: 9px; padding: 18px 12px; background: var(--sb-bg, var(--side)); }
+.pv-side i { height: 9px; width: 70%; border-radius: 4px; background: color-mix(in srgb, var(--sb-ink, var(--ink)) 18%, transparent); }
+.pv-side i.pv-pill { width: 100%; height: 16px; background: color-mix(in srgb, var(--brand-blue) 30%, transparent); }
+.pv-main { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 18px; font-size: var(--t-xs); color: var(--ink); }
+.pv-card { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--bg); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.pv-card > span { flex: 1; display: grid; gap: 6px; } .pv-card > span i { height: 8px; width: 60%; border-radius: 4px; background: var(--line); } .pv-card > span i + i { width: 40%; }
+.pv-card em { font-style: normal; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 7px; color: #fff; }
+.pv-go { background: var(--go); } .pv-main-btn { background: var(--brand-blue); color: var(--btn-ink, #fff) !important; }
+/* Process steps as Notion toggles (owner, 15 Dec) */
+.step-list { list-style: none; margin: 0; padding: 0; }
+.step-list > li { border-top: 1px solid var(--line); }
+.step-list summary { display: flex; align-items: flex-start; gap: 14px; padding: 14px 4px; cursor: pointer; list-style: none; }
+.step-list summary::-webkit-details-marker { display: none; }
+.step-list summary::before { order: 3; margin: 7px 0 0 auto; } .step-list summary.plain::before { display: none; }
+.step-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--brand-blue); color: var(--btn-ink, #fff); font-size: 13px; font-weight: 700; }
+.step-txt { flex: 1; display: grid; gap: 3px; font-size: var(--t-md); line-height: 1.55; }
+.step-txt > span:last-child { color: var(--ink-2); }
+.step-meta { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0 4px 16px 46px; padding: 12px 14px; border-radius: 10px; background: var(--soft); font-size: var(--t-sm); }
+.step-end { display: flex; align-items: center; gap: 10px; margin: 0; padding: 14px 4px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: var(--t-sm); }
+.step-end span { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line-2); box-sizing: border-box; }
+/* Document page: Notion reading sheet (owner, 15 Dec) */
+.doc-sheet { padding: 26px 34px 28px; }
+.doc-sheet h1.title { margin: 6px 0 14px; }
+.doc-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; margin: 0 0 16px; border-radius: 14px; background: #FFF6E5; border: 1px solid #F3D9A4; color: #5C3300; font-size: var(--t-sm); }
+.doc-banner > span { flex: 1; min-width: 200px; } .doc-banner svg { width: 20px; height: 20px; stroke: #9A4B00; fill: none; stroke-width: 2; }
+[data-theme="dark"] .doc-banner { background: #2A2010; border-color: #5C4515; color: #F3D9A4; }
+.doc-changes { margin-top: 16px; } .doc-changes > summary { cursor: pointer; font-weight: 600; font-size: var(--t-md); }
+.doc-changes > p { margin: 6px 0 0 18px; color: var(--ink-2); }
+.doc-confirm { background: var(--bg); } .doc-confirm h2 { margin-bottom: 6px; }
+.ack-form { display: grid; gap: 12px; justify-items: start; } .ack-form label { display: flex; align-items: center; gap: 10px; font-size: var(--t-md); cursor: pointer; }
+.ack-form input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--go); }
+.btn.stop { background: #B3261E; border-color: #B3261E; color: #fff; } .btn.stop:hover { background: #8F1E18; border-color: #8F1E18; }
+/* Approvals as cards (owner, 15 Dec) */
+.appr-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 16px; align-items: start; }
+.appr-card { display: grid; gap: 14px; margin: 0; padding: 18px 20px; }
+.appr-card header { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.appr-title { flex: 1; min-width: 200px; display: grid; gap: 2px; }
+.appr-title a { font-size: var(--t-lg); font-weight: 600; color: var(--ink); text-decoration: none; } .appr-title a:hover { text-decoration: underline; }
+.appr-card .person { display: flex; align-items: center; gap: 8px; font-size: var(--t-xs); } .appr-card .person > span:last-child { display: grid; }
+.appr-what { padding: 12px 14px; border-radius: 10px; background: var(--soft); font-size: var(--t-sm); }
+.appr-act { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; } .appr-act form { margin: 0; }
+.dept-head { flex-wrap: wrap; } .dept-actions { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .dept-actions form { margin: 0; }
+.dept-actions .btn svg { width: 15px; height: 15px; }
+/* Home: At a glance tiles */
+.stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.stat { display: grid; gap: 2px; margin: 0; padding: 14px; color: var(--ink); text-decoration: none; }
+a.stat:hover { box-shadow: 0 0 0 2px var(--brand-blue); }
+.stat span { font-size: var(--t-xs); color: var(--muted); } .stat b { font-size: 26px; line-height: 32px; font-weight: 700; }
+.stat.warn b { color: #B3261E; } [data-theme="dark"] .stat.warn b { color: #FF6B60; }
+.home-sub { font-size: var(--t-xl); } #h-glance { margin-top: 0; }
+/* Documents: search bar on one line */
+form.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.toolbar input[type=search].form-input { flex: 1 1 240px; } .toolbar select.form-input { flex: 0 1 170px; min-width: 140px; } .toolbar .btn { flex: none; }
+/* Processes overview (owner, 15 Dec) */
+.stat-grid.stat-3 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 26px; }
+.stat.due b { color: #9A4B00; } .stat b small { font-size: 13px; font-weight: 500; }
+[data-theme="dark"] .stat.due b { color: #F3B562; }
+.pager-line { margin: 10px 4px 6px; }

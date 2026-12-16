@@ -37,16 +37,30 @@ $roleWord = $user['role'] === 'support' ? 'Staff' : ucfirst($user['role']);
 ?>
 <?php $errOn = fn(string $a) => $error && ($_POST['action'] ?? '') === $a;   // which pop-up a failed save reopens ?>
 <div class="page-head"><h1 class="title">Settings</h1></div>
-<div class="settings">
+<?php
+// Mac System Settings layout (owner, 15 Dec): sections on the left, the chosen one on the right. ?s= picks it (works without JavaScript).
+$isAdminPane = is_admin($user) || can_edit_mail($user);
+$secs = ['look' => ['Appearance', 'layers', 'violet'], 'account' => ['Account and security', 'shield', 'blue']] + ($isAdminPane ? ['admin' => ['Admin', 'clock', 'rose']] : []);
+$sec = $errOn('password') ? 'account' : ($errOn('mail') ? 'admin' : ($_GET['s'] ?? 'look'));
+if (!isset($secs[$sec])) $sec = 'look';
+$initials = h(mb_strtoupper(mb_substr($user['first_name'], 0, 1) . mb_substr($user['last_name'], 0, 1)));
+?>
+<div class="settings2">
+<nav class="set-nav" aria-label="Settings sections">
+  <a class="set-me" href="<?= base_url('settings?s=account') ?>"><span class="avatar" aria-hidden="true"><?= $initials ?></span>
+    <span class="who"><b><?= h($user['first_name'] . ' ' . $user['last_name']) ?></b><span><?= h($roleWord) ?></span></span></a>
+  <div class="set-box">
+    <?php foreach ($secs as $k => [$label, $ic, $col]): ?>
+    <a class="set-row" href="<?= base_url('settings?s=' . $k) ?>"<?= $k === $sec ? ' aria-current="page"' : '' ?>><span class="set-ico c-<?= $col ?>"><?= icon($ic) ?></span><span class="grow"><?= $label ?></span><span class="chev" aria-hidden="true"></span></a>
+    <?php endforeach ?>
+  </div>
+  <button class="set-out" type="button" data-open="sheet-signout">Sign out</button>
+</nav>
 
-<section class="set-me" aria-label="Your account">
-  <span class="avatar" aria-hidden="true"><?= h(mb_strtoupper(mb_substr($user['first_name'], 0, 1) . mb_substr($user['last_name'], 0, 1))) ?></span>
-  <span class="who"><b><?= h($user['first_name'] . ' ' . $user['last_name']) ?></b><span><?= h($user['email']) ?> · <?= h($roleWord) ?></span></span>
-  <small>Last sign-in <?= $acct['last_login_at'] ? date('j M Y, H:i', strtotime($acct['last_login_at'])) : 'never' ?></small>
-</section>
-
-<section class="set-group" id="look" aria-labelledby="g-look">
-  <h2 id="g-look">Appearance</h2>
+<section class="set-pane" aria-labelledby="pane-h">
+<h2 id="pane-h" class="pane-title"><?= $secs[$sec][0] ?></h2>
+<?php if ($sec === 'look'): ?>
+<div class="set-group" id="look">
   <div class="set-box">
     <div class="set-row wrap"><span class="grow">Mode</span>
       <span class="mode-seg" role="radiogroup" aria-label="Light, dark or automatic">
@@ -64,32 +78,47 @@ $roleWord = $user['role'] === 'support' ? 'Staff' : ucfirst($user['role']);
         <?php endforeach ?></span></div>
   </div>
   <p class="set-note">Saved for your account in this browser. Auto follows your device's light or dark setting.</p>
-</section>
-
-<section class="set-group" aria-labelledby="g-acc">
-  <h2 id="g-acc">Account and security</h2>
-  <div class="set-box">
-    <button class="set-row" id="password" type="button" data-open="sheet-password"><span class="set-ico c-blue"><?= icon('shield') ?></span><span class="grow">Change password</span><span class="chev" aria-hidden="true"></span></button>
-    <div class="set-row"><span class="set-ico c-green"><?= icon('users') ?></span><span class="grow">Department</span><span class="val"><?= h($acct['dept'] ?? 'None') ?></span></div>
+</div>
+<div class="set-group">
+  <h3 class="set-h">Preview</h3>
+  <div class="set-preview" aria-hidden="true">
+    <span class="pv-side"><i class="pv-pill"></i><i></i><i></i><i></i></span>
+    <span class="pv-main"><b>Pending to Review</b>
+      <span class="pv-card"><span><i></i><i></i></span><em class="pv-go">Approve</em></span>
+      <span class="pv-card"><span><i></i><i></i></span><em class="pv-main-btn">Open</em></span></span>
   </div>
-</section>
-
-<?php if (is_admin($user) || can_edit_mail($user)): ?>
-<section class="set-group" aria-labelledby="g-admin">
-  <h2 id="g-admin">Admin</h2>
+</div>
+<?php elseif ($sec === 'account'): ?>
+<div class="set-group">
+  <div class="set-box">
+    <div class="set-row"><span class="grow">Name</span><span class="val"><?= h($user['first_name'] . ' ' . $user['last_name']) ?></span></div>
+    <div class="set-row"><span class="grow">Email</span><span class="val"><?= h($user['email']) ?></span></div>
+    <div class="set-row"><span class="grow">Role</span><span class="val"><?= h($roleWord) ?></span></div>
+    <div class="set-row"><span class="grow">Department</span><span class="val"><?= h($acct['dept'] ?? 'None') ?></span></div>
+    <div class="set-row"><span class="grow">Last sign-in</span><span class="val"><?= $acct['last_login_at'] ? date('j M Y, H:i', strtotime($acct['last_login_at'])) : 'Never' ?></span></div>
+  </div>
+</div>
+<div class="set-group">
+  <div class="set-box">
+    <button class="set-row" id="password" type="button" data-open="sheet-password"><span class="grow">Change password</span><span class="chev" aria-hidden="true"></span></button>
+  </div>
+  <p class="set-note">Your name, email and role are changed by an admin in People &amp; roles.</p>
+</div>
+<?php else: ?>
+<div class="set-group">
   <div class="set-box">
     <?php if (is_admin($user)): $act = db()->query("SELECT COUNT(*), SUM(at >= CURDATE()), SUM(at >= CURDATE() AND action NOT IN ('login','logout','download','view','export')) FROM audit_log")->fetch(PDO::FETCH_NUM); ?>
-    <a class="set-row" id="activity" href="<?= base_url('audit') ?>"><span class="set-ico c-rose"><?= icon('clock') ?></span><span class="grow">Activity log</span><span class="val"><?= (int) $act[1] ?> today, <?= (int) $act[2] ?> changes</span><span class="chev" aria-hidden="true"></span></a>
+    <a class="set-row" id="activity" href="<?= base_url('audit') ?>"><span class="grow">Activity log</span><span class="val"><?= (int) $act[1] ?> today, <?= (int) $act[2] ?> changes</span><span class="chev" aria-hidden="true"></span></a>
     <?php endif ?>
     <?php if (can_edit_mail($user)): ?>
-    <button class="set-row" id="email" type="button" data-open="sheet-email"><span class="set-ico c-amber"><?= icon('at') ?></span><span class="grow">Email (SMTP)</span><span class="val"><?= mail_setting('SMTP_HOST') !== '' ? 'Set up' : 'Not set up' ?></span><span class="chev" aria-hidden="true"></span></button>
+    <button class="set-row" id="email" type="button" data-open="sheet-email"><span class="grow">Email (SMTP)</span><span class="val"><?= mail_setting('SMTP_HOST') !== '' ? 'Set up' : 'Not set up' ?></span><span class="chev" aria-hidden="true"></span></button>
     <?php endif ?>
   </div>
   <?php if (can_edit_mail($user)): ?><p class="set-note">Email (SMTP) is shown to the developer only (SETTINGS_DEV_EMAILS in .env).</p><?php endif ?>
-</section>
+</div>
 <?php endif ?>
-
-<button class="set-out" type="button" data-open="sheet-signout">Sign out</button>
+</section>
+</div>
 <dialog class="sheet sheet-sm" id="sheet-signout" aria-labelledby="so-h">
   <h2 id="so-h">Sign out?</h2>
   <p class="muted">Are you sure you want to sign out?</p>
@@ -138,5 +167,4 @@ $roleWord = $user['role'] === 'support' ? 'Staff' : ucfirst($user['role']);
     <button class="btn ghost inline" type="submit">Send a test email to me</button></form>
 </dialog>
 <?php endif ?>
-</div>
 <?php require __DIR__ . '/../components/app_close.php';

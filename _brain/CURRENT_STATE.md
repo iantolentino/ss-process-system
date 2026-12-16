@@ -4,13 +4,13 @@
 
 ## Current objective
 
-Feature-complete v1 waiting for the owner's go-live inputs (domain, SMTP mailbox, cPanel access).
+Managers and officers are testing the live MVP (https://stratastaff.com/pps); collect feedback. Go-live 12 Jan.
 
 ## Active work
 
 - Feature/project: Strata Process & Policy System
-- Implementation state: 2026-12-04 approved design applied (docs/REDESIGN.md; preview docs/mockups/merged.html), 14 suites pass; not committed, upload zip not rebuilt. LOCAL `.env` DB_NAME=ss_process_showcase (tests need ss_process). Walkthroughs for Manager, Officer, Executive, Support not recorded. MVP demo Fri 11 Dec.
-- Relevant files/modules: `PROGRESS.md` (read first), `TODO.md`, `README.md`, `docs/DATA_MODEL.md`, `docs/GO_LIVE.md`
+- Implementation state: redesign, live updates and new sign-in page are live; committed and pushed 16 Dec. LOCAL `.env` DB_NAME=ss_process_showcase (tests need ss_process).
+- Relevant files/modules: `PROGRESS.md` (read first), `_brain/sessions/LATEST_HANDOFF.md`, `docs/GO_LIVE.md`
 
 ## Important facts
 
@@ -27,10 +27,10 @@ Feature-complete v1 waiting for the owner's go-live inputs (domain, SMTP mailbox
 
 ## Immediate next action
 
-Owner rechecks the site locally, then approves committing all uncommitted work (UX round 2, logo, dark mode, private/confidential, comments, migrations 008-010).
+Act on tester feedback; commit and push when the owner approves.
 
 ## Last significant decision
 
 2026-11-21: documents get an optional department (migration 008); actions live in a right side panel; Back buttons replace breadcrumbs. Source: `PROGRESS.md` log.
 
-Last updated: 2026-11-21
+Last updated: 2026-12-16

@@ -44,9 +44,9 @@ $waiting = [];
 if (is_admin($user)) {
     $sc = $user['role'] === 'superadmin' ? '1=1' : "x.visibility = 'everyone'";
     $waiting = $pdo->query("SELECT * FROM (
-        SELECT x.type, x.title, v.version_no, v.uploaded_at AS at, CONCAT(u.first_name, ' ', u.last_name) AS who FROM document_versions v JOIN documents x ON x.id = v.document_id JOIN users u ON u.id = v.uploaded_by WHERE v.approval = 'pending' AND $sc
+        SELECT 'document' AS kind, v.id AS vid, x.type, x.title, v.version_no, v.uploaded_at AS at, CONCAT(u.first_name, ' ', u.last_name) AS who FROM document_versions v JOIN documents x ON x.id = v.document_id JOIN users u ON u.id = v.uploaded_by WHERE v.approval = 'pending' AND $sc
         UNION ALL
-        SELECT 'process', x.name, v.version_no, v.created_at, CONCAT(u.first_name, ' ', u.last_name) FROM process_versions v JOIN processes x ON x.id = v.process_id JOIN users u ON u.id = v.created_by WHERE v.approval = 'pending' AND $sc
+        SELECT 'process', v.id, 'process', x.name, v.version_no, v.created_at, CONCAT(u.first_name, ' ', u.last_name) FROM process_versions v JOIN processes x ON x.id = v.process_id JOIN users u ON u.id = v.created_by WHERE v.approval = 'pending' AND $sc
     ) w ORDER BY at LIMIT 5")->fetchAll();
 }
 
@@ -68,14 +68,14 @@ $btn = fn(string $href, string $label, bool $main = false) => '<a class="btn ' .
 
 <div class="with-side"><div>
 <div class="panel todo" id="todo">
-  <h2>Needs you today <?= $todo ? status_label((string) $todo) : '' ?></h2>
+  <h2>Pending to Review <?= $todo ? status_label((string) $todo) : '' ?></h2>
   <?php if ($todo): ?>
   <ul class="plain rows">
   <?php foreach ($waiting as $w): ?>
-    <li data-todo="approve"<?= $more() ?>><span class="todo-kind"><?= status_label('Approve', 'warn') ?></span><span class="todo-what"><b><?= h($w['title']) ?></b> <span class="muted">· <?= h($w['type']) ?> v<?= h($w['version_no']) ?> from <?= h($w['who']) ?></span></span><?= $btn('approvals', 'Review', true) ?></li>
+    <li data-todo="approve"<?= $more() ?>><span class="todo-kind"><?= status_label('Approve', 'warn') ?></span><span class="todo-what"><b><?= h($w['title']) ?></b> <span class="muted">· <?= h($w['type']) ?> v<?= h($w['version_no']) ?> from <?= h($w['who']) ?></span></span><span class="todo-btns"><?= $btn('approvals', 'Review') ?><form method="post" action="<?= base_url('approvals') ?>"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="kind" value="<?= h($w['kind']) ?>"><input type="hidden" name="vid" value="<?= (int) $w['vid'] ?>"><input type="hidden" name="back" value="dashboard"><button class="btn go inline sm" name="decision" value="approve">Approve</button></form></span></li>
   <?php endforeach ?>
   <?php foreach ($toRead as $d): ?>
-    <li data-todo="read"<?= $more() ?>><span class="todo-kind"><?= status_label('Read & confirm') ?></span><span class="todo-what"><?= type_badge($d['type']) ?> <a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a></span><?= $btn('document?id=' . $d['id'], 'Read') ?></li>
+    <li data-todo="read"<?= $more() ?>><span class="todo-kind"><?= status_label('Read & confirm') ?></span><span class="todo-what"><?= type_badge($d['type']) ?> <a href="<?= base_url('document?id=' . $d['id']) ?>"><?= h($d['title']) ?></a></span><a class="btn go inline sm" href="<?= h(base_url('document?id=' . $d['id'] . '#confirm')) ?>">Read &amp; confirm</a></li>
   <?php endforeach ?>
   <?php foreach ($mentions as $m): ?>
     <li data-todo="mention" data-results="mentions"<?= $more() ?>><span class="todo-kind"><?= status_label('Mention', 'ok') ?></span><span class="todo-what"><b><?= h($m['who']) ?></b> mentioned you on <a href="<?= base_url($m['entity'] . '?id=' . $m['entity_id'] . '#comments') ?>"><?= h($m['title']) ?></a> <span class="muted">· <?= h(date('j M, H:i', strtotime($m['created_at']))) ?></span></span><?= $btn($m['entity'] . '?id=' . $m['entity_id'] . '#comments', 'Open') ?></li>
@@ -114,9 +114,14 @@ if (!is_admin($user) && is_creator($user)) {   // managers and officers: their o
 }
 ?>
 <aside class="side-panel" aria-label="Library at a glance">
-  <?= glance('Library at a glance', array_merge([['Published documents', $libDocs], ['Published processes', $libProcs]],
-      is_admin($user) ? [['Waiting for approval', (int) $waitingCount]] : (isset($myWaiting) ? [['Your changes waiting for approval', $myWaiting]] : []),
-      [['Glossary terms', $libTerms]])) ?>
+  <?php // At a glance as stat tiles (owner, 15 Dec). ?>
+  <?php $stats = array_merge([['Documents', $libDocs, 'policies'], ['Processes', $libProcs, 'process-library']],
+      is_admin($user) ? [['Waiting for approval', (int) $waitingCount, 'approvals']] : (isset($myWaiting) ? [['Your changes waiting', $myWaiting, '']] : []),
+      [['Glossary terms', $libTerms, 'glossary']]); ?>
+  <section aria-labelledby="h-glance"><h2 id="h-glance" class="home-sub">At a glance</h2>
+    <div class="stat-grid"><?php foreach ($stats as [$k, $n, $href]): ?>
+      <<?= $href ? 'a href="' . h(base_url($href)) . '"' : 'div' ?> class="panel stat<?= $k === 'Waiting for approval' && $n ? ' warn' : '' ?>"><span><?= h($k) ?></span><b><?= (int) $n ?></b></<?= $href ? 'a' : 'div' ?>>
+    <?php endforeach ?></div></section>
   <?= glance('New this week', $fresh
       ? array_map(fn($n) => [h(($n['kind'] === 'document' ? ucfirst($n['type']) : 'Process') . ' · ' . date('j M', strtotime($n['at']))), '<a href="' . h(base_url($n['kind'] . '?id=' . $n['id'])) . '">' . h($n['title']) . '</a>'], $fresh)
       : [['Last 7 days', 'Nothing new']], true) ?>

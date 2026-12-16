@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $decide($user, $vid, $approve, (string) ($_POST['note'] ?? ''));
         $who = ['private' => 'Its department, the admins and you can see it now.', 'confidential' => 'Only the creator and you can see it.'][$vis->fetchColumn()] ?? 'Staff can see it now.';
         flash($approve ? "Approved. $who" : 'Rejected. The person was told why.');
-        redirect('approvals');
+        redirect(($_POST['back'] ?? '') === 'dashboard' ? 'dashboard' : 'approvals');   // Approve from Home goes back to Home
     } catch (UserError $e) {
         $error = $e->getMessage();
     }
@@ -46,37 +46,40 @@ usort($items, fn($x, $y) => strcmp($x[1]['at'], $y[1]['at']));
 <div>
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 
-<p class="muted count-line"><?= count($items) ? count($items) . ' waiting · oldest first' : '' ?></p>
+<p class="muted count-line"><?= count($items) ? count($items) . ' waiting · oldest first · nothing is published until it is approved' : '' ?></p>
 <?php if (!$items): ?><?= empty_state('Nothing is waiting. New uploads and process changes from managers and officers show up here.') ?><?php else: ?>
-<div class="panel table-wrap tight"><table class="tbl appr">
-  <tr><th>Item</th><th>Sent by</th><th>What changed</th><th></th></tr>
+<div class="appr-cards">
   <?php foreach ($items as [$kind, $r]): $isDoc = $kind === 'document';
     $href = $isDoc ? 'document?id=' . $r['doc_id'] : 'process?id=' . $r['proc_id'] . '&v=' . $r['version_no'] . '&changes=1'; ?>
-  <tr>
-    <td><?= $isDoc ? type_badge($r['type']) : '<span class="type-badge c-slate">Process</span>' ?>
-      <a href="<?= base_url($href) ?>"><b><?= h($isDoc ? $r['title'] : $r['name']) ?></b></a><?= vis_badge($r['visibility']) ?>
-      <div class="muted">Version <?= h($r['version_no']) ?><?= $isDoc ? '' : ' · ' . h($r['dept']) ?> · <?= ($isDoc ? $r['cur_no'] : $r['cur_snap']) === null ? 'first version' : 'update' ?></div></td>
-    <td><span class="person"><?= avatar($r['who']) ?><span><?= h($r['who']) ?><span class="muted"><?= h(date('j M Y, H:i', strtotime($r['at']))) ?></span></span></span></td>
-    <td><?= h($r['changelog']) ?>
+  <article class="panel appr-card">
+    <header>
+      <?= $isDoc ? type_badge($r['type']) : '<span class="type-badge c-slate">Process</span>' ?>
+      <div class="appr-title"><a href="<?= base_url($href) ?>"><?= h($isDoc ? $r['title'] : $r['name']) ?></a><?= vis_badge($r['visibility']) ?>
+        <span class="muted">Version <?= h($r['version_no']) ?><?= $isDoc ? '' : ' · ' . h($r['dept']) ?> · <?= ($isDoc ? $r['cur_no'] : $r['cur_snap']) === null ? 'first version' : 'update' ?></span></div>
+      <span class="person"><?= avatar($r['who']) ?><span><?= h($r['who']) ?><span class="muted"><?= h(date('j M Y, H:i', strtotime($r['at']))) ?></span></span></span>
+    </header>
+    <div class="appr-what"><span class="muted">What changed · </span><?= h($r['changelog']) ?>
       <?php if ($isDoc): ?>
         <div class="muted">Applies from <?= h(date('j M Y', strtotime($r['effective_date']))) ?> · <a target="_blank" rel="noopener" href="<?= base_url('download?v=' . $r['id'] . (strtolower(pathinfo($r['original_name'], PATHINFO_EXTENSION)) === 'pdf' ? '&inline=1' : '')) ?>">Open the file</a></div>
       <?php elseif ($r['cur_snap'] !== null): $diff = diff_snapshots(json_decode($r['cur_snap'], true) ?: ['steps' => []], json_decode($r['snapshot'], true) ?: ['steps' => []]); ?>
         <details><summary class="muted">See changes (<?= count($diff) ?>)</summary><ul class="plain diff-list"><?php foreach ($diff as $c): ?><li><?= h($c) ?></li><?php endforeach; if (!$diff): ?><li class="muted">No change to the steps or details.</li><?php endif ?></ul></details>
-      <?php endif ?></td>
-    <td class="appr-act">
+      <?php endif ?></div>
+    <footer class="appr-act">
+      <a class="linkbtn" href="<?= base_url($href) ?>">Open it</a>
+      <button class="btn ghost inline sm danger" type="button" data-open="rej-<?= $kind . (int) $r['id'] ?>">Reject…</button>
       <form method="post"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="kind" value="<?= $kind ?>"><input type="hidden" name="vid" value="<?= (int) $r['id'] ?>">
-        <button class="btn inline sm" name="decision" value="approve">Approve</button></form>
-      <button class="btn ghost inline sm" type="button" data-open="rej-<?= $kind . (int) $r['id'] ?>">Reject</button>
+        <button class="btn go inline sm" name="decision" value="approve">Approve</button></form>
       <dialog class="sheet sheet-md" id="rej-<?= $kind . (int) $r['id'] ?>" aria-label="Reject">
         <h2>Reject this version?</h2>
         <form method="post"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="kind" value="<?= $kind ?>"><input type="hidden" name="vid" value="<?= (int) $r['id'] ?>">
           <div class="form-group"><label class="form-label">Reason (the sender gets it by email)</label><textarea class="form-input" name="note" maxlength="500" rows="6" required placeholder="Say what needs to change, so they can fix it and send it again."></textarea><p class="help">Up to 500 characters.</p></div>
-          <div class="sheet-buttons"><button type="button" class="btn ghost inline" data-close>Cancel</button><button class="btn inline" name="decision" value="reject">Reject</button></div>
+          <div class="sheet-buttons"><button type="button" class="btn ghost inline" data-close>Cancel</button><button class="btn inline stop" name="decision" value="reject">Reject</button></div>
         </form>
-      </dialog></td>
-  </tr>
+      </dialog>
+    </footer>
+  </article>
   <?php endforeach ?>
-</table></div>
+</div>
 <?php endif ?>
 </div>
 <?php require __DIR__ . '/../components/app_close.php';

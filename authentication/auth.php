@@ -62,7 +62,7 @@ function current_user(): ?array {
     if (empty($_SESSION['uid'])) return null;
     if (($_SESSION['app'] ?? '') !== app_key()) { $_SESSION = []; return null; }   // made by another copy: ignore
     if (time() - ($_SESSION['seen'] ?? 0) > IDLE_HOURS * 3600) { $_SESSION = []; return null; }
-    $_SESSION['seen'] = time();
+    if (!defined('PASSIVE')) $_SESSION['seen'] = time();   // the live-update check must not keep an idle session alive
     // Re-read each request so a disabled user or changed role takes effect immediately.
     $s = db()->prepare('SELECT id, first_name, last_name, email, role, department_id, position_id FROM users WHERE id = ? AND active = 1');
     $s->execute([$_SESSION['uid']]);

@@ -75,10 +75,16 @@ function status_label(string $words, string $kind = ''): string { return '<span 
 function short_date(?string $d, bool $time = false, string $none = '—'): string {
     return $d ? date($time ? 'j M Y, H:i' : 'j M Y', strtotime($d)) : $none;
 }
-// Every back link reads "Back" and returns to the page the person came from on this site (app.js);
-// $href is used when there is none (opened from a bookmark or email). $label says where that is, as a tooltip.
+// Breadcrumbs: Home › section › parent › this page (owner, 15 Dec: replaces "Back"). Name kept so callers stay the same.
 function back_link(string $href, string $label): string {
-    return '<a class="back noprint" data-history href="' . h(base_url($href)) . '" title="' . h('Back (or to ' . $label . ')') . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Back</a>';
+    global $title;
+    $sep = '<span aria-hidden="true">›</span>';
+    $a = fn(string $u, string $t) => $sep . '<a href="' . h(base_url($u)) . '">' . h($t) . '</a>';
+    $base = strtok($href, '?#');
+    $section = ['process-library' => 'Processes', 'policies' => 'Documents'][$base] ?? null;
+    $out = '<a href="' . h(base_url('dashboard')) . '">Home</a>' . ($section ? $a($base, $section) : '');
+    if ($href !== $base || !$section) $out .= $a($href, $label);   // the parent itself, unless it is the section page
+    return '<nav class="crumbs noprint" aria-label="Breadcrumb">' . $out . $sep . '<span aria-current="page">' . h($title ?? '') . '</span></nav>';
 }
 
 $here = ['process' => 'process-library', 'process-edit' => 'process-library', 'document' => 'policies', 'audit' => 'settings'][$page ?? ''] ?? ($page ?? '');
@@ -131,5 +137,5 @@ if (is_admin($user)) {
 </aside>
 <div class="content">
 <div class="mobilebar"><button class="icon-btn" type="button" id="navbtn" aria-controls="sidebar" aria-expanded="false" aria-label="Open the menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><strong><?= h($title) ?></strong></div>
-<main class="page sec-<?= SECTION_COLOR[$here] ?? 'slate' ?>" id="main" tabindex="-1">
+<main class="page sec-<?= SECTION_COLOR[$here] ?? 'slate' ?>" id="main" tabindex="-1"<?= $_SERVER['REQUEST_METHOD'] === 'GET' && ($page ?? '') !== 'process-edit' ? ' data-live="' . content_stamp() . '" data-live-url="' . base_url('live') . '"' : '' ?>>
 <?php if ($msg): ?><div class="alert ok"><?= h($msg) ?></div><?php endif ?>

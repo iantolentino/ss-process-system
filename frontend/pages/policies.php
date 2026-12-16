@@ -54,8 +54,6 @@ $depts = db()->query('SELECT id, name FROM departments ORDER BY sort')->fetchAll
 $cats = db()->query("SELECT DISTINCT category FROM documents WHERE category <> '' ORDER BY category")->fetchAll(PDO::FETCH_COLUMN);
 
 $title = $type !== '' ? DOC_TYPES[$type] : 'Documents';
-// No type and no filter: the types are in the menu; this page only starts a new document.
-$landing = $type === '' && $q === '' && !$deptF && $cat === '' && !isset($_GET['archived']);
 require __DIR__ . '/../components/app_open.php';
 $url = fn(array $over) => base_url('policies' . (($p = http_build_query(array_filter(array_merge($pgParams, $over), fn($v) => $v !== '' && $v !== null))) ? "?$p" : ''));
 $allN = array_sum(array_map(fn($c) => (int) $c['n'], $tabCount));
@@ -68,24 +66,12 @@ $th = function (string $key, string $label) use ($sort, $dir, $url) {
 };
 $chip = fn(string $label, string $value, string $key) => '<a class="chip" href="' . h($url([$key => '', 'p' => ''])) . '" aria-label="Remove filter ' . h($label) . '"><span>' . h($label) . ':</span> “' . h($value) . '” ×</a>';
 ?>
-<?php if ($landing): ?>
-<section class="landing c-green">
-  <div class="landing-card">
-    <span class="landing-icon"><?= icon('file') ?></span>
-    <h1>Documents</h1>
-    <p class="lead">Company policies, memos, manuals and forms.</p>
-    <div class="type-tiles">
-      <?php foreach (DOC_TYPES as $k => $label): $col = ['policy' => 'blue', 'memo' => 'amber', 'manual' => 'violet', 'form' => 'green'][$k]; ?>
-      <a class="type-tile c-<?= $col ?>" href="<?= base_url('policies?type=' . $k) ?>"><b><?= (int) ($tabCount[$k]['n'] ?? 0) ?></b><span class="type-badge"><?= h($label) ?></span>
-        <?php if (!empty($tabCount[$k]['fresh'])): ?><small class="muted"><?= (int) $tabCount[$k]['fresh'] ?> new this week</small><?php endif ?></a>
-      <?php endforeach ?>
-    </div>
-    <?php if ($canEdit): ?><div class="landing-actions"><button class="btn inline" type="button" data-open="sheet-add"><?= icon('plus') ?>Add document</button></div><?php endif ?>
-  </div>
-</section>
-<?php else: ?>
-<div class="page-head"><h1 class="title"><?= h($title) ?></h1>
-  <?php if ($canEdit): ?><button class="btn inline" type="button" data-open="sheet-add"><?= icon('plus') ?>Add a document</button><?php endif ?></div>
+<div class="page-head"><div><h1 class="title">Documents</h1><p class="muted">Company policies, memos, manuals and forms.</p></div>
+  <?php if ($canEdit): ?><button class="btn inline" type="button" data-open="sheet-add"><?= icon('plus') ?>Add document</button><?php endif ?></div>
+<nav class="tabs type-seg" aria-label="Type">
+  <a href="<?= h($url(['type' => '', 'p' => ''])) ?>"<?= $type === '' ? ' class="active" aria-current="page"' : '' ?>>All <span class="n"><?= $allN ?></span></a>
+  <?php foreach (DOC_TYPES as $k => $label): ?><a href="<?= h($url(['type' => $k, 'p' => ''])) ?>"<?= $type === $k ? ' class="active" aria-current="page"' : '' ?>><?= h($label) ?> <span class="n"><?= (int) ($tabCount[$k]['n'] ?? 0) ?></span></a><?php endforeach ?>
+</nav>
 <div class="with-side"><div>
 <form class="toolbar" method="get" data-autosubmit>
   <?php if ($type !== ''): ?><input type="hidden" name="type" value="<?= h($type) ?>"><?php endif ?>
@@ -106,7 +92,6 @@ $chip = fn(string $label, string $value, string $key) => '<a class="chip" href="
 </div>
 <?php endif ?>
 
-<?php endif ?>
 <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
 <?php if ($canEdit): ?>
 <dialog class="sheet" id="sheet-add" aria-labelledby="sa-h" <?= $error || isset($_GET['add']) ? 'data-autoopen' : '' ?>>
@@ -153,7 +138,6 @@ $chip = fn(string $label, string $value, string $key) => '<a class="chip" href="
   </script>
 </dialog>
 <?php endif ?>
-<?php if (!$landing): ?>
 <div class="panel table-wrap tight"><table class="tbl">
   <tr><?= $th('title', 'Title') ?><?php if ($type === ''): ?><?= $th('type', 'Type') ?><?php endif ?><?= $th('dept', 'Department') ?><th>Version</th><?= $th('effective', 'Effective') ?><?= $th('updated', 'Last updated') ?><th>Review due</th></tr>
   <?php foreach ($docs as $d): $over = $d['review_due'] && $d['review_due'] < date('Y-m-d'); ?>
@@ -194,5 +178,4 @@ if ($canEdit) array_push($statusRows, ['Draft', (int) ($byStatus['draft'] ?? 0)]
       ['No review date set', (string) $noDate]], true) ?>
 </aside>
 </div>
-<?php endif ?>
 <?php require __DIR__ . '/../components/app_close.php';

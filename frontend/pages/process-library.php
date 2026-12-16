@@ -121,7 +121,26 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
   ?>
   <div class="c-<?= $color ?>">
   <?= back_link('process-library', 'Processes') ?>
-  <div class="dept-head"><span class="swatch" aria-hidden="true"><?= h($initials) ?></span><h1 class="title"><?= h($dept['name']) ?></h1></div>
+  <?php // Actions beside the title (owner, 15 Dec); Rename opens a sheet. ?>
+  <div class="dept-head"><span class="swatch" aria-hidden="true"><?= h($initials) ?></span><h1 class="title"><?= h($dept['name']) ?></h1>
+    <div class="dept-actions noprint">
+      <?php if (is_admin($user)): ?><button class="btn ghost inline sm" type="button" data-open="sheet-rename">Rename</button>
+      <form method="post" onsubmit="return confirm('Delete the department <?= h(addslashes($dept['name'])) ?>? This works only when it is empty.')">
+        <input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="action" value="delete_department">
+        <button class="btn ghost inline sm danger" type="submit">Delete</button></form><?php endif ?>
+      <a class="btn ghost inline sm" href="<?= base_url('handbook?dept=' . $dept['slug']) ?>"><?= icon('print') ?>Print handbook</a>
+      <?php if (can_edit_docs($user)): ?><a class="btn ghost inline sm" href="<?= base_url('policies?add=1&dept=' . $dept['id']) ?>"><?= icon('upload') ?>Add a document</a><?php endif ?>
+      <?php if ($canEdit): ?><a class="btn inline sm" href="<?= base_url('process-edit?dept=' . $dept['slug']) ?>"><?= icon('plus') ?>New process</a><?php endif ?>
+    </div></div>
+  <?php if (is_admin($user)): ?>
+  <dialog class="sheet sheet-sm" id="sheet-rename" aria-labelledby="rn-h"<?= ($_POST['action'] ?? '') === 'rename_department' ? ' data-autoopen' : '' ?>>
+    <h2 id="rn-h">Rename department</h2>
+    <form method="post"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="action" value="rename_department">
+      <div class="form-group"><label class="form-label" for="dept-name">Department name</label><input class="form-input" id="dept-name" name="name" required minlength="2" maxlength="120" value="<?= h($_POST['name'] ?? $dept['name']) ?>">
+        <p class="help">Links to this department update by themselves. The change is written to the activity log.</p></div>
+      <div class="sheet-buttons"><button type="button" class="btn ghost inline" data-close>Cancel</button><button class="btn inline" type="submit">Save name</button></div></form>
+  </dialog>
+  <?php endif ?>
   <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif ?>
   <div class="with-side"><div>
   <div class="dept-nav noprint" data-tabs hidden role="tablist" aria-label="<?= h($dept['name']) ?>">
@@ -247,18 +266,6 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
   </div>
 
   <aside class="side-panel noprint" aria-label="Actions">
-    <div class="panel panel-actions" role="region" aria-label="Actions"><h2>Actions</h2><div class="side-actions">
-      <?php if ($canEdit): ?><a class="btn inline" href="<?= base_url('process-edit?dept=' . $dept['slug']) ?>"><?= icon('plus') ?>New process</a><?php endif ?>
-      <?php if (can_edit_docs($user)): ?><a class="btn ghost inline" href="<?= base_url('policies?add=1&dept=' . $dept['id']) ?>"><?= icon('upload') ?>Add a document</a><?php endif ?>
-      <a class="btn ghost inline" href="<?= base_url('handbook?dept=' . $dept['slug']) ?>"><?= icon('print') ?>Print handbook</a>
-      <?php if (is_admin($user)): ?><details class="rename-dept"<?= ($_POST['action'] ?? '') === 'rename_department' ? ' open' : '' ?>><summary class="btn ghost" style="white-space:normal;min-height:32px;height:auto">Rename department</summary>
-        <form method="post" style="margin-top:8px"><input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="action" value="rename_department">
-          <label class="form-label" for="dept-name">New name</label><input class="form-input" id="dept-name" name="name" required minlength="2" maxlength="120" value="<?= h($_POST['name'] ?? $dept['name']) ?>">
-          <button class="btn inline" type="submit" style="margin-top:8px">Save name</button></form></details>
-      <form method="post" onsubmit="return confirm('Delete the department <?= h(addslashes($dept['name'])) ?>? This works only when it is empty.')">
-        <input type="hidden" name="csrf" value="<?= csrf_token() ?>"><input type="hidden" name="action" value="delete_department">
-        <button class="btn ghost inline danger" type="submit"><?= icon('archive') ?>Delete department</button></form><?php endif ?>
-    </div></div>
     <?php $lastUpd = db()->prepare("SELECT MAX(v.created_at) FROM processes p JOIN process_versions v ON v.id = p.current_version_id WHERE p.department_id = ? AND p.status = 'active'");
           $lastUpd->execute([$dept['id']]); $lastUpd = $lastUpd->fetchColumn(); ?>
     <?= glance('Department at a glance', [['Published processes', count(array_filter($rows, fn($r) => $r['status'] === 'active'))],
@@ -267,28 +274,50 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
   </div></div>
 
 <?php else: ?>
-  <?php // No department picked: a centred start card (counts, Add new process, quick department links).
+  <?php // No department picked: the Processes overview below.
     $allDepts = db()->query('SELECT id, name, slug FROM departments ORDER BY sort')->fetchAll();
     $mine = array_filter($allDepts, fn($d) => can_edit_process($user, (int) $d['id']));
     $sv = secret_sql($user, 'p', 'created_by');
-    [$nPub, $nChecked] = array_map('intval', db()->query("SELECT COUNT(*), SUM(p.last_reviewed_at >= NOW() - INTERVAL 6 MONTH) FROM processes p WHERE p.status = 'active' AND p.kind = 'process' AND $sv")->fetch(PDO::FETCH_NUM)); ?>
-  <section class="landing c-blue">
-    <div class="landing-card">
-      <span class="landing-icon"><?= icon('flow') ?></span>
-      <h1>Processes</h1>
-      <p class="lead">How each department's processes work, step by step.</p>
-      <div class="landing-stats">
-        <div><b><?= $nPub ?></b><span>published processes</span></div>
-        <div><b><?= count($allDepts) ?></b><span>departments</span></div>
-        <div><b><?= $nChecked ?></b><span>checked in the last 6 months</span></div>
-      </div>
-      <div class="landing-actions">
-        <?php if ($mine): ?><button class="btn inline" type="button" data-open="sheet-newproc"><?= icon('plus') ?>Add new process</button><?php endif ?>
-        <a class="btn ghost inline" href="<?= base_url('overview') ?>"><?= icon('grid') ?>All departments</a>
-      </div>
-      <div class="landing-picks"><small>Or open a department</small>
-        <?php foreach ($allDepts as $d): ?><a class="pick" href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><?= h($d['name']) ?></a><?php endforeach ?></div>
-    </div>
+    // Kept simple (owner, 15 Dec): one search box and the department tiles; results show only after a search.
+    $dStats = array_column(db()->query("SELECT p.department_id AS id, COUNT(*) AS n, MAX(v.created_at) AS upd FROM processes p LEFT JOIN process_versions v ON v.id = p.current_version_id
+        WHERE p.status = 'active' AND p.kind = 'process' AND $sv GROUP BY p.department_id")->fetchAll(), null, 'id');
+    $q = trim($_GET['q'] ?? ''); $fd = trim($_GET['d'] ?? '');
+    $w = "p.kind = 'process' AND p.status = 'active' AND $sv"; $args = [];
+    if ($q !== '') { $w .= ' AND (p.name LIKE ? OR p.purpose LIKE ? OR CONVERT(v.snapshot USING utf8mb4) LIKE ?)'; array_push($args, "%$q%", "%$q%", "%$q%"); }
+    if ($fd !== '') { $w .= ' AND d.slug = ?'; $args[] = $fd; }
+    $cnt = db()->prepare("SELECT COUNT(*) $from WHERE $w"); $cnt->execute($args); $total = (int) $cnt->fetchColumn();
+    $pg = max(1, (int) ($_GET['p'] ?? 1)); $per = 10;   // ponytail: plain LIMIT paging, fine for hundreds of processes
+    $lst = db()->prepare("SELECT $cols $from WHERE $w ORDER BY p.name LIMIT $per OFFSET " . (($pg - 1) * $per)); $lst->execute($args); $list = $lst->fetchAll();
+    $link = fn(array $o) => base_url('process-library?' . http_build_query(array_filter(array_merge(['q' => $q, 'd' => $fd], $o), fn($v) => $v !== '' && $v !== null))); ?>
+  <div class="page-head"><div><h1 class="title">Processes</h1><p class="muted">How each department's work is done, step by step.</p></div>
+    <?php if ($mine): ?><button class="btn inline" type="button" data-open="sheet-newproc"><?= icon('plus') ?>New process</button><?php endif ?></div>
+    <form class="toolbar" method="get" data-autosubmit style="margin-bottom:24px">
+      <input class="form-input" type="search" name="q" value="<?= h($q) ?>" placeholder="Search processes and steps" aria-label="Search processes and steps">
+      <select class="form-input" name="d" aria-label="Department"><option value="">All departments</option><?php foreach ($allDepts as $d): ?><option value="<?= h($d['slug']) ?>"<?= $fd === $d['slug'] ? ' selected' : '' ?>><?= h($d['name']) ?></option><?php endforeach ?></select>
+      <button class="btn inline" type="submit">Search</button>
+    </form>
+  <?php if ($q === '' && $fd === ''): ?>
+  <h2 class="home-sub">Departments</h2>
+  <div class="dept-tiles">
+    <?php foreach ($allDepts as $d): $ds = $dStats[$d['id']] ?? null; ?>
+    <a class="dept-tile c-<?= dept_color((int) $d['id']) ?>" href="<?= base_url('process-library?dept=' . $d['slug']) ?>"><span class="swatch" aria-hidden="true"><?= h(dept_initials($d['name'])) ?></span>
+      <span><?= h($d['name']) ?><small class="muted"><?= (int) ($ds['n'] ?? 0) ?> process<?= ($ds['n'] ?? 0) == 1 ? '' : 'es' ?><?= !empty($ds['upd']) ? ' · updated ' . date('j M', strtotime($ds['upd'])) : '' ?></small></span></a>
+    <?php endforeach ?>
+  </div>
+  <?php else: ?>
+  <div>
+    <h2 class="home-sub" style="margin-top:0">Results · <a href="<?= base_url('process-library') ?>" style="font-size:var(--t-sm);font-weight:500">Clear search</a></h2>
+    <div class="panel table-wrap tight"><table class="tbl">
+      <tr><th>Process</th><th>Department</th><th>Steps</th><th>How often</th></tr>
+      <?php foreach ($list as $r): ?>
+      <tr><td><a href="<?= base_url('process?id=' . $r['id']) ?>"><?= h($r['name']) ?></a><?php if ($r['purpose']): ?><div class="muted"><?= h(mb_strimwidth($r['purpose'], 0, 110, '…')) ?></div><?php endif ?></td>
+        <td><?= h($r['dept']) ?></td><td><?= (int) $r['steps'] ?></td><td><span class="badge"><?= h(CADENCE[$r['cadence']] ?? '') ?></span></td></tr>
+      <?php endforeach; if (!$list): ?><tr><td colspan="4" class="muted">No processes match. Try one shorter word, or clear the filters.</td></tr><?php endif ?>
+    </table>
+    <p class="muted pager-line">Showing <?= $total ? (($pg - 1) * $per + 1) . '–' . min($total, $pg * $per) : 0 ?> of <?= $total ?>
+      <?php if ($pg > 1): ?> · <a href="<?= h($link(['p' => $pg - 1])) ?>">‹ Previous</a><?php endif ?><?php if ($pg * $per < $total): ?> · <a href="<?= h($link(['p' => $pg + 1])) ?>">Next ›</a><?php endif ?></p></div>
+  </div>
+  <?php endif ?>
     <?php if ($mine): $newDept = is_admin($user); $pickNew = ($_POST['which'] ?? '') === 'new'; ?>
     <dialog class="sheet sheet-sm" id="sheet-newproc" aria-labelledby="np-h"<?= $error ? ' data-autoopen' : '' ?>>
       <h2 id="np-h">Add new process</h2>
@@ -319,6 +348,5 @@ $from = 'FROM processes p JOIN departments d ON d.id = p.department_id LEFT JOIN
       </script>
     </dialog>
     <?php endif ?>
-  </section>
 <?php endif ?>
 <?php require __DIR__ . '/../components/app_close.php';

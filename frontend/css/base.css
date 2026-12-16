@@ -5,7 +5,7 @@
 /* ---------- 1. Tokens ---------- */
 :root {
   --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, Arial, sans-serif;
-  --t-xs: 15px; --t-sm: 16px; --t-md: 18px; --t-lg: 20px; --t-xl: 24px; --t-2xl: 30px; --t-3xl: 38px;   /* owner, 8 Dec: every size +2px */
+  --t-xs: 13px; --t-sm: 15px; --t-md: 16px; --t-lg: 17px; --t-xl: 20px; --t-2xl: 26px; --t-3xl: 30px;   /* owner, 15 Dec: the prototype scale (secondary 13, rows 15, reading 16, card 17, section 20, page title 30). Was +2px from 8 Dec. */
   --ink: #37352F; --ink-2: #55534E; --muted: #787774; --faint: #A5A29C;
   --bg: #FFFFFF; --side: #F7F7F5; --hover: rgba(55,53,47,.06); --active: rgba(55,53,47,.09);
   --line: #E9E9E7; --line-2: #DADAD7; --soft: #F1F1EF;
@@ -518,24 +518,26 @@ dialog.sheet-right .grid2 { grid-template-columns: 1fr 1fr; }
 .sheet-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 
 /* ---------- 16. Sign-in: library photo washed out to near-white, fading toward a white Notion-style card (option 5 + background A, 10 Dec) ---------- */
-.auth { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: 100vh; background: #fff; overflow: hidden; }
+.auth { position: relative; display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; min-height: 100vh; background: #fff; overflow: hidden; }
 .auth::before { content: ""; position: absolute; inset: 0; filter: grayscale(.6);
-  background: radial-gradient(ellipse 45% 40% at 28% 50%, rgba(255,255,255,.75), transparent 70%),   /* lighter behind the headline */
+  background: radial-gradient(ellipse 45% 40% at 28% 50%, rgba(255,255,255,.85), transparent 70%),   /* lighter behind the logo and name */
     linear-gradient(90deg, rgba(255,255,255,.55), rgba(247,247,245,.75)), url('../assets/login-bg.jpg') left center / cover no-repeat;
   -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 85%); mask-image: linear-gradient(90deg, #000 40%, transparent 85%); }
-.auth-hero { position: relative; display: grid; place-items: center; height: 100%; padding: 40px; }
-.auth-tag { display: inline-block; margin-bottom: 18px; padding: 2px 8px; border-radius: 4px; background: var(--blue-bg); color: var(--blue-tx); font-size: var(--t-xs); font-weight: 500; }   /* same colours as the blue badges inside (e.g. Policy) */
-.hero-title { margin: 0; font-size: clamp(2.2rem, 4.2vw, 3.8rem); font-weight: 700; line-height: 1.08; letter-spacing: -.02em; color: var(--ink); }
+.auth-hero { position: relative; display: grid; place-items: center; height: 100%; padding: 40px; text-align: center; }
+.auth-name { margin: 0; font-size: clamp(1.4rem, 2.4vw, 2.1rem); font-weight: 800; line-height: 1.25; color: var(--brand-blue); }
+.auth-words { margin-top: 14px; font-size: var(--t-md); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
 .panel-right { position: relative; display: grid; place-items: center; padding: 40px 24px; }
-.auth-box { width: 100%; max-width: 430px; padding: 36px; border: 1px solid var(--line); border-top: 3px solid var(--brand-blue); border-radius: 12px; background: #fff; box-shadow: rgba(15,15,15,.04) 0 0 0 1px, rgba(15,15,15,.06) 0 6px 18px; }
-.auth-logo { display: block; width: 240px; max-width: 100%; height: auto; margin: 0 auto 28px; }
-.auth-box h2 { font-size: var(--t-xl); font-weight: 700; margin-bottom: 4px; text-align: center; }
-.auth-box > p, .auth-sub { font-size: var(--t-sm); color: var(--muted); margin-bottom: 22px; text-align: center; }
-.auth-box .form-label { font-size: var(--t-xs); font-weight: 500; color: var(--muted); }
+.auth-box { width: 100%; max-width: 430px; padding: 36px; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: rgba(15,15,15,.04) 0 0 0 1px, rgba(15,15,15,.06) 0 6px 18px; }
+.auth-logo { display: block; width: min(620px, 100%); height: auto; margin: 0 auto 20px; }
+.auth-box h2 { font-size: var(--t-2xl); font-weight: 800; margin-bottom: 4px; text-align: center; }
+.auth-box h2 + form { margin-top: 18px; }
+.auth-box > p, .auth-sub { font-size: var(--t-sm); color: var(--ink); margin-bottom: 22px; text-align: center; }
+.auth-box { font-weight: 600; }
+.auth-box .form-label { font-size: var(--t-sm); font-weight: 700; color: var(--ink); }
 .auth-box .form-input { min-height: 40px; background: var(--side); }
 .auth-box .form-input:focus { background: #fff; }
-.auth-box .btn[type=submit] { width: 100%; min-height: 40px; }
-.auth-box .link { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
+.auth-box .btn[type=submit] { width: 100%; min-height: 44px; font-size: var(--t-md); font-weight: 700; }
+.auth-box .link { font-weight: 700; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
 .label-row { display: flex; justify-content: space-between; align-items: baseline; }
 .label-row .link { margin: 0; font-size: var(--t-xs); }
 .pw-wrap { position: relative; }
@@ -625,7 +627,6 @@ dialog.sheet-right .grid2 { grid-template-columns: 1fr 1fr; }
   .auth { grid-template-columns: 1fr; align-content: start; }
   .auth::before { -webkit-mask-image: linear-gradient(180deg, #000 20%, transparent 50%); mask-image: linear-gradient(180deg, #000 20%, transparent 50%); }
   .auth-hero { padding: 32px 16px 8px; }
-  .hero-title { font-size: 2rem; }
   .panel-right { padding: 16px 16px 40px; }
   .auth-box { padding: 28px 22px; }
 }

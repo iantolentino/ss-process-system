@@ -12,7 +12,6 @@ require __DIR__ . '/../components/head.php';
 require __DIR__ . '/../components/auth_open.php';
 ?>
 <h2>Welcome back</h2>
-<p class="auth-sub">Sign in to the Process &amp; Policy Library.</p>
 <?php if ($error): ?><div class="alert error"><?= htmlspecialchars($error) ?></div><?php endif ?>
 <form method="post" autocomplete="on">
   <input type="hidden" name="csrf" value="<?= csrf_token() ?>">

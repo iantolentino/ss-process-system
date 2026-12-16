@@ -66,13 +66,7 @@ if (tocLinks.length && 'IntersectionObserver' in window) {
 // Start pages (Processes, Documents): the card's parts rise in gently, one after another.
 if (window.gsap && !calm) gsap.from('.landing-card > *', { y: 14, opacity: 0, duration: 0.45, stagger: 0.07, ease: 'power2.out', clearProps: 'all' });
 
-// Back links marked data-history return to the page the person came from on this site (keeps its page, filters and scroll).
-document.querySelectorAll('a.back[data-history]').forEach(a => a.addEventListener('click', e => {
-  const from = document.referrer && new URL(document.referrer);
-  if (from && from.origin === location.origin && from.pathname + from.search !== location.pathname + location.search) { e.preventDefault(); history.back(); }
-}));
-
-// Home "Needs you today": "Show all" unfolds the rows past the first 5.
+// Home "Pending to Review": "Show all" unfolds the rows past the first 5.
 document.querySelector('[data-todo-more]')?.addEventListener('click', e => {
   document.querySelectorAll('#todo [data-more]').forEach(li => { li.hidden = false; });
   e.currentTarget.remove();
@@ -177,3 +171,22 @@ document.querySelector('[data-help-filter]')?.addEventListener('input', e => {
   document.querySelector('[data-help-none]').hidden = any;
   document.querySelectorAll('[data-help-hide]').forEach(x => { x.hidden = words.length > 0; });   // while searching, only the matching questions show
 });
+
+// Live updates: when someone else adds or changes something, this page reloads by itself (checked every 15 seconds).
+// Never while the person is typing, has a window or preview open, or has unsent input: it waits and tries again.
+const live = document.querySelector('main[data-live]');
+if (live) {
+  let edited = false;
+  live.addEventListener('input', e => { if (e.target.closest('form[method=post]')) edited = true; });
+  const busy = () => edited || document.querySelector('dialog[open], details.preview[open]') || document.activeElement?.matches('input, textarea, select');
+  const check = async () => {
+    if (document.hidden) return;
+    const r = await fetch(live.dataset.liveUrl, { cache: 'no-store' }).catch(() => null);
+    if (!r?.ok) return;
+    if (r.redirected) return clearInterval(timer);   // signed out
+    const stamp = await r.text();
+    if (/^\d+$/.test(stamp) && stamp !== live.dataset.live && !busy()) location.reload();
+  };
+  const timer = setInterval(check, 15000);
+  document.addEventListener('visibilitychange', check);
+}

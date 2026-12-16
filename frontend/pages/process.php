@@ -102,8 +102,8 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
 <?php endif ?>
 
 <div class="tabs noprint" data-tabs hidden role="tablist" aria-label="Process sections">
-  <button type="button" role="tab" data-tab="flowchart">Flowchart</button>
   <button type="button" role="tab" data-tab="steps">Steps</button>
+  <button type="button" role="tab" data-tab="flowchart">Flowchart</button>
   <button type="button" role="tab" data-tab="overview">Details</button>
   <button type="button" role="tab" data-tab="people">People &amp; documents</button>
   <button type="button" role="tab" data-tab="history">History</button>
@@ -129,16 +129,18 @@ $openReqs = count(array_filter($requests, fn($r) => $r['status'] === 'open'));
 
 <section data-tabpanel="steps"><div class="panel">
   <h2>Step by step</h2>
-  <div class="table-wrap"><table class="tbl">
-    <?php $hasWho = (bool) array_filter($steps, fn($x) => $x['role'] . $x['person'] !== ''); $hasTools = (bool) array_filter($steps, fn($x) => $x['tools'] !== ''); $hasOut = (bool) array_filter($steps, fn($x) => $x['output'] !== ''); ?>
-    <?php $hasTime = (bool) array_filter($steps, fn($x) => ($x['time'] ?? '') !== ''); ?>
-    <tr><th>#</th><th>Step</th><?php if ($hasWho): ?><th>Who</th><?php endif ?><th>What they do</th><?php if ($hasTools): ?><th>Tools</th><?php endif ?><?php if ($hasOut): ?><th>Result</th><?php endif ?><?php if ($hasTime): ?><th>Time</th><?php endif ?></tr>
-    <?php foreach ($steps as $i => $st): ?>
-    <tr><td><?= $i + 1 ?></td><td><strong><?= h($st['title']) ?></strong><?= $st['decision'] ? ' <span class="badge off">decision</span>' : '' ?></td>
-      <?php if ($hasWho): ?><td><?= h(trim($st['role'] . ($st['person'] ? ' — ' . $st['person'] : '')) ?: '—') ?></td><?php endif ?>
-      <td><?= nl2br(h($st['detail'])) ?></td><?php if ($hasTools): ?><td><?= h($st['tools'] ?: '—') ?></td><?php endif ?><?php if ($hasOut): ?><td><?= h($st['output'] ?: '—') ?></td><?php endif ?><?php if ($hasTime): ?><td><?= h($st['time'] ?? '') ?: '—' ?></td><?php endif ?></tr>
+  <?php // Notion-style toggles (owner, 15 Dec): the title and what to do always show; open a step for who, tools, result and time. ?>
+  <ol class="step-list">
+    <?php foreach ($steps as $i => $st): $who = trim($st['role'] . ($st['person'] ? ' — ' . $st['person'] : ''));
+      $meta = array_filter(['Who' => $who, 'Tools' => $st['tools'], 'Result' => $st['output'], 'Takes' => $st['time'] ?? '']); ?>
+    <li><details<?= $i === 0 ? ' open' : '' ?>><summary<?= $meta ? '' : ' class="plain"' ?>><span class="step-n"><?= $i + 1 ?></span>
+      <span class="step-txt"><b><?= h($st['title']) ?></b><?= $st['decision'] ? ' <span class="badge off">decision</span>' : '' ?><span><?= nl2br(h($st['detail'])) ?></span></span>
+      </summary>
+      <?php if ($meta): ?><div class="step-meta"><?php foreach ($meta as $k => $v): ?><span><span class="muted"><?= $k ?></span> · <?= h($v) ?></span><?php endforeach ?></div><?php endif ?>
+    </details></li>
     <?php endforeach ?>
-  </table></div>
+  </ol>
+  <p class="step-end"><span aria-hidden="true"></span>Process ends.</p>
 </div></section>
 
 <section data-tabpanel="people">

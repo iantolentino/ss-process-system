@@ -41,6 +41,11 @@ function audit(?int $userId, string $action, string $entity, ?int $entityId, $be
     log_line('audit', 'INFO', "$action $entity#$entityId", ['user' => $userId]);
 }
 
+// Changes whenever someone adds or edits something (every change is in audit_log); open pages compare it to refresh themselves.
+function content_stamp(): int {
+    return (int) db()->query("SELECT id FROM audit_log WHERE action NOT IN ('login','logout','view','download','export','acknowledged','reset_requested','password_reset','password_changed','settings_changed') ORDER BY id DESC LIMIT 1")->fetchColumn();
+}
+
 // Email settings: a value saved on the Settings page (app_settings, migration 013) wins over .env.
 // SMTP_PASS is stored encrypted (seal/unseal with APP_KEY). Missing table (before migration 013) = .env only.
 function mail_setting(string $key, string $default = ''): string {

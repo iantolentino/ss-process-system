@@ -11,12 +11,12 @@ $go = fn(string $href, string $label) => '<a class="btn sm inline" href="' . h(b
 
 $hasDept = (bool) $user['department_id'];
 // 1. Start here: the first things to do, for this person's role. [title, text, href, button]
-$start = [['Check Home', 'Open <strong>Home</strong>. "Needs you today" lists what you must read and confirm' . ($admin ? ', approve' : '') . ($editor ? ' or review' : '') . '.', 'dashboard', 'Go to Home'],
+$start = [['Check Home', 'Open <strong>Home</strong>. "Pending to Review" lists what you must read and confirm' . ($admin ? ', approve' : '') . ($editor ? ' or review' : '') . '.', 'dashboard', 'Go to Home'],
     ['Find a document', 'Press the arrow ▸ beside <strong>Documents</strong> in the menu and pick Policies, Memos, Manuals or Forms. Or type a word in <strong>Search</strong>: it also finds words inside the files.', 'policies?type=policy', 'Open Policies'],
     $hasDept ? ['Learn your department', 'Open <strong>My department</strong> to see who is who and how each job is done, then tick off <strong>My checklist</strong>.', 'handbook', 'Open My department']
              : ['See how a job is done', 'Press the arrow ▸ beside <strong>Processes</strong> and pick a department. Each process has a flowchart of who does what.', 'process-library', 'Open Processes']];
 if ($admin) $start[] = ['Keep things moving', 'Open <strong>Approvals</strong> to approve or reject changes from managers and officers. People and the activity log are under <strong>People &amp; roles</strong> and <strong>Settings</strong>.', 'approvals', 'Open Approvals'];
-elseif ($editor) $start[] = ['Add or update', 'Press <strong>Documents</strong> or <strong>Processes</strong> in the menu, then <strong>Add document</strong> or <strong>Add new process</strong>. An admin approves before staff see it.', 'policies', 'Add a document'];
+elseif ($editor) $start[] = ['Add or update', 'Press <strong>Documents</strong> or <strong>Processes</strong> in the menu, then <strong>Add document</strong> or <strong>New process</strong>. An admin approves before staff see it.', 'policies', 'Add a document'];
 
 // 2. Where things are: the menu, one line each. [icon, name, what it is for, href, show?]
 $map = [['home', 'Home', 'What needs you today, departments, and what is new', 'dashboard', true],
@@ -39,7 +39,7 @@ $groups = [
     ['Look up a word or acronym', ['Open <strong>Glossary</strong>, or type the word in Search.', 'Terms show 10 at a time; use the page numbers at the bottom.'], 'glossary', 'Open Glossary', true],
   ],
   'Your work' => [
-    ['Read and confirm a document', ['On <strong>Home</strong>, find "Read &amp; confirm" in "Needs you today".', 'Press <strong>Read</strong>, read the document, then press <strong>I have read and understood this</strong>.'], 'dashboard', 'Go to Home', true],
+    ['Read and confirm a document', ['On <strong>Home</strong>, find "Read &amp; confirm" in "Pending to Review".', 'Press <strong>Read</strong>, read the document, then press <strong>I have read and understood this</strong>.'], 'dashboard', 'Go to Home', true],
     ['Find the onboarding checklist', ['Your own: <strong>My checklist</strong> in the menu (shown when your account has a department).', 'Any department: open the department under <strong>Processes</strong>, then the <strong>Onboarding checklist</strong> tab.', $admin ? 'Admins add, edit and delete items there under <strong>Edit the checklist</strong>.' : 'Tick each item when it is done; an admin sets the list.'], $hasDept ? 'onboarding' : 'process-library', $hasDept ? 'Open My checklist' : 'Open Processes', true],
     ['Report something wrong or out of date', ['Open the process.', 'Go to the <strong>Requests</strong> tab and press <strong>Suggest a change</strong>.', 'The owner gets an email, and you get the answer by email.'], 'process-library', 'Open Processes', true],
     ['Change your password or the theme', ['Open <strong>Settings</strong> (bottom of the menu).', 'Press <strong>Change password</strong> or <strong>Select theme</strong>; each opens a small window.'], 'settings', 'Open Settings', true],
@@ -47,7 +47,7 @@ $groups = [
   'Adding and changing' => [
     ['Add a new document', ['Click <strong>Documents</strong> in the menu and press <strong>Add document</strong>.', 'Choose the type first (policy, memo, manual or form), then the title, the date it starts to apply, and the file (PDF, Word or Excel).', $admin ? 'It is published at once.' : 'An admin approves it before staff can see it. You get an email with the answer.'], 'policies?add=1', 'Add a document', $editor],
     ['Update a document (new version)', ['Open the document and press <strong>Upload a new version</strong>.', 'Say what changed. The old version is kept; nothing is overwritten.', $admin ? 'The new version is published at once.' : 'Staff keep seeing the current version until an admin approves the new one.'], 'policies?type=policy', 'Open Policies', $editor],
-    ['Write down a new process', ['Click <strong>Processes</strong> in the menu and press <strong>Add new process</strong>.', 'Pick the department' . ($admin ? ' (or add a new one)' : '') . ', then add each step: what happens and who does it.', 'Press <strong>Preview flowchart</strong> to check the chart.', $admin ? 'Saving publishes it.' : 'An admin approves it before staff see it. Drafts need no approval.'], 'process-library', 'Add new process', $editor],
+    ['Write down a new process', ['Click <strong>Processes</strong> in the menu and press <strong>New process</strong>.', 'Pick the department' . ($admin ? ' (or add a new one)' : '') . ', then add each step: what happens and who does it.', 'Press <strong>Preview flowchart</strong> to check the chart.', $admin ? 'Saving publishes it.' : 'An admin approves it before staff see it. Drafts need no approval.'], 'process-library', 'New process', $editor],
     ['Update a process', ['Open the process and press <strong>Edit</strong>.', 'Say what changed. Every older version is kept and you can compare them.'], 'process-library', 'Open Processes', $editor],
   ],
   'Admin' => [
