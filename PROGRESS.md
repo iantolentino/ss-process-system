@@ -55,6 +55,7 @@ Departments found in v2: Accounting & Finance, Building & Facilities, Client Suc
 - No audit log, no version history, no login-attempt limiting, no password-reset backend.
 
 ## Log
+- 2026-12-17 — UI audit (`deliverables/PPS_UI_Audit_17Dec.md`). Fixed: Users page sideways scroll on phones, Home Pending-to-Review rows on phones, last Help label ("Pending to Review"). All 16 suites pass. Upload `deliverables/pps-update-17dec-ui-fixes.zip` (base.css + help.php, replaces the 16dec-help zip); not committed yet. Still open from the audit: muted text contrast, document buttons on phones, menu scrollbar, table swipe hint, search empty state.
 - 2026-12-16 — Help page labels now match the screens ("Pending to Review", "New process"); all 16 suites pass. Redesign + 16 Dec changes committed and pushed. Help fix still needs upload to live.
 - 2026-12-16 — Owner sent the test-invite email with the user manual to testers; waiting on feedback.
 - 2026-12-16 — `pps-update-16dec-signin.zip` is on live and checked: new sign-in page, base.css/app.js match local, /live returns a number when signed in (302 signed out), a changed number reloads the page, private folders still 403. Redesign + today's changes are still NOT committed or pushed.

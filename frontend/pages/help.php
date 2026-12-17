@@ -19,7 +19,7 @@ if ($admin) $start[] = ['Keep things moving', 'Open <strong>Approvals</strong> t
 elseif ($editor) $start[] = ['Add or update', 'Press <strong>Documents</strong> or <strong>Processes</strong> in the menu, then <strong>Add document</strong> or <strong>New process</strong>. An admin approves before staff see it.', 'policies', 'Add a document'];
 
 // 2. Where things are: the menu, one line each. [icon, name, what it is for, href, show?]
-$map = [['home', 'Home', 'What needs you today, departments, and what is new', 'dashboard', true],
+$map = [['home', 'Home', 'What is pending to review, departments, and what is new', 'dashboard', true],
     ['book', 'My department', 'Your team, who is who, and every process, ready to print', 'handbook', $hasDept],
     ['check', 'My checklist', 'Your new-employee steps, week by week', 'onboarding', $hasDept],
     ['flow', 'Processes', 'Click: add a process. Arrow ▸: pick a department', 'process-library', true],
