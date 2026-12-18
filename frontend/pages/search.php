@@ -80,7 +80,7 @@ $tc->execute($ta);
 $byType = $tc->fetchAll(PDO::FETCH_KEY_PAIR);
 ?>
 <aside class="side-panel" aria-label="About this search">
-  <?php if (mb_strlen($q) >= 2): ?><?= glance('Results for “' . $q . '”', [['Documents', count($docs)], ['Processes', count($procs)], ['Glossary terms', count($terms)], ['Departments', count($depts)]]) ?><?php endif ?>
+  <?php if (mb_strlen($q) >= 2 && ($depts || $docs || $procs || $terms)): ?><?= glance('Results for “' . $q . '”', [['Documents', count($docs)], ['Processes', count($procs)], ['Glossary terms', count($terms)], ['Departments', count($depts)]]) ?><?php endif ?>
   <?= glance('Documents by type', array_map(fn($k) => [type_badge($k), (int) ($byType[$k] ?? 0)], array_keys(DOC_TYPES)), true) ?>
 </aside>
 </div>

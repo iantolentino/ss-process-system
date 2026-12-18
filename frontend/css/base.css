@@ -6,7 +6,7 @@
 :root {
   --font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Helvetica, Arial, sans-serif;
   --t-xs: 13px; --t-sm: 15px; --t-md: 16px; --t-lg: 17px; --t-xl: 20px; --t-2xl: 26px; --t-3xl: 30px;   /* owner, 15 Dec: the prototype scale (secondary 13, rows 15, reading 16, card 17, section 20, page title 30). Was +2px from 8 Dec. */
-  --ink: #37352F; --ink-2: #55534E; --muted: #787774; --faint: #A5A29C;
+  --ink: #37352F; --ink-2: #55534E; --muted: #6B6A66; --faint: #A5A29C;
   --bg: #FFFFFF; --side: #F7F7F5; --hover: rgba(55,53,47,.06); --active: rgba(55,53,47,.09);
   --line: #E9E9E7; --line-2: #DADAD7; --soft: #F1F1EF;
   --brand-blue: #094BC1; --brand-blue-2: #073C9A; --brand-green: #00544E;
@@ -64,7 +64,7 @@ svg { flex: none; }
 
 /* ---------- 3. Shell: sidebar + content ---------- */
 .shell { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 100vh; }
-.sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; --sbg: var(--side); background: var(--sbg); border-right: 1px solid var(--line); padding: 0 8px; }
+.sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; --sbg: var(--side); background: var(--sbg); border-right: 1px solid var(--line); padding: 0 8px; }
 .side-brand { display: block; padding: 6px 10px 14px; text-decoration: none; }
 .side-brand img { display: block; height: 48px; width: auto; max-width: 100%; }
 .side-brand small { display: block; margin-top: 8px; font-size: var(--t-xs); color: var(--muted); }
@@ -81,8 +81,7 @@ svg { flex: none; }
 .side-link[aria-current] { background: var(--active); color: var(--ink); font-weight: 600; }
 .side-link .n { margin-left: auto; font-size: var(--t-xs); font-weight: 600; background: var(--red-bg); color: var(--red-tx); border-radius: 4px; padding: 0 6px; line-height: 20px; }
 .side-help { margin-top: 8px; }
-.sidebar::-webkit-scrollbar { display: none; }
-[data-theme="dark"] .sidebar { --sb-shade: rgba(0,0,0,.8); }   /* still scrolls on very short screens, without a visible bar */
+[data-theme="dark"] .sidebar { --sb-shade: rgba(0,0,0,.8); }   /* thin scrollbar: the menu scrolls on short screens and the bar shows it */
 /* Processes, Documents: the name opens the page, the arrow opens the list under it (GSAP slides it open) */
 .side-drop { position: relative; }
 .side-drop > .side-link { padding-right: 38px; }
@@ -393,7 +392,8 @@ ol.toc a[aria-current] { font-weight: 700; color: var(--brand-blue); }   /* the 
 
 /* org chart */
 .org-wrap { overflow-x: auto; padding: 8px 0 16px; }
-ul.org { list-style: none; display: flex; justify-content: center; position: relative; padding-top: 20px; width: max-content; min-width: 100%; margin: 0; }
+/* a soft edge on the side where there is more to scroll to (wide chart or table on a phone) */
+.org-wrap, .table-wrap { background-image: linear-gradient(to right, var(--bg), transparent), linear-gradient(to left, var(--bg), transparent), linear-gradient(to right, rgba(0,0,0,.16), transparent), linear-gradient(to left, rgba(0,0,0,.16), transparent); background-position: left, right, left, right; background-size: 24px 100%, 24px 100%, 10px 100%, 10px 100%; background-repeat: no-repeat; background-attachment: local, local, scroll, scroll; }   /* longhands only: the panel keeps its own background colour */ul.org { list-style: none; display: flex; justify-content: center; position: relative; padding-top: 20px; width: max-content; min-width: 100%; margin: 0; }
 ul.org ul { padding-top: 20px; position: relative; display: flex; justify-content: center; }
 ul.org li { list-style: none; text-align: center; position: relative; padding: 20px 8px 0; }
 ul.org li::before, ul.org li::after { content: ""; position: absolute; top: 0; right: 50%; width: 50%; height: 20px; border-top: 1px solid var(--line-2); }
@@ -405,6 +405,7 @@ ul.org li:last-child::before { border-right: 1px solid var(--line-2); }
 ul.org ul::before { content: ""; position: absolute; top: 0; left: 50%; height: 20px; border-left: 1px solid var(--line-2); }
 .org-node { display: inline-block; padding: 8px 14px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--bg); font-size: var(--t-xs); min-width: 130px; }
 .org-node strong { font-size: var(--t-sm); }
+@media (max-width: 700px) { .org-node { min-width: 96px; padding: 6px 8px; } ul.org li { padding-inline: 4px; } }
 
 /* process editor */
 .step { border: 1px solid var(--line); border-left: 3px solid var(--blue-dot); border-radius: 6px; padding: 12px 14px; margin-bottom: 10px; background: var(--bg); }
@@ -550,7 +551,7 @@ dialog.sheet-right .grid2 { grid-template-columns: 1fr 1fr; }
 /* ---------- 16b. Themes (Settings > Select Theme). Each theme has a light and a dark version (Settings > Appearance). ---------- */
 /* --page: page background behind the white panels; --btn-ink: text on the main buttons; --sb-*: coloured sidebars. */
 /* Navy & gold: the style of the first prototypes (policy-library.html, SS_Pol_Portal.html) */
-[data-theme="light"][data-palette="gold"] { --brand-blue: #0B1F3A; --brand-blue-2: #132B52; --page: #F7F3EC; --line: #E7E1D6; --line-2: #D6CDBE; --ink: #1E2A38; --muted: #6B7A8D;
+[data-theme="light"][data-palette="gold"] { --brand-blue: #0B1F3A; --brand-blue-2: #132B52; --page: #F7F3EC; --line: #E7E1D6; --line-2: #D6CDBE; --ink: #1E2A38; --muted: #5C6B7D;
   --sb-bg: #0B1F3A; --sb-ink: #C8D2DF; --sb-muted: #8FA3BF; --sb-accent: #C9A84C; --sb-input: #132B52; }
 [data-theme="dark"][data-palette="gold"] { --bg: #111A28; --page: #0C1420; --side: #0B1F3A; --soft: #172338; --line: #24324A; --line-2: #33445F; --brand-blue: #C9A84C; --brand-blue-2: #E0BF63; --btn-ink: #0B1F3A;
   --sb-bg: #08162B; --sb-ink: #C8D2DF; --sb-muted: #8FA3BF; --sb-accent: #E0BF63; --sb-input: #132B52; }
@@ -610,6 +611,12 @@ dialog.sheet-right .grid2 { grid-template-columns: 1fr 1fr; }
   .panel-actions h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .panel-actions .side-actions { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 }
+/* phones and touch screens: bigger tap areas (guideline about 32 px) */
+@media (max-width: 900px), (pointer: coarse) {
+  .crumbs a, .tbl th a.sort, .todo-what a, .doc-jump a { display: inline-block; padding: 6px 2px; }
+  .tabs a, .tabs button, .dept-nav a, .dept-nav button { min-height: 32px; }
+}
+@media (max-width: 700px) { .panel-actions .side-actions .btn { padding: 4px 8px; gap: 6px; white-space: normal; } }   /* "Edit details or archive" was touching the edge: it may wrap now */
 @media (max-width: 900px) {
   .shell { grid-template-columns: 1fr; }
   .sidebar { position: fixed; inset: 0 auto 0 0; width: 290px; z-index: 30; transform: translateX(-100%); transition: transform .15s; }
